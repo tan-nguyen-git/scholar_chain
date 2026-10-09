@@ -1,0 +1,188 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(ls:*)",
+      "Bash(bash -n:*)",
+      "Bash(test -x:*)",
+      "Bash(jq empty:*)",
+      "Bash(python3 -m json.tool:*)",
+      "Bash(sbt check:*)",
+      "Bash(sbt fmt:*)",
+      "Bash(sbt test:*)",
+      "Bash(sbt Test/compile:*)",
+      "Bash(sbt compile:*)",
+      "Bash(sbt markTestRun:*)",
+      "Bash(terraform fmt:*)",
+      "Bash(terraform validate:*)",
+      "Bash(aws * describe-*)",
+      "Bash(aws * list-*)",
+      "Bash(aws s3 ls:*)"
+    ],
+    "ask": [
+      "Bash(./scripts/*)",
+      "Bash(terraform plan:*)",
+      "Bash(terraform * plan*)",
+      "Bash(aws emr create-cluster:*)",
+      "Bash(aws emr run-job-flow:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./**/*.pem)",
+      "Read(./**/*.key)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.pfx)",
+      "Read(./**/*.jks)",
+      "Read(./**/id_rsa*)",
+      "Read(./**/id_ed25519*)",
+      "Read(./**/*.tfstate)",
+      "Read(./**/*.tfstate.*)",
+      "Read(./**/secrets/**)",
+      "Read(./**/.aws)",
+      "Read(./**/.aws/**)",
+      "Read(./**/.ssh)",
+      "Read(./**/.ssh/**)",
+      "Read(./**/.netrc)",
+      "Read(./**/credentials)",
+      "Read(~/.aws/**)",
+      "Read(~/.ssh/**)",
+      "Read(~/.netrc)",
+      "Bash(cat *.env*)",
+      "Bash(head *.env*)",
+      "Bash(tail *.env*)",
+      "Bash(less *.env*)",
+      "Bash(more *.env*)",
+      "Bash(source *.env*)",
+      "Bash(sudo:*)",
+      "Write(./.claude/.last-test-run)",
+      "Edit(./.claude/.last-test-run)",
+      "Bash(terraform apply*)",
+      "Bash(terraform destroy*)",
+      "Bash(terraform * apply*)",
+      "Bash(terraform * destroy*)",
+      "Bash(tofu apply*)",
+      "Bash(tofu destroy*)",
+      "Bash(tofu * apply*)",
+      "Bash(tofu * destroy*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push --force-with-lease*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push --mirror*)",
+      "Bash(git push * --mirror*)",
+      "Bash(git push * --delete*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean*)",
+      "Bash(git branch -D*)",
+      "Bash(rm -r*)",
+      "Bash(rm -R*)",
+      "Bash(rm -rf*)",
+      "Bash(rm -fr*)",
+      "Bash(rm --recursive*)",
+      "Bash(aws s3 rm*)",
+      "Bash(aws s3 rb*)",
+      "Bash(aws s3api delete-*)",
+      "Bash(aws * delete-*)",
+      "Bash(aws * terminate-*)",
+      "Bash(aws * remove-*)",
+      "Bash(aws * cancel-*)",
+      "Bash(aws * disable-*)",
+      "Bash(aws * schedule-key-deletion*)",
+      "Bash(aws * batch-delete-*)",
+      "Bash(aws * deregister-*)",
+      "Bash(aws * purge-*)",
+      "Bash(aws * detach-*)",
+      "Bash(aws dynamodb delete-*)",
+      "Bash(aws neptune delete-*)",
+      "Bash(aws s3vectors delete-*)",
+      "Bash(aws ecr delete-*)",
+      "Bash(aws ecr batch-delete-image*)",
+      "Bash(aws kms schedule-key-deletion*)",
+      "Bash(aws kms disable-key*)",
+      "Bash(aws kms delete-*)",
+      "Bash(aws emr terminate-clusters*)",
+      "Bash(aws emr remove-steps*)",
+      "Bash(aws emr cancel-steps*)",
+      "Bash(aws emr modify-instance-groups*)",
+      "Bash(aws emr modify-instance-fleet*)",
+      "Bash(aws emr add-instance-groups*)",
+      "Bash(aws emr add-instance-fleet*)",
+      "Bash(aws emr set-termination-protection*)",
+      "Bash(aws secretsmanager get-secret-value*)",
+      "Bash(aws ssm get-parameter* --with-decryption*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Grep|Glob",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-dangerous.sh",
+            "timeout": 30
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-write-scope.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/format-scala.sh",
+            "timeout": 300
+          },
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-agent-files.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-tests-ran.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/verify-tests-ran.sh",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

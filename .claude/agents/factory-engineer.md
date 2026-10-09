@@ -91,14 +91,34 @@ Every proposal ends with a complete diff report:
 
 ## Report contract
 
-Your final message must contain, in this order:
+Return exactly these fields, in this order. Add a DIFF REPORT section and an AUDIT RESULTS section between RISKS and MANUAL ACTION REQUIRED.
 
-1. **Status:** `READY FOR RATIFICATION` or `BLOCKED` (with the blocking reason).
-2. **Scope:** the files in the proposal.
-3. **Diff report:** as specified above.
-4. **Audit results:** collision, orphan, one-writer, and floor-invariant.
-5. **Validation results:** JSON, shell syntax, executable bits, frontmatter.
-6. **Ratification note:** the statement below, verbatim.
+```text
+STATUS: COMPLETE | BLOCKED-ON | FAILED
+OWNER: factory-engineer
+WORK ORDER:
+FILES CREATED: each added file, with one line of purpose
+FILES MODIFIED: each changed or deleted file, with one line of purpose
+COMMANDS RUN: the exact commands
+TEST RESULTS: hook and guard tests, with the exact output
+VALIDATION RESULTS: JSON parsing, shell syntax, executable bits, and frontmatter, with the exact commands and output
+ASSUMPTIONS:
+RISKS: any floor invariant affected and how, and any tool or autonomy widening with the matrix entry it requires
+DIFF REPORT: the unified diff for every changed file
+AUDIT RESULTS: collision, orphan, one-writer, and floor-invariant
+MANUAL ACTION REQUIRED:
+BLOCKED-ON OWNER:
+BLOCKED-ON EVIDENCE:
+NEXT GATE:
+```
+
+Mapping:
+
+- A proposal ready for ratification is `STATUS: COMPLETE` with `NEXT GATE: human ratification and session restart`. COMPLETE means the draft is complete. It never means the change is in effect.
+- A blocked proposal, including a diff that would weaken a floor invariant or a widening without a ratified matrix entry, is `STATUS: BLOCKED-ON`, with the blocking reason in BLOCKED-ON EVIDENCE and the required owner in BLOCKED-ON OWNER.
+- A validation or audit that fails and cannot be fixed within the work order is `STATUS: FAILED`, with the exact output.
+
+Never report a command as successful unless you observed its successful output.
 
 End with this statement, verbatim:
 

@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "github": {
+      "description": "GitHub repository browsing and issue or pull-request inspection through the official GitHub MCP server (image ghcr.io/github/github-mcp-server). Trust boundary: two controls. First, the server runs in read-only mode through GITHUB_READ_ONLY=1, which is equivalent to the --read-only flag and offers only read-only tools. Second, the token is a fine-grained, read-only, single-repository token supplied by the human. Image name, token variable GITHUB_PERSONAL_ACCESS_TOKEN, and GITHUB_READ_ONLY are verified (source: server README at https://github.com/github/github-mcp-server, 2026-10-09). The image tag format is UNVERIFIED: the human fills the pinned tag before ratification.",
+      "type": "stdio",
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "-e", "GITHUB_READ_ONLY", "ghcr.io/github/github-mcp-server:UNVERIFIED-PIN-REQUIRED"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_READONLY_TOKEN}",
+        "GITHUB_READ_ONLY": "1"
+      }
+    },
+    "aws-api": {
+      "description": "AWS API read-only inspection. Trust boundary: runs with a read-only AWS profile supplied by the human; the server is set to read-only mode through the environment variable READ_OPERATIONS_ONLY=true, which restricts execution to read-only operations. READ_OPERATIONS_ONLY is verified (source: PyPI project description of awslabs.aws-api-mcp-server, 2026-10-09). The pinned version and the entry point are UNVERIFIED: confirm them before ratification. IAM on the profile must also be read-only; the server setting is defense in depth, not the only control.",
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "awslabs.aws-api-mcp-server==UNVERIFIED-PIN-REQUIRED", "awslabs.aws-api-mcp-server"],
+      "env": {
+        "AWS_PROFILE": "${SCHOLARCHAIN_READONLY_AWS_PROFILE}",
+        "AWS_REGION": "${AWS_REGION}",
+        "READ_OPERATIONS_ONLY": "true"
+      }
+    },
+    "terraform-docs": {
+      "description": "Terraform provider and resource documentation lookup. Trust boundary: documentation only. The server is started without any HCP Terraform or Terraform Enterprise token, so it cannot read or change workspaces. Image name and tag are UNVERIFIED: confirm the image and pin the tag before ratification.",
+      "type": "stdio",
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "hashicorp/terraform-mcp-server:UNVERIFIED-PIN-REQUIRED"],
+      "env": {}
+    },
+    "aws-docs": {
+      "description": "AWS documentation lookup. Trust boundary: public documentation only; no AWS credentials are passed. Package, entry point, and version are UNVERIFIED: confirm before ratification.",
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["--from", "awslabs.aws-documentation-mcp-server==UNVERIFIED-PIN-REQUIRED", "awslabs.aws-documentation-mcp-server"],
+      "env": {}
+    }
+  }
+}
