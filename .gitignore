@@ -1,0 +1,31 @@
+# Build output
+target/
+project/target/
+project/project/
+*.class
+
+# sbt server, IDE, and editor state
+.bsp/
+.metals/
+.bloop/
+.idea/
+.vscode/
+*.iml
+project/metals.sbt
+.DS_Store
+
+# Written only by sbt markTestRun; never committed
+.claude/.last-test-run
+.claude/settings.local.json
+
+# Local environment files (approved *.placeholder.conf files are NOT ignored)
+.env
+.env.*
+
+# Defense in depth: Terraform state and working directories, private keys.
+# (.terraform.lock.hcl is NOT ignored; it pins provider versions and is committed.)
+*.tfstate
+*.tfstate.*
+.terraform/
+*.pem
+*.key
