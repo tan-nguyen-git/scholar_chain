@@ -23,6 +23,9 @@ enum IdKind(val label: String) {
   case Bundle extends IdKind("evidence bundle ID")
   case Claim extends IdKind("claim ID")
   case Decision extends IdKind("match decision ID")
+  case Candidate extends IdKind("match candidate ID")
+  case Block extends IdKind("blocking block ID")
+  case ReviewItem extends IdKind("review item ID")
   case Snapshot extends IdKind("dataset snapshot ID")
   case Run extends IdKind("run ID")
   case Query extends IdKind("query ID")
@@ -91,6 +94,11 @@ object StableIds {
     val Bundle = "scholarchain/evidence-bundle/v1"
     val Claim = "scholarchain/claim/v1"
     val Decision = "scholarchain/match-decision/v1"
+    val Candidate = "scholarchain/match-candidate/v1"
+    val Block = "scholarchain/blocking-block/v1"
+    val ReviewItem = "scholarchain/review-item/v1"
+    val AdjudicationInput = "scholarchain/adjudication-input/v1"
+    val AdjudicationCache = "scholarchain/adjudication-cache/v1"
     val Snapshot = "scholarchain/dataset-snapshot/v1"
     val RunManifest = "scholarchain/run-manifest/v1"
   }
@@ -157,6 +165,9 @@ object StableIds {
     case IdKind.Bundle => hashed("evb").matches(s)
     case IdKind.Claim => hashed("clm").matches(s)
     case IdKind.Decision => hashed("md").matches(s)
+    case IdKind.Candidate => hashed("mc").matches(s)
+    case IdKind.Block => hashed("blk").matches(s)
+    case IdKind.ReviewItem => hashed("ri").matches(s)
     case IdKind.Snapshot => hashed("snap").matches(s)
     case IdKind.Run => RunShape.matches(s)
     case IdKind.Query => QueryShape.matches(s)
@@ -501,6 +512,30 @@ object StableIds {
           runId
         )
       )
+
+  /**
+   * `mc:` + H("scholarchain/match-candidate/v1", linkKind.wire, sourceRecordId, targetId). No run
+   * or policy input: the same pair is the same candidate in every run.
+   */
+  def candidateId(
+      linkKind: LinkKind,
+      sourceRecordId: String,
+      targetId: String
+  ): Either[String, String] =
+    if (sourceRecordId == null || sourceRecordId.trim.isEmpty) Left("source record ID is blank")
+    else if (targetId == null || targetId.trim.isEmpty) Left("target ID is blank")
+    else Right("mc:" + hashFields(Tags.Candidate, linkKind.wire, sourceRecordId, targetId))
+
+  /** `blk:` + H("scholarchain/blocking-block/v1", linkKind.wire, keyKind, keyValue). */
+  def blockId(linkKind: LinkKind, keyKindWire: String, keyValue: String): Either[String, String] =
+    if (keyKindWire == null || keyKindWire.trim.isEmpty) Left("key kind is blank")
+    else if (keyValue == null || keyValue.trim.isEmpty) Left("key value is blank")
+    else Right("blk:" + hashFields(Tags.Block, linkKind.wire, keyKindWire, keyValue))
+
+  /** `ri:` + H("scholarchain/review-item/v1", candidateId). */
+  def reviewItemId(candidateId: String): Either[String, String] =
+    if (!isValid(IdKind.Candidate, candidateId)) Left(s"malformed candidate ID: '$candidateId'")
+    else Right("ri:" + hashFields(Tags.ReviewItem, candidateId))
 
   /** `snap:` + H("scholarchain/dataset-snapshot/v1", datasetId, datasetVersion). */
   def snapshotId(datasetId: String, datasetVersion: String): Either[String, String] =

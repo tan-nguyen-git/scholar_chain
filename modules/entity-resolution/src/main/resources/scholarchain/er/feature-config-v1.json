@@ -1,0 +1,18 @@
+{
+  "citationSaturation": 3,
+  "coauthorSaturation": 2,
+  "featureSetVersion": "er-features-v1",
+  "sourceReliability": {
+    "ARXIV": 0.7,
+    "CROSSREF": 0.7,
+    "DBLP": 1.0,
+    "OPENALEX": 0.8,
+    "ORCID": 0.95,
+    "SEMANTIC_SCHOLAR": 0.8
+  },
+  "stopwords": [
+    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "into", "is", "it", "of",
+    "on", "or", "the", "to", "using", "via", "with"
+  ],
+  "yearWindow": 10
+}

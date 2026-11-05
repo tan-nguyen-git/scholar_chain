@@ -215,7 +215,12 @@ final class ExactJoinReducer extends ReduceLogic {
         rows.flatMap(r => r.entry.provenance.sources.map(_.datasetId -> r.entry.ownerId))
       byDataset.map(_._1).distinct.sorted(using Utf8Order.ordering).foreach { ds =>
         val os = byDataset.filter(_._1 == ds).map(_._2).distinct
-        if (os.size >= 2)
+        // One person's works repeat the same ORCID or author id inside one dataset. That is normal
+        // for AUTHOR_MENTION owners, so it is counted and not reported as a conflict. Work owners
+        // still conflict: one dataset giving one DOI to two works is contradictory evidence.
+        if (os.size >= 2 && head.ownerKind == IdentifierOwnerKind.AuthorMention)
+          em.count(Ctr.SameSourceMentionKeyGroups, 1)
+        else if (os.size >= 2)
           conflict(
             cfg,
             em,

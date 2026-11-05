@@ -1,0 +1,249 @@
+{
+  "buckets": [
+    {
+      "available": 10,
+      "quota": 6,
+      "selected": 7,
+      "split": "TUNING",
+      "stratum": "DETERMINISTIC_BIBLIOGRAPHIC|BIBLIO_ALIGNED"
+    },
+    {
+      "available": 23,
+      "quota": 14,
+      "selected": 15,
+      "split": "EVALUATION",
+      "stratum": "DETERMINISTIC_BIBLIOGRAPHIC|BIBLIO_ALIGNED"
+    },
+    {
+      "available": 113,
+      "quota": 2,
+      "selected": 3,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|CONFLICT/EXACT_ID_LABEL_EQUAL_ORCID_DIFFERENT"
+    },
+    {
+      "available": 323,
+      "quota": 3,
+      "selected": 4,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|CONFLICT/EXACT_ID_LABEL_EQUAL_ORCID_DIFFERENT"
+    },
+    {
+      "available": 63,
+      "quota": 2,
+      "selected": 3,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|CONFLICT/EXACT_ID_NAME_INCOMPATIBLE"
+    },
+    {
+      "available": 185,
+      "quota": 3,
+      "selected": 4,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|CONFLICT/EXACT_ID_NAME_INCOMPATIBLE"
+    },
+    {
+      "available": 2,
+      "quota": 2,
+      "selected": 2,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|CONFLICT/EXACT_ID_ORCID_LABEL_DISAGREES"
+    },
+    {
+      "available": 3,
+      "quota": 3,
+      "selected": 3,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|CONFLICT/EXACT_ID_ORCID_LABEL_DISAGREES"
+    },
+    {
+      "available": 33877,
+      "quota": 6,
+      "selected": 7,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|DBLP_LABEL_EQUAL/SUFFIXED"
+    },
+    {
+      "available": 79510,
+      "quota": 14,
+      "selected": 15,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|DBLP_LABEL_EQUAL/SUFFIXED"
+    },
+    {
+      "available": 136610,
+      "quota": 9,
+      "selected": 10,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|DBLP_LABEL_EQUAL/UNSUFFIXED"
+    },
+    {
+      "available": 319353,
+      "quota": 21,
+      "selected": 22,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|DBLP_LABEL_EQUAL/UNSUFFIXED"
+    },
+    {
+      "available": 8367,
+      "quota": 6,
+      "selected": 7,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|DBLP_PERSON_LABEL_DIFFERENT_SUFFIX"
+    },
+    {
+      "available": 19486,
+      "quota": 14,
+      "selected": 15,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|DBLP_PERSON_LABEL_DIFFERENT_SUFFIX"
+    },
+    {
+      "available": 33625,
+      "quota": 8,
+      "selected": 9,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|ORCID_DIFFERENT"
+    },
+    {
+      "available": 78368,
+      "quota": 17,
+      "selected": 18,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|ORCID_DIFFERENT"
+    },
+    {
+      "available": 3100,
+      "quota": 12,
+      "selected": 12,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|ORCID_EXACT/DIFFERENT_LABEL"
+    },
+    {
+      "available": 6965,
+      "quota": 28,
+      "selected": 29,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|ORCID_EXACT/DIFFERENT_LABEL"
+    },
+    {
+      "available": 46552,
+      "quota": 5,
+      "selected": 5,
+      "split": "TUNING",
+      "stratum": "EXACT_ID|ORCID_EXACT/SAME_LABEL"
+    },
+    {
+      "available": 108630,
+      "quota": 10,
+      "selected": 10,
+      "split": "EVALUATION",
+      "stratum": "EXACT_ID|ORCID_EXACT/SAME_LABEL"
+    },
+    {
+      "available": 77265,
+      "quota": 24,
+      "selected": 24,
+      "split": "TUNING",
+      "stratum": "LLM_ADJUDICATED|ADJUDICATION_BAND"
+    },
+    {
+      "available": 181520,
+      "quota": 56,
+      "selected": 56,
+      "split": "EVALUATION",
+      "stratum": "LLM_ADJUDICATED|ADJUDICATION_BAND"
+    },
+    {
+      "available": 935,
+      "quota": 12,
+      "selected": 12,
+      "split": "TUNING",
+      "stratum": "PROBABILISTIC|SCORE_ACCEPT"
+    },
+    {
+      "available": 2233,
+      "quota": 28,
+      "selected": 28,
+      "split": "EVALUATION",
+      "stratum": "PROBABILISTIC|SCORE_ACCEPT"
+    },
+    {
+      "available": 28977,
+      "quota": 3,
+      "selected": 3,
+      "split": "TUNING",
+      "stratum": "PROBABILISTIC|SCORE_REJECT/SURNAME_DIFFERENT"
+    },
+    {
+      "available": 67829,
+      "quota": 7,
+      "selected": 7,
+      "split": "EVALUATION",
+      "stratum": "PROBABILISTIC|SCORE_REJECT/SURNAME_DIFFERENT"
+    },
+    {
+      "available": 748416,
+      "quota": 15,
+      "selected": 15,
+      "split": "TUNING",
+      "stratum": "PROBABILISTIC|SCORE_REJECT/SURNAME_MATCH"
+    },
+    {
+      "available": 1744498,
+      "quota": 35,
+      "selected": 35,
+      "split": "EVALUATION",
+      "stratum": "PROBABILISTIC|SCORE_REJECT/SURNAME_MATCH"
+    },
+    {
+      "available": 323085,
+      "quota": 12,
+      "selected": 12,
+      "split": "TUNING",
+      "stratum": "PROBABILISTIC|SCORE_UNRESOLVED_BELOW_BAND"
+    },
+    {
+      "available": 754636,
+      "quota": 28,
+      "selected": 28,
+      "split": "EVALUATION",
+      "stratum": "PROBABILISTIC|SCORE_UNRESOLVED_BELOW_BAND"
+    }
+  ],
+  "byPath": {
+    "DETERMINISTIC_BIBLIOGRAPHIC": 22,
+    "EXACT_ID": 178,
+    "LLM_ADJUDICATED": 80,
+    "PROBABILISTIC": 140
+  },
+  "bySplit": {
+    "EVALUATION": 289,
+    "TUNING": 131
+  },
+  "cohortInputRejects": 0,
+  "cohortWorks": 50000,
+  "counters": {
+    "blocking.fallback_blocks_active": 2019,
+    "blocking.largest_primary_block": 708,
+    "blocking.mentions": 195026,
+    "blocking.mentions_in_oversize_blocks": 8390,
+    "blocking.oversize_fallback_blocks": 14,
+    "blocking.oversize_primary_blocks": 19,
+    "blocking.primary_blocks": 115778,
+    "blocking.primary_blocks_active": 48991,
+    "exact_identifier_groups_over_cap": 0,
+    "items_selected": 420,
+    "oversize_blocks": 33,
+    "pairs_scored": 4804559
+  },
+  "elapsedSecondsLocalNotScalingEvidence": 225.169782667,
+  "featureSetVersion": "er-features-v1",
+  "itemsProduced": 420,
+  "mentions": 195026,
+  "policyDigest": "sha256:f521e83fdfa5aeaead327cd8cffcab50c87f7918c0c3362b31f236ff3287db25",
+  "policyVersion": "er-researcher-v1",
+  "seed": "review-v1",
+  "target": 420,
+  "tuningPercent": 30
+}

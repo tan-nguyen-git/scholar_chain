@@ -18,7 +18,8 @@ object StageReport {
       .asScala
       .map(c => c.getName -> c.getValue)
       .toMap
-    val seenAll = Ctr.withMaxGroupValues(seen)
+    val seenAll =
+      scholarchain.hadoop.blocking.BlockCtr.withLargestBlock(Ctr.withMaxGroupValues(seen))
     val spec = Ctr.SpecSet.map(n => n -> seenAll.getOrElse(n, 0L))
     val extra = seenAll.filterNot((n, _) => Ctr.SpecSet.contains(n)).toVector.sortBy(_._1)
     spec ++ extra
@@ -98,16 +99,20 @@ object OutputLocation {
 
 /**
  * Command line for a single-stage local run of one job: `JobMain job=<name> key=value ...`. Jobs:
- * dblp-extract, normalize, exact-index, exact-join, team, pairs, export. Writes the job output,
- * `_stage.json` (run, snapshot, inputs, counters), and prints `COUNTER` lines. It refuses to
- * overwrite an existing output directory.
+ * dblp-extract, normalize, exact-index, exact-join, team, pairs, export, blocking (J05 pass 1),
+ * reblock (J05 pass 2), candidates (J06); the last three need `matchPolicy=<path>`, the path of a
+ * file holding the MatchPolicy JSON (the file is read; the JSON is not passed inline). Writes the
+ * job output, `_stage.json` (run, snapshot, inputs, counters), and prints `COUNTER` lines. It
+ * refuses to overwrite an existing output directory.
  *
  * Output: `root=<dir>` writes to `<root>/hadoop/v1/<job>/dataset=<d>/snapshot=<v>/run=<runId>`; an
  * explicit `out=<dir>` is accepted instead only if it contains those dataset/snapshot/run segments.
  *
  * Keys: in (comma separated paths), root, out, dataset, version, run (default: a new run id),
  * source (normalize), partitions, large, max, inputRoot, tmp, code, exportDataset, exportVersion,
- * cohort, maxSplit.
+ * cohort, maxSplit, policy (identity policy version, default `RunConfig.DefaultIdentityPolicy`),
+ * transformationVersion (default `1.0.0`), teamSources (comma separated source names for the team
+ * job, default `DBLP`), matchPolicy (file path, see above).
  */
 object JobMain {
   def main(args: Array[String]): Unit = {
@@ -145,6 +150,8 @@ object JobMain {
     val out = new Path(outStr)
     val outFs = OutputLocation.requireFresh(outStr)
 
+    def policyJson: String =
+      Files.readString(Paths.get(need("matchPolicy")), UTF_8)
     val j = job match {
       case "dblp-extract" =>
         Jobs.dblpExtract(
@@ -161,6 +168,9 @@ object JobMain {
       case "team" => Jobs.team(conf, cfg, inputs, out)
       case "pairs" => Jobs.pairs(conf, cfg, inputs, out)
       case "export" => Jobs.graphExport(conf, cfg, inputs, out)
+      case "blocking" => Jobs.blocking(conf, cfg, policyJson, inputs, out)
+      case "reblock" => Jobs.reblock(conf, cfg, policyJson, inputs, out)
+      case "candidates" => Jobs.candidateJoin(conf, cfg, policyJson, inputs, out)
       case other => sys.error(s"unknown job '$other'")
     }
     Jobs.run(j)

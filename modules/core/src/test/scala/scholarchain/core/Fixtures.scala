@@ -414,4 +414,139 @@ object Fixtures {
     8L,
     prov
   )
+
+  // ---- Entity resolution (Phase 5) ---------------------------------------------------------------
+
+  val erProv: Provenance =
+    ok(
+      Provenance.create(
+        Vector(dblpSource, dblpSource2),
+        RunId,
+        "hadoop.candidate-join",
+        "1.0.0",
+        Some("git-0123abc")
+      )
+    )
+
+  val (cmSource: String, cmTarget: String) = {
+    val a = mention1.mentionId
+    val b = mention2.mentionId
+    if (scholarchain.core.json.Utf8Order.compare(a, b) < 0) (a, b) else (b, a)
+  }
+
+  val blockingKeys: Vector[BlockingKey] = Vector(
+    BlockingKey(BlockingKeyKind.SurnameInitial, "carberry|j", true, 12L),
+    BlockingKey(BlockingKeyKind.SurnameCoauthor, "carberry|example", false, 3L)
+  )
+
+  val candidate: MatchCandidate = ok(
+    MatchCandidate.create(
+      LinkKind.MentionToResearcher,
+      cmSource,
+      cmTarget,
+      blockingKeys.reverse,
+      Map("shared_coauthor_count" -> 1.0, "year_distance" -> 1.0),
+      erProv
+    )
+  )
+
+  val oversize: OversizeBlock = ok(
+    OversizeBlock.create(
+      LinkKind.MentionToResearcher,
+      BlockingKeyKind.SurnameInitial,
+      "wang|y",
+      true,
+      5000L,
+      500L,
+      OversizePolicy.FallbackKeys,
+      BlockDisposition.OversizeReblocked,
+      Vector(BlockingKeyKind.SurnameCoauthor),
+      Vector(cmSource, cmTarget),
+      "er-v1",
+      erProv
+    )
+  )
+
+  val policy: MatchPolicy = MatchPolicy(
+    MatchPolicy.family.current,
+    "er-v1",
+    LinkKind.MentionToResearcher,
+    Map("coauthor_overlap" -> 0.25, "name_similarity" -> 0.5, "venue_compatibility" -> 0.25),
+    0.9,
+    0.3,
+    AdjudicationBand(true, 0.5, 0.8, 200L),
+    500L,
+    OversizePolicy.FallbackKeys,
+    Vector(BlockingKeyKind.SurnameInitial),
+    Vector(BlockingKeyKind.SurnameCoauthor),
+    Some(SplitTag.Tuning),
+    erProv
+  )
+
+  val reviewItem: ReviewItem = ok(
+    ReviewItem.create(
+      candidate,
+      dblpSource,
+      dblpSource2,
+      MatchPath.Probabilistic,
+      SplitTag.Evaluation,
+      "er-v1",
+      erProv
+    )
+  )
+
+  val goldProv: Provenance =
+    ok(
+      Provenance.create(
+        Vector(dblpSource, dblpSource2),
+        RunId,
+        "human.gold-label",
+        "1.0.0",
+        None
+      )
+    )
+
+  val goldLabel: GoldLabel = GoldLabel(
+    GoldLabel.family.current,
+    reviewItem.itemId,
+    GoldVerdict.Same,
+    LabellerRole.Annotator,
+    "2026-11-05T10:00:00Z",
+    "Same ORCID on both source pages.",
+    goldProv
+  )
+
+  val adjudicationRequest: AdjudicationRequest = ok(
+    AdjudicationRequest.create(
+      LinkKind.MentionToResearcher,
+      cmSource,
+      Vector(
+        AdjudicationCandidate(
+          candidate.candidateId,
+          cmTarget,
+          Map("name_similarity" -> 0.8, "year_distance" -> 1.0),
+          Map("source_name" -> "J. Carberry", "target_name" -> "Josiah Carberry")
+        )
+      ),
+      "adjudicate-v1",
+      "stub-model-1",
+      "er-v1",
+      erProv
+    )
+  )
+
+  val modelOutput: AdjudicationModelOutput = AdjudicationModelOutput(
+    AdjudicationModelOutput.family.current,
+    Vector(
+      CandidateVerdict(
+        candidate.candidateId,
+        AdjudicationVerdict.Abstain,
+        0.4,
+        Vector("INSUFFICIENT_EVIDENCE")
+      )
+    )
+  )
+
+  val adjudicationResponse: AdjudicationResponse =
+    ok(AdjudicationResponse.create(adjudicationRequest, modelOutput, erProv))
 }

@@ -17,6 +17,15 @@ import org.apache.hadoop.mapreduce.lib.output.{
   TextOutputFormat
 }
 import org.apache.hadoop.mapreduce.{InputFormat, Job, Partitioner}
+import scholarchain.hadoop.blocking.{
+  BlockingMapper,
+  BlockingPolicy,
+  CandidateJoinMapper,
+  CandidateJoinReducer,
+  FallbackBlockReducer,
+  PrimaryBlockReducer,
+  ReblockMapper
+}
 import scholarchain.hadoop.common.*
 import scholarchain.hadoop.exactid.{
   ExactIndexMapper,
@@ -56,6 +65,19 @@ object InputRules {
   val NoOptional: Set[String] = Set.empty
   val ExportOptional: Set[String] = Set("pairs", "topics", "institutions")
 
+  /**
+   * J05 pass 2 reads the `reblock` output of pass 1. It is empty by nature when no primary block
+   * was oversize (or the policy is RECORD_ONLY), so it may be absent, like J09's `pairs`.
+   */
+  val ReblockOptional: Set[String] = Set("reblock")
+
+  /**
+   * J06 reads `blocks` (required: no active block means nothing to join, and an empty required
+   * upstream fails loudly, F-R1) and `fallback-blocks` (optional: pass 2 may have nothing to
+   * write).
+   */
+  val JoinOptional: Set[String] = Set("fallback-blocks")
+
   /** Job configuration key prefix of the absent optional inputs: `<key>.count`, `<key>.0`, ... */
   val AbsentKey = "scholarchain.absentInputs"
 
@@ -91,9 +113,9 @@ object InputRules {
 }
 
 /**
- * Job definitions J01 to J04 and J07 to J09. Every job: Hadoop new API, Provided Hadoop only,
- * gzip-compressed output and map output, named outputs through MultipleOutputs, no empty files
- * (LazyOutputFormat). Reduce jobs use `cfg.partitions` reducers and the SHA-256 partitioner.
+ * Job definitions J01 to J09. Every job: Hadoop new API, Provided Hadoop only, gzip-compressed
+ * output and map output, named outputs through MultipleOutputs, no empty files (LazyOutputFormat).
+ * Reduce jobs use `cfg.partitions` reducers and the SHA-256 partitioner.
  */
 object Jobs {
 
@@ -336,6 +358,90 @@ object Jobs {
         classOf[PartitionKeyPartitioner]
       ),
       classOf[PairReducer]
+    )
+
+  private def withPolicy(conf: Configuration, policyJson: String): Configuration = {
+    BlockingPolicy.fromJson(policyJson) // fails fast on an invalid or unsupported policy
+    val c = new Configuration(conf)
+    c.set(BlockingPolicy.ConfKey, policyJson)
+    c
+  }
+
+  /**
+   * J05 pass 1: `works` to blocks. Secondary sort: the shuffle key is block + mention id + input
+   * tag, partitioned and grouped by the block, so each reduce group is a sorted stream.
+   */
+  def blocking(
+      conf: Configuration,
+      cfg: RunConfig,
+      policyJson: String,
+      inputs: Seq[Path],
+      out: Path
+  ): Job = {
+    val job = withReducer(
+      kv(
+        withPolicy(conf, policyJson),
+        cfg,
+        "scholarchain-J05-blocking-key",
+        classOf[BlockingMapper],
+        classOf[KvMapperAdapter],
+        inputs,
+        out,
+        classOf[PartitionKeyPartitioner]
+      ),
+      classOf[PrimaryBlockReducer]
+    )
+    job.setGroupingComparatorClass(classOf[PartitionKeyGroupingComparator])
+    job
+  }
+
+  /** J05 pass 2: members of oversize primary blocks to fallback-key blocks. */
+  def reblock(
+      conf: Configuration,
+      cfg: RunConfig,
+      policyJson: String,
+      inputs: Seq[Path],
+      out: Path
+  ): Job = {
+    val job = withReducer(
+      kv(
+        withPolicy(conf, policyJson),
+        cfg,
+        "scholarchain-J05-reblock-fallback",
+        classOf[ReblockMapper],
+        classOf[KvMapperAdapter],
+        inputs,
+        out,
+        classOf[PartitionKeyPartitioner],
+        InputRules.ReblockOptional
+      ),
+      classOf[FallbackBlockReducer]
+    )
+    job.setGroupingComparatorClass(classOf[PartitionKeyGroupingComparator])
+    job
+  }
+
+  /** J06: blocks to MatchCandidate records. */
+  def candidateJoin(
+      conf: Configuration,
+      cfg: RunConfig,
+      policyJson: String,
+      inputs: Seq[Path],
+      out: Path
+  ): Job =
+    withReducer(
+      kv(
+        withPolicy(conf, policyJson),
+        cfg,
+        "scholarchain-J06-candidate-join",
+        classOf[CandidateJoinMapper],
+        classOf[KvMapperAdapter],
+        inputs,
+        out,
+        classOf[PartitionKeyPartitioner],
+        InputRules.JoinOptional
+      ),
+      classOf[CandidateJoinReducer]
     )
 
   /** J09. Writes `export/v1/...` below `out`; call [[exportManifests]] after it succeeds. */

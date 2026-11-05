@@ -1,5 +1,15 @@
 package scholarchain.entityresolution
 
+/*
+ * LEGACY (Phase 3 draft, reviewed in Phase 5). Superseded by the Phase 5 pipeline in the
+ * `normalize`, `features`, `matching`, `review`, `eval` and `io` packages: versioned policy as data
+ * (`match-policy-researcher-v1.json`), exact rules reusing core `ExactIdentifiers`, scored features,
+ * clustering and core `MatchDecision` output, reading the Phase 4 job outputs. This file is kept
+ * only because `tests/integration/BoundedDoiEnrichmentIntegrationSpec` still depends on it; it reads
+ * the legacy `{"type","record"}` line format that only the retained legacy `DblpMapReduce` writes.
+ * Do not extend it. Remove it with that test once the test is migrated (route: test-engineer).
+ */
+
 import java.text.Normalizer
 
 import scholarchain.core.ids.StableIds

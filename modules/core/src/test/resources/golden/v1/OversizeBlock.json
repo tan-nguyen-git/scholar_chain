@@ -1,0 +1,41 @@
+{
+  "blockId": "blk:f9b69d4374ae40b3dc6c153fbdcdd75df7946bf49fb4804feb92576c51203ae2",
+  "blockSize": 5000,
+  "disposition": "OVERSIZE_REBLOCKED",
+  "fallbackKinds": [
+    "SURNAME_COAUTHOR"
+  ],
+  "keyKind": "SURNAME_INITIAL",
+  "keyValue": "wang|y",
+  "linkKind": "MENTION_TO_RESEARCHER",
+  "maxBlockSize": 500,
+  "policy": "FALLBACK_KEYS",
+  "policyVersion": "er-v1",
+  "primary": true,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.candidate-join",
+    "transformationVersion": "1.0.0"
+  },
+  "sampleMemberIds": [
+    "mnt:1ecbe7bcbb62586a05f873a39a52999577cd60d1e596da95f2abe93d3739ffba",
+    "mnt:d8ee2597d9a70f25874c41bbc124d9c219748c713df7f5e11b53191abd38d04e"
+  ],
+  "schemaVersion": 1
+}

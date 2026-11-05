@@ -12,6 +12,9 @@ trait OffsetMapLogic {
 
 /** Mapper logic over key/value text lines (`key<TAB>value`) written by an earlier job. */
 trait KvMapLogic {
+
+  /** Called once per task before the first record, with the job configuration. Default: nothing. */
+  def open(cfg: RunConfig, conf: org.apache.hadoop.conf.Configuration): Unit = ()
   def map(cfg: RunConfig, em: Emitter, inputFile: String, key: String, value: String): Unit
 }
 
@@ -34,6 +37,19 @@ trait ReduceLogic {
 
   /** True when the runtime should publish group-size counters (hot-key visibility, J07 and J08). */
   def trackGroups: Boolean = false
+}
+
+/**
+ * Reducer logic that consumes a group's values as a stream, so memory does not depend on the group
+ * size. The runtime hands over the values lazily (Hadoop's own spill-backed iterator), in the
+ * shuffle sort order of the full keys when the job sets a grouping comparator (secondary sort). A
+ * stream logic must consume the iterator once and must not keep more values than its own bound.
+ */
+trait StreamReduceLogic extends ReduceLogic {
+  def reduceStream(cfg: RunConfig, em: Emitter, key: String, values: Iterator[String]): Unit
+
+  override def reduce(cfg: RunConfig, em: Emitter, key: String, values: Vector[String]): Unit =
+    reduceStream(cfg, em, key, values.iterator)
 }
 
 /**

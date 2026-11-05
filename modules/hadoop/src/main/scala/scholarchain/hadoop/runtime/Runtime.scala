@@ -20,7 +20,13 @@ import org.apache.hadoop.mapreduce.{
   TaskInputOutputContext
 }
 import scholarchain.hadoop.common.*
-import scholarchain.hadoop.extract.{KvMapLogic, OffsetMapLogic, ReduceLogic, TaskEnv}
+import scholarchain.hadoop.extract.{
+  KvMapLogic,
+  OffsetMapLogic,
+  ReduceLogic,
+  StreamReduceLogic,
+  TaskEnv
+}
 import scholarchain.hadoop.graphexport.GraphExport
 
 /**
@@ -70,7 +76,37 @@ final class ReduceTask(
   /** Task 0 reports the optional inputs that were absent, so the job counter is the real count. */
   def countAbsentInputs(n: Int): Unit = if (taskIndex == 0 && n > 0) em.count(Ctr.AbsentInputs, n)
 
-  def reduce(key: Text, values: java.lang.Iterable[Text]): Unit = {
+  def reduce(key: Text, values: java.lang.Iterable[Text]): Unit = logic match {
+    case s: StreamReduceLogic => reduceStream(s, key, values)
+    case _ => reduceBuffered(key, values)
+  }
+
+  /**
+   * Streaming path: the values are handed over lazily, one `Text` at a time, so the task never
+   * materializes the group. The key is read before the first value because a grouping comparator
+   * makes Hadoop advance the key object while the values are consumed.
+   */
+  private def reduceStream(
+      s: StreamReduceLogic,
+      key: Text,
+      values: java.lang.Iterable[Text]
+  ): Unit = {
+    val first = key.toString
+    val it = values.iterator()
+    var seen = 0L
+    val counting = new Iterator[String] {
+      override def hasNext: Boolean = it.hasNext
+      override def next(): String = { seen += 1; it.next().toString }
+    }
+    s.reduceStream(cfg, em, first, counting)
+    while (counting.hasNext) { counting.next(); () } // a stream logic must not leave values unread
+    if (s.trackGroups) {
+      maxGroup = math.max(maxGroup, seen)
+      if (seen > largeGroupThreshold) em.count(Ctr.LargeGroupRecords, 1)
+    }
+  }
+
+  private def reduceBuffered(key: Text, values: java.lang.Iterable[Text]): Unit = {
     val b = Vector.newBuilder[String]
     val it = values.iterator()
     while (it.hasNext) b += it.next().toString
@@ -117,13 +153,17 @@ object Glue {
       inputFile(ctx)
     )
 
-  def kvTask(ctx: MapContext[?, ?, Text, Text]): KvTask =
+  def kvTask(ctx: MapContext[?, ?, Text, Text]): KvTask = {
+    val l = logic[KvMapLogic](ctx.getConfiguration, RunConfig.Keys.Logic)
+    val cfg = RunConfig.read(ctx.getConfiguration)
+    l.open(cfg, ctx.getConfiguration)
     new KvTask(
-      logic[KvMapLogic](ctx.getConfiguration, RunConfig.Keys.Logic),
-      RunConfig.read(ctx.getConfiguration),
+      l,
+      cfg,
       new MosEmitter(new MultipleOutputs[Text, Text](ctx), ctx),
       inputFile(ctx)
     )
+  }
 
   def reduceTask(ctx: ReduceContext[?, ?, Text, Text]): ReduceTask = {
     val cfg = RunConfig.read(ctx.getConfiguration)
@@ -160,6 +200,23 @@ object PartitionKeyPartitioner {
   def partition(shuffleKey: String, numPartitions: Int): Int =
     scholarchain.core.model.SparkExport
       .partitionIndex(Keys.partitionKeyOf(shuffleKey), numPartitions)
+}
+
+/**
+ * Grouping comparator for secondary sort (J05): two keys are in one reduce group when the parts
+ * before `\u0001` are equal, while the shuffle still sorts by the full key. The comparison is the
+ * unsigned UTF-8 byte order that `Text` itself uses, so groups are contiguous in the sorted stream.
+ */
+final class PartitionKeyGroupingComparator
+    extends org.apache.hadoop.io.WritableComparator(classOf[Text], true) {
+  override def compare(
+      a: org.apache.hadoop.io.WritableComparable[?],
+      b: org.apache.hadoop.io.WritableComparable[?]
+  ): Int =
+    scholarchain.core.json.Utf8Order.compare(
+      Keys.partitionKeyOf(a.toString),
+      Keys.partitionKeyOf(b.toString)
+    )
 }
 
 /** J09 partitioner: the part index is part of the shuffle key, so reducer r writes part r. */

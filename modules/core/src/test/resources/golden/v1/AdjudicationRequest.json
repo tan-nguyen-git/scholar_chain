@@ -1,0 +1,45 @@
+{
+  "cacheKey": "sha256:0c4cd9501dc1e7f6c4de2df07b63397ebfe284e72243c8262a7e251e7fd07ee1",
+  "candidates": [
+    {
+      "candidateId": "mc:5a28b97393716410e25c81e9be68069355b0b94fdd55791c23eb8fc0a276a30c",
+      "facts": {
+        "source_name": "J. Carberry",
+        "target_name": "Josiah Carberry"
+      },
+      "features": {
+        "name_similarity": 0.8,
+        "year_distance": 1
+      },
+      "targetId": "mnt:d8ee2597d9a70f25874c41bbc124d9c219748c713df7f5e11b53191abd38d04e"
+    }
+  ],
+  "inputHash": "sha256:be383c67a915f6515b851d28e5a945f59dc74e6c0959de86c88e58f1773f40f6",
+  "linkKind": "MENTION_TO_RESEARCHER",
+  "modelVersion": "stub-model-1",
+  "policyVersion": "er-v1",
+  "promptVersion": "adjudicate-v1",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.candidate-join",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "sourceRecordId": "mnt:1ecbe7bcbb62586a05f873a39a52999577cd60d1e596da95f2abe93d3739ffba"
+}

@@ -1,0 +1,248 @@
+import scholarchain.core.model.*
+import scholarchain.entityresolution.features.{Features, MentionView}
+import scholarchain.entityresolution.matching.Blocking
+
+final case class W(
+    work: String,
+    names: Vector[String],
+    orcids: Vector[Option[String]],
+    affs: Vector[Set[String]],
+    source: SourceType,
+    ds: String,
+    ver: String,
+    record: String,
+    title: String,
+    year: Option[Int],
+    venue: Option[String]
+)
+
+object Gen {
+  val none: Option[String] = None
+  val kinds = Vector(
+    BlockingKeyKind.SurnameInitial,
+    BlockingKeyKind.SurnameInitials,
+    BlockingKeyKind.FullNameNormalized,
+    BlockingKeyKind.SurnameCoauthor,
+    BlockingKeyKind.SurnameVenueYear,
+    BlockingKeyKind.SurnameAffiliation
+  )
+
+  val works = Vector(
+    W(
+      "dblp:conf/cvpr/A1",
+      Vector("Jörg Müller 0002", "Wei Zhang", "B. Li"),
+      Vector(none, none, none),
+      Vector(Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/cvpr/A1",
+      "T1",
+      Some(2020),
+      Some("conf/cvpr")
+    ),
+    W(
+      "dblp:conf/cvpr/A2",
+      Vector("Müller, Jörg", "Zhang Wei", "Ana García-López"),
+      Vector(none, Some("0000-0002-1825-0097"), none),
+      Vector(Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/cvpr/A2",
+      "T2",
+      Some(2021),
+      Some("conf/cvpr")
+    ),
+    W(
+      "dblp:journals/jmlr/B1",
+      Vector("Ludwig van Beethoven", "J. K. Rowling Jr.", "José Ángel Núñez"),
+      Vector(none, none, none),
+      Vector(Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "journals/jmlr/B1",
+      "T3",
+      Some(2019),
+      Some("journals/jmlr")
+    ),
+    W(
+      "dblp:journals/jmlr/B2",
+      Vector("Łukasz Kowalski", "Søren Ørsted", "Nguyễn Văn An"),
+      Vector(none, none, none),
+      Vector(Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "journals/jmlr/B2",
+      "T4",
+      Some(2019),
+      Some("journals/jmlr")
+    ),
+    W(
+      "dblp:conf/x/C1",
+      Vector("Plato"),
+      Vector(none),
+      Vector(Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/x/C1",
+      "T5",
+      None,
+      Some("conf/x")
+    ),
+    W(
+      "openalex:W123",
+      Vector("Jane Q. Public", "Ming Li"),
+      Vector(Some("0000-0002-1825-0097"), none),
+      Vector(
+        Set("openalex:I1", "openalex:I2"),
+        Set("openalex:I2")
+      ),
+      SourceType.OpenAlex,
+      "openalex",
+      "2026-10-14",
+      "W123",
+      "T6",
+      Some(2020),
+      None
+    ),
+    W(
+      "doi:10.1000/xyz",
+      Vector("Jane Public", "Ming Li"),
+      Vector(Some("0000-0002-1825-0097"), Some("0000-0000-0000-0001")),
+      Vector(Set(), Set("openalex:I2")),
+      SourceType.Crossref,
+      "crossref",
+      "api-2026-11-04",
+      "10.1000/xyz",
+      "T7",
+      Some(2022),
+      None
+    ),
+    W(
+      "dblp:conf/cvpr/A3",
+      Vector("Karl von der Heide", "Ng Mei-Ling", "Dr. Sam O'Neil", "李 明"),
+      Vector(none, none, none, none),
+      Vector(Set(), Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/cvpr/A3",
+      "T8",
+      Some(2020),
+      Some("conf/cvpr")
+    ),
+    W(
+      "dblp:conf/cvpr/A4",
+      Vector("Wei Zhang 0003", "Bo Chen"),
+      Vector(Some("0000-0001-5109-3700"), none),
+      Vector(Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/cvpr/A4",
+      "T9",
+      Some(2023),
+      Some("conf/cvpr")
+    ),
+    W(
+      "dblp:conf/a/F1",
+      Vector("A. Turing", "Smith, John Jr", "Mary Anne Beth de la Cruz"),
+      Vector(none, none, none),
+      Vector(Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/a/F1",
+      "T10",
+      Some(1999),
+      Some("conf/a")
+    ),
+    W(
+      "dblp:conf/e/E1",
+      Vector("  Ada   Lovelace ", "Charles Babbage", "Zoë Åström"),
+      Vector(none, none, none),
+      Vector(Set(), Set(), Set()),
+      SourceType.Dblp,
+      "dblp",
+      "2026-11-01",
+      "conf/e/E1",
+      "T11",
+      Some(1843),
+      Some("conf/e")
+    )
+  )
+
+  def build(w: W, i: Int): MentionView =
+    MentionView
+      .build(
+        w.work,
+        i + 1,
+        w.names,
+        w.orcids(i),
+        None,
+        w.affs(i),
+        w.source,
+        w.ds,
+        w.ver,
+        w.record,
+        w.title,
+        w.year,
+        w.venue,
+        Set.empty
+      )
+      .fold(m => throw new RuntimeException(m), identity)
+
+  def jstr(o: Option[String]): ujson.Value = o.fold[ujson.Value](ujson.Null)(ujson.Str(_))
+
+  def main(args: Array[String]): Unit = {
+    val out = new java.io.PrintWriter(args(0), "UTF-8")
+    val all = for (w <- works; i <- w.names.indices) yield (w, i, build(w, i))
+    all.foreach { (w, i, m) =>
+      val keys = ujson.Obj.from(
+        kinds.map(k => k.wire -> ujson.Arr.from(Blocking.keysFor(m, k).map(ujson.Str(_))))
+      )
+      out.println(
+        ujson.write(
+          ujson.Obj(
+            "type" -> "mention",
+            "id" -> s"${w.work}#${i + 1}",
+            "work" -> w.work,
+            "position" -> (i + 1),
+            "names" -> ujson.Arr.from(w.names.map(ujson.Str(_))),
+            "orcid" -> jstr(w.orcids(i)),
+            "affiliations" -> ujson.Arr.from(w.affs(i).toVector.sorted.map(ujson.Str(_))),
+            "source" -> w.source.wire,
+            "dataset" -> w.ds,
+            "version" -> w.ver,
+            "record" -> w.record,
+            "year" -> w.year.fold[ujson.Value](ujson.Null)(y => ujson.Num(y)),
+            "venue" -> jstr(w.venue),
+            "keys" -> keys
+          )
+        )
+      )
+    }
+    for (x <- all.indices; y <- (x + 1) until all.size if all(x)._1.work != all(y)._1.work) {
+      val (wa, ia, ma) = all(x)
+      val (wb, ib, mb) = all(y)
+      val f = Features.rawFeatures(ma, mb)
+      out.println(
+        ujson.write(
+          ujson.Obj(
+            "type" -> "pair",
+            "a" -> s"${wa.work}#${ia + 1}",
+            "b" -> s"${wb.work}#${ib + 1}",
+            "rawFeatures" -> ujson.Obj.from(
+              f.toVector.sortBy(_._1).map((k, v) => k -> ujson.Num(v))
+            )
+          )
+        )
+      )
+    }
+    out.close()
+  }
+}

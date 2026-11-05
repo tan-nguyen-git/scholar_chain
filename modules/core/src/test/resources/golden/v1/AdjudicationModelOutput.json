@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "verdicts": [
+    {
+      "candidateId": "mc:5a28b97393716410e25c81e9be68069355b0b94fdd55791c23eb8fc0a276a30c",
+      "confidence": 0.4,
+      "reasonCodes": [
+        "INSUFFICIENT_EVIDENCE"
+      ],
+      "verdict": "ABSTAIN"
+    }
+  ]
+}

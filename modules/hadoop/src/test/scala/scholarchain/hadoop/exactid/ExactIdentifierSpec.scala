@@ -1,6 +1,7 @@
 package scholarchain.hadoop.exactid
 
 import org.scalatest.funsuite.AnyFunSuite
+import scholarchain.core.ids.StableIds
 import scholarchain.core.json.Json
 import scholarchain.core.model.*
 import scholarchain.hadoop.common.*
@@ -119,6 +120,45 @@ final class ExactIdentifierSpec extends AnyFunSuite {
       c.conflictKind == ConflictKind.SameSourceDuplicateKey && c.ownerIds == Vector(dblpA, dblpB)
     )
     assert(em.counts(Ctr.Conflict) == 1 && em.values("matches").size == 1)
+  }
+
+  test(
+    "join: the same ORCID on several works of one dataset (AUTHOR_MENTION owners) is a match, not a SAME_SOURCE_DUPLICATE_KEY conflict"
+  ) {
+    val m1 = StableIds.mentionId("dblp:conf/a/A1", 1).toOption.get
+    val m2 = StableIds.mentionId("dblp:conf/a/B1", 2).toOption.get
+    val m3 = StableIds.mentionId("dblp:conf/a/C1", 1).toOption.get
+    val orcid = "0000-0002-1825-0097"
+    val rows = Vector(m1 -> "A1", m2 -> "B1", m3 -> "C1").map { (owner, rec) =>
+      row(IdentifierScheme.Orcid, orcid, owner, ref("dblp", rec))
+    }
+    val em = join(rows, "K", s"orcid:$orcid")
+    val m = Json.decode[ExactIdentifierMatch](em.values("matches").head).toOption.get
+    assert(m.ownerKind == IdentifierOwnerKind.AuthorMention && m.ownerIds.size == 3)
+    assert(em.values("conflicts").isEmpty && em.counts(Ctr.Conflict) == 0)
+    assert(em.counts(Ctr.SameSourceMentionKeyGroups) == 1 && em.counts(Ctr.Accepted) == 1)
+  }
+
+  test(
+    "join: mention owners from two datasets sharing an ORCID are also a match without a conflict, and the mention-owner rule does not hide work-owner conflicts"
+  ) {
+    val m1 = StableIds.mentionId("dblp:conf/a/A1", 1).toOption.get
+    val m2 = StableIds.mentionId("openalex:W5", 1).toOption.get
+    val orcid = "0000-0002-1825-0097"
+    val rows = Vector(
+      row(IdentifierScheme.Orcid, orcid, m1, ref("dblp", "A1")),
+      row(IdentifierScheme.Orcid, orcid, m2, ref("openalex", "W5", SourceType.OpenAlex))
+    )
+    val em = join(rows, "K", s"orcid:$orcid")
+    assert(em.values("matches").size == 1 && em.counts(Ctr.Conflict) == 0)
+    assert(em.counts(Ctr.SameSourceMentionKeyGroups) == 0)
+    // work owners in one dataset still conflict (existing rule, unchanged)
+    val works = Vector(
+      row(IdentifierScheme.Doi, "10.1/x", dblpA, ref("dblp", "A1")),
+      row(IdentifierScheme.Doi, "10.1/x", dblpB, ref("dblp", "B1"))
+    )
+    val emW = join(works, "K", "doi:10.1/x")
+    assert(emW.counts(Ctr.Conflict) == 1 && emW.counts(Ctr.SameSourceMentionKeyGroups) == 0)
   }
 
   test("join: CROSS_SCHEME_DISAGREEMENT when owners joined by a DOI carry different OpenAlex ids") {

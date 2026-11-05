@@ -1,0 +1,29 @@
+{
+  "itemId": "ri:88f257c21f2d8a29bb94cd89008de303d9a3452856d5e0883c16fd8e0886d706",
+  "label": "SAME",
+  "labelledAt": "2026-11-05T10:00:00Z",
+  "labellerRole": "HUMAN_ANNOTATOR",
+  "notes": "Same ORCID on both source pages.",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "human.gold-label",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1
+}

@@ -42,6 +42,13 @@ object Ctr {
   val DoiAlternatesDropped = "DOI_ALTERNATES_DROPPED"
   val UnsupportedEncoding = "UNSUPPORTED_ENCODING_FILES"
 
+  /**
+   * J04: key groups of AUTHOR_MENTION owners in which one dataset gives one person identifier to
+   * two or more mentions. This is normal (one person's works repeat the ORCID or author id), so it
+   * is counted here and not reported as a SAME_SOURCE_DUPLICATE_KEY conflict.
+   */
+  val SameSourceMentionKeyGroups = "SAME_SOURCE_MENTION_KEY_GROUPS"
+
   /** J03: works that carry no exact identifier (kept, not rejected). Not a reject counter. */
   val WorksWithoutExactId = "WORKS_WITHOUT_EXACT_ID"
 
