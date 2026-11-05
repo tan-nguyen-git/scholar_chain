@@ -13,8 +13,8 @@ Evidence for each line is in `command-output.md`, `repairs.md`, `review-findings
 - [x] Pair generation passes hand-checkable papers with 1, 2, 3 and larger author lists. Evidence: 1, 2, 3, 5 authors give 0, 1, 3, 10 pairs; sizes 1 to 40 give n(n-1)/2 (`PairExpansionSpec`, `AdversarialTeamSpec`); checked expected file for the DBLP sample.
 - [x] Counters and reject outputs are visible. Evidence: ten spec counters printed per stage; versioned `RejectedRecord` outputs.
 - [x] Repeated runs on the same input produce equivalent logical output. Evidence: byte-identical for the same split layout, logically identical across layouts (`PipelineIntegrationSpec`, `AdversarialIdentitySpec`).
-- [ ] Sample results contain provenance. Evidence: provenance on pairs, teams, index rows, matches, conflicts, rejects and manifests; `HadoopExportContractSpec`.
-- [ ] Adversarial XML, Unicode, missing-field, duplicate-ID, common-name and giant-team cases added by test-engineer. Evidence: 78 new passing tests, 0 ignored; 7 defects found and fixed (H-01 to H-06, D-01).
+- [x] Sample results contain provenance. Evidence: provenance on pairs, teams, index rows, matches, conflicts, rejects and manifests; `HadoopExportContractSpec`.
+- [x] Adversarial XML, Unicode, missing-field, duplicate-ID, common-name and giant-team cases added by test-engineer. Evidence: 78 new passing tests, 0 ignored; 7 defects found and fixed (H-01 to H-06, D-01).
 - [x] Code reviewer verdict. Evidence: **APPROVE WITH FINDINGS** (not a plain APPROVE). The findings you accept are listed below.
 - [x] `sbt check` passes on the working tree. Evidence: orchestrator run, exit 0; core 399, hadoop 84, entity-resolution 11, spark 2, cross-module 96 (0 ignored), dataset validation 43. Caveat: a fresh clone fails until the ORCID payload decision is resolved.
 
