@@ -95,6 +95,19 @@ final class DblpMapReduceSpec extends AnyFunSuite {
     assert(counter(job, DblpCounters.Ingestion.CohortLinesRead) == 20L)
     assert(counter(job, DblpCounters.Ingestion.WorksAccepted) == 20L)
     assert(counter(job, DblpCounters.Ingestion.WorksRejected) == 0L)
+    val written = Files
+      .list(temp.resolve("output"))
+      .iterator()
+      .asScala
+      .toVector
+      .filter(_.getFileName.toString.startsWith("part-m-"))
+      .flatMap(f => Files.readAllLines(f, UTF_8).asScala)
+    assert(written.count(_.contains("\"type\":\"work\"")) == 20)
+    assert(
+      written.forall(_.contains("2026-11-01-scale")) && written.forall(
+        _.contains("run-00000000-0000-4000-8000-000000000002")
+      )
+    )
   }
 
   test("mapper method emits normalized shared records when invoked directly") {

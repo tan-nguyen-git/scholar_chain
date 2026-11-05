@@ -388,12 +388,20 @@ object PublicationTeam {
 /**
  * One coauthor pair observed on one work (the input of edge consolidation). `researcherA` and
  * `researcherB` are in canonical order (`CanonicalPair`): A < B by unsigned UTF-8 bytes, A != B.
+ *
+ * @param positionA
+ *   1-based byline position of researcher A's first mention on the work
+ * @param positionB
+ *   1-based byline position of researcher B's first mention on the work; differs from positionA.
+ *   Positions travel with their researcher when the pair is canonicalized.
  */
 @allowUnknownKeys(false)
 final case class CoauthorPairCandidate(
     schemaVersion: Int,
     researcherA: String,
     researcherB: String,
+    positionA: Int,
+    positionB: Int,
     workId: String,
     year: Int,
     teamSize: Int,
@@ -411,6 +419,24 @@ object CoauthorPairCandidate {
       id(c.researcherA, IdKind.Researcher, "researcherA") ++
       id(c.researcherB, IdKind.Researcher, "researcherB") ++
       pairOrder(c.researcherA, c.researcherB, "researcherB") ++
+      check(
+        c.positionA >= 1,
+        "positionA",
+        ErrorCode.NumericRange,
+        s"must be >= 1, got ${c.positionA}"
+      ) ++
+      check(
+        c.positionB >= 1,
+        "positionB",
+        ErrorCode.NumericRange,
+        s"must be >= 1, got ${c.positionB}"
+      ) ++
+      check(
+        c.positionA != c.positionB,
+        "positionB",
+        ErrorCode.Invariant,
+        "two researchers cannot share one byline position"
+      ) ++
       id(c.workId, IdKind.Work, "workId") ++
       year(c.year, "year") ++
       check(c.teamSize >= 2, "teamSize", ErrorCode.Invariant, "a pair needs teamSize >= 2") ++
@@ -419,10 +445,15 @@ object CoauthorPairCandidate {
   }
   given ReadWriter[CoauthorPairCandidate] = Codecs.validated(macroRW[CoauthorPairCandidate])
 
-  /** Canonicalizes the pair (either argument order) and validates. */
+  /**
+   * Canonicalizes the pair (either argument order) and validates. `positionX` belongs to `x` and
+   * `positionY` to `y`; both swap with the researchers when the pair is reordered.
+   */
   def create(
       x: String,
       y: String,
+      positionX: Int,
+      positionY: Int,
       workId: String,
       year: Int,
       teamSize: Int,
@@ -437,11 +468,14 @@ object CoauthorPairCandidate {
           )
         )
       case Right(p) =>
+        val (posA, posB) = if (p.a == x) (positionX, positionY) else (positionY, positionX)
         Validation.validate(
           CoauthorPairCandidate(
             family.current,
             p.a,
             p.b,
+            posA,
+            posB,
             workId,
             year,
             teamSize,

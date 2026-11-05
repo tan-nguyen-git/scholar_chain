@@ -82,7 +82,9 @@ object DblpXmlParser {
           .toVector
           .headOption
         val title = directChildren(element, "title").headOption.map(text).getOrElse("").trim
-        val year = directChildren(element, "year").headOption.flatMap(e => text(e).trim.toIntOption)
+        val year = directChildren(element, "year").headOption.flatMap(e =>
+          scholarchain.hadoop.extract.DblpRecordParser.asciiYear(text(e))
+        )
         val venue = directChildren(element, "booktitle").headOption
           .orElse(directChildren(element, "journal").headOption)
           .map(e => text(e).trim)

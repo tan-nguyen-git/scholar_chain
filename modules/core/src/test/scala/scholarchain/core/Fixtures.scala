@@ -152,7 +152,19 @@ object Fixtures {
 
   /** Built from swapped input (B, A); the stored pair is canonical (A, B). */
   val pairCandidate: CoauthorPairCandidate =
-    ok(CoauthorPairCandidate.create(ResearcherB, ResearcherA, Work1, 2024, 2, "er-v1", graphProv))
+    ok(
+      CoauthorPairCandidate.create(
+        ResearcherB,
+        ResearcherA,
+        2,
+        1,
+        Work1,
+        2024,
+        2,
+        "er-v1",
+        graphProv
+      )
+    )
 
   val edge: CoauthorEdge = ok(
     CoauthorEdge.create(
@@ -342,5 +354,64 @@ object Fixtures {
       Vector("spark.build-graph", "hadoop.normalize-dblp"),
       Vector.empty
     )
+  )
+
+  val snapshot: SnapshotRef = SnapshotRef(SourceType.Dblp, "dblp", "2026-10-01")
+  val ingestRaw = "<article key=\"journals/example/Broken25\"><title>Oops"
+
+  val rejected: RejectedRecord = ok(
+    RejectedRecord.fromRaw(
+      RejectReason.MalformedRecord,
+      "unclosed <title> element",
+      snapshot,
+      "dblp.xml.gz",
+      Some(1048576L),
+      Some("journals/example/Broken25"),
+      ingestRaw,
+      keepExcerpt = true,
+      prov
+    )
+  )
+
+  val OpenAlexW = "W2741809807"
+  val indexEntry: ExactIdentifierIndexEntry = ok(
+    ExactIdentifierIndexEntry.create(
+      IdentifierScheme.Doi,
+      "https://doi.org/10.5555/Example.2024.1",
+      Work1,
+      prov
+    )
+  )
+
+  val exactMatch: ExactIdentifierMatch = ok(
+    ExactIdentifierMatch.create(
+      IdentifierScheme.Doi,
+      "10.5555/example.2024.1",
+      IdentifierOwnerKind.Work,
+      Vector("openalex:W2741809807", Work1),
+      graphProv
+    )
+  )
+
+  val exactConflict: ExactIdentifierConflict = ok(
+    ExactIdentifierConflict.create(
+      ConflictKind.OwnerMultipleValues,
+      IdentifierScheme.Doi,
+      IdentifierOwnerKind.Work,
+      Vector("doi:10.5555/example.2024.2", "doi:10.5555/example.2024.1"),
+      Vector(Work1),
+      "work carries two DOIs",
+      prov
+    )
+  )
+
+  val exportManifest: ExportManifest = ExportManifest(
+    ExportManifest.familyOf.current,
+    ExportFamily.PairCandidate,
+    snapshot,
+    ExportCompression.Gzip,
+    Vector(3L, 0L, 5L),
+    8L,
+    prov
   )
 }

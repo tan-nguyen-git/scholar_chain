@@ -30,6 +30,11 @@ enum SchemaFamily(val wire: String, val current: Int, val supported: Set[Int]) {
   case AnswerClaimV extends SchemaFamily("AnswerClaim", 1, Set(1))
   case AnswerResponseV extends SchemaFamily("AnswerResponse", 1, Set(1))
   case RunManifestV extends SchemaFamily("RunManifest", 1, Set(1))
+  case RejectedRecordV extends SchemaFamily("RejectedRecord", 1, Set(1))
+  case ExactIdentifierIndexEntryV extends SchemaFamily("ExactIdentifierIndexEntry", 1, Set(1))
+  case ExactIdentifierMatchV extends SchemaFamily("ExactIdentifierMatch", 1, Set(1))
+  case ExactIdentifierConflictV extends SchemaFamily("ExactIdentifierConflict", 1, Set(1))
+  case ExportManifestV extends SchemaFamily("ExportManifest", 1, Set(1))
 }
 
 /** Origin of a source record. Wire name equals the case's `wire` value. */

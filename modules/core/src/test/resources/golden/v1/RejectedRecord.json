@@ -1,0 +1,30 @@
+{
+  "detail": "unclosed <title> element",
+  "inputFile": "dblp.xml.gz",
+  "offset": 1048576,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.normalize-dblp",
+    "transformationVersion": "1.0.0"
+  },
+  "rawExcerpt": "<article key=\"journals/example/Broken25\"><title>Oops",
+  "rawHash": "sha256:f96752d6e0078fa0ca2dab1b2c214b6354ea8f9145d363f181c24ae8da117480",
+  "reason": "MALFORMED_RECORD",
+  "recordKey": "journals/example/Broken25",
+  "schemaVersion": 1,
+  "snapshot": {
+    "datasetId": "dblp",
+    "datasetVersion": "2026-10-01",
+    "source": "DBLP"
+  }
+}

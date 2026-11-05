@@ -28,6 +28,11 @@ object DblpCounters {
 }
 
 /**
+ * LEGACY draft (Phase 3 takeover), superseded by the J01 to J09 jobs in the other packages of this
+ * module. Kept only because `tests/integration` and the entity-resolution tests still run it; its
+ * output format, counters and strict filter (two or more authors, a DOI) are frozen. New work uses
+ * `scholarchain.hadoop.extract.DblpExtractLogic` via `scholarchain.hadoop.runtime.Jobs`.
+ *
  * Mapper business logic. The Java adapter supplies the erased bridge required by Hadoop's
  * Mapper.run.
  */
@@ -349,6 +354,9 @@ object DblpMapReduce {
     require(args.length == 2, "usage: DblpMapReduce <input-xml> <output-dir>")
     val job = configure(new Configuration(), new Path(args(0)), new Path(args(1)))
     if (!job.waitForCompletion(true)) sys.error("DBLP MapReduce job failed")
+    job.getCounters
+      .getGroup("dblp")
+      .forEach(c => println(s"COUNTER dblp ${c.getName} ${c.getValue}"))
   }
 }
 
@@ -373,7 +381,8 @@ object DblpCohortRun {
     counters.getGroup("dblp").forEach(c => println(s"COUNTER dblp ${c.getName} ${c.getValue}"))
     val task = org.apache.hadoop.mapreduce.TaskCounter.values()
     task.foreach { t =>
-      println(s"COUNTER task ${t.name} ${counters.findCounter(t).getValue}")
+      val value = counters.findCounter(t).getValue
+      if (value != 0L) println(s"COUNTER task ${t.name} $value")
     }
   }
 }

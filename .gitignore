@@ -22,6 +22,11 @@ project/metals.sbt
 .env
 .env.*
 
+# API-derived ORCID payloads: redistribution rights unresolved, so they must
+# never be committed. Only the payload JSON is ignored; SAMPLES.md,
+# checksums.sha256 and sources.tsv in the same directory stay tracked.
+datasets/samples/orcid/*.json
+
 # Defense in depth: Terraform state and working directories, private keys.
 # (.terraform.lock.hcl is NOT ignored; it pins provider versions and is committed.)
 *.tfstate

@@ -162,7 +162,17 @@ class ValidationSpec extends AnyFunSuite with Matchers {
   test("pair ordering: self-pairs are rejected") {
     codesOf(edge.copy(researcherB = ResearcherA)) should contain(ErrorCode.PairOrder)
     codes(
-      CoauthorPairCandidate.create(ResearcherA, ResearcherA, Work1, 2024, 2, "er-v1", graphProv)
+      CoauthorPairCandidate.create(
+        ResearcherA,
+        ResearcherA,
+        1,
+        2,
+        Work1,
+        2024,
+        2,
+        "er-v1",
+        graphProv
+      )
     ) should contain(ErrorCode.PairOrder)
   }
 
