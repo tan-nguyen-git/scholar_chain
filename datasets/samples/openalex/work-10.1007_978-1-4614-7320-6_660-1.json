@@ -1,0 +1,391 @@
+{
+  "apc_list": null,
+  "apc_paid": null,
+  "authorships": [
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I63525965"
+          ],
+          "raw_affiliation_string": "Department of Anatomy and Cell Biology, School of Medicine, University of Western Sydney, Sydney, Australia"
+        },
+        {
+          "institution_ids": [
+            "https://openalex.org/I31746571"
+          ],
+          "raw_affiliation_string": "Department of Physiology, School of Medical Sciences, University of New South Wales, Sydney, Australia"
+        }
+      ],
+      "author": {
+        "display_name": "John W. Morley",
+        "id": "https://openalex.org/A5027549089",
+        "observed_orcids": [
+          "https://orcid.org/0000-0001-9246-853X"
+        ],
+        "orcid": "https://orcid.org/0000-0001-9246-853X"
+      },
+      "author_position": "first",
+      "countries": [
+        "AU"
+      ],
+      "institutions": [
+        {
+          "country_code": "AU",
+          "display_name": "UNSW Sydney",
+          "id": "https://openalex.org/I31746571",
+          "lineage": [
+            "https://openalex.org/I31746571"
+          ],
+          "ror": "https://ror.org/03r8z3t63",
+          "type": "education"
+        },
+        {
+          "country_code": "AU",
+          "display_name": "Western Sydney University",
+          "id": "https://openalex.org/I63525965",
+          "lineage": [
+            "https://openalex.org/I63525965"
+          ],
+          "ror": "https://ror.org/03t52dk35",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": true,
+      "raw_affiliation_strings": [
+        "Department of Anatomy and Cell Biology, School of Medicine, University of Western Sydney, Sydney, Australia",
+        "Department of Physiology, School of Medical Sciences, University of New South Wales, Sydney, Australia"
+      ],
+      "raw_author_name": "John Morley",
+      "raw_orcid": null
+    },
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I63525965"
+          ],
+          "raw_affiliation_string": "Department of Anatomy and Cell Biology, School of Medicine, University of Western Sydney, Sydney, Australia"
+        }
+      ],
+      "author": {
+        "display_name": "Morven A. Cameron",
+        "id": "https://openalex.org/A5003879713",
+        "observed_orcids": [
+          "https://orcid.org/0000-0002-2277-7035"
+        ],
+        "orcid": "https://orcid.org/0000-0002-2277-7035"
+      },
+      "author_position": "last",
+      "countries": [
+        "AU"
+      ],
+      "institutions": [
+        {
+          "country_code": "AU",
+          "display_name": "Western Sydney University",
+          "id": "https://openalex.org/I63525965",
+          "lineage": [
+            "https://openalex.org/I63525965"
+          ],
+          "ror": "https://ror.org/03t52dk35",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "Department of Anatomy and Cell Biology, School of Medicine, University of Western Sydney, Sydney, Australia"
+      ],
+      "raw_author_name": "Morven Cameron",
+      "raw_orcid": null
+    }
+  ],
+  "awards": [],
+  "best_oa_location": null,
+  "biblio": {
+    "first_page": "1",
+    "issue": null,
+    "last_page": "3",
+    "volume": null
+  },
+  "citation_normalized_percentile": null,
+  "cited_by_count": 0,
+  "cited_by_percentile_year": null,
+  "concepts": [
+    {
+      "display_name": "Neurophysiology",
+      "id": "https://openalex.org/C152478114",
+      "level": 2,
+      "score": 0.5270887613296509,
+      "wikidata": "https://www.wikidata.org/wiki/Q660910"
+    },
+    {
+      "display_name": "Neuroscience",
+      "id": "https://openalex.org/C169760540",
+      "level": 1,
+      "score": 0.45850592851638794,
+      "wikidata": "https://www.wikidata.org/wiki/Q207011"
+    },
+    {
+      "display_name": "Psychology",
+      "id": "https://openalex.org/C15744967",
+      "level": 0,
+      "score": 0.34137898683547974,
+      "wikidata": "https://www.wikidata.org/wiki/Q9418"
+    },
+    {
+      "display_name": "Computer science",
+      "id": "https://openalex.org/C41008148",
+      "level": 0,
+      "score": 0.3316522240638733,
+      "wikidata": "https://www.wikidata.org/wiki/Q21198"
+    }
+  ],
+  "content_urls": null,
+  "corresponding_author_ids": [
+    "https://openalex.org/A5027549089"
+  ],
+  "corresponding_institution_ids": [
+    "https://openalex.org/I31746571",
+    "https://openalex.org/I63525965"
+  ],
+  "countries_distinct_count": 1,
+  "counts_by_year": [],
+  "created_date": "2022-05-11T00:00:00",
+  "display_name": "Retinal Neurophysiology",
+  "doi": "https://doi.org/10.1007/978-1-4614-7320-6_660-1",
+  "funders": [],
+  "fwci": null,
+  "has_content": {
+    "grobid_xml": false,
+    "pdf": false
+  },
+  "has_fulltext": false,
+  "id": "https://openalex.org/W4230535721",
+  "ids": {
+    "doi": "https://doi.org/10.1007/978-1-4614-7320-6_660-1",
+    "openalex": "https://openalex.org/W4230535721"
+  },
+  "indexed_in": [
+    "crossref"
+  ],
+  "institutions": [],
+  "institutions_distinct_count": 2,
+  "is_paratext": false,
+  "is_retracted": false,
+  "is_xpac": false,
+  "keywords": [
+    {
+      "display_name": "retina",
+      "id": "https://openalex.org/keywords/retina",
+      "score": 0.9800000190734863
+    },
+    {
+      "display_name": "photoreceptors",
+      "id": "https://openalex.org/keywords/photoreceptors",
+      "score": 0.9599999785423279
+    },
+    {
+      "display_name": "retinal cell types",
+      "id": "https://openalex.org/keywords/retinal-cell-types",
+      "score": 0.7179999947547913
+    },
+    {
+      "display_name": "bipolar cells",
+      "id": "https://openalex.org/keywords/bipolar-cells",
+      "score": 0.8629999756813049
+    },
+    {
+      "display_name": "horizontal cells",
+      "id": "https://openalex.org/keywords/horizontal-cells",
+      "score": 0.9959999918937683
+    },
+    {
+      "display_name": "amacrine cells",
+      "id": "https://openalex.org/keywords/amacrine-cells",
+      "score": 1.0
+    },
+    {
+      "display_name": "retinal ganglion cells",
+      "id": "https://openalex.org/keywords/retinal-ganglion-cells",
+      "score": 0.9940000176429749
+    },
+    {
+      "display_name": "visual perception",
+      "id": "https://openalex.org/keywords/visual-perception",
+      "score": 0.5669999718666077
+    },
+    {
+      "display_name": "retinal circuitry",
+      "id": "https://openalex.org/keywords/retinal-circuits",
+      "score": 0.5260000228881836
+    }
+  ],
+  "language": "en",
+  "locations": [
+    {
+      "doi": "https://doi.org/10.1007/978-1-4614-7320-6_660-1",
+      "id": "doi:10.1007/978-1-4614-7320-6_660-1",
+      "is_accepted": true,
+      "is_oa": false,
+      "is_published": true,
+      "landing_page_url": "https://doi.org/10.1007/978-1-4614-7320-6_660-1",
+      "license": null,
+      "license_id": null,
+      "pdf_url": null,
+      "raw_source_name": "Encyclopedia of Computational Neuroscience",
+      "raw_type": "book-chapter",
+      "source": {
+        "display_name": "Encyclopedia of Computational Neuroscience",
+        "host_organization": "https://openalex.org/P4310319900",
+        "host_organization_lineage": [
+          "https://openalex.org/P4310319900",
+          "https://openalex.org/P4310319965"
+        ],
+        "host_organization_lineage_names": [
+          "Springer Science+Business Media",
+          "Springer Nature"
+        ],
+        "host_organization_name": "Springer Science+Business Media",
+        "id": "https://openalex.org/S4306509338",
+        "is_core": true,
+        "is_in_doaj": false,
+        "is_oa": false,
+        "issn": null,
+        "issn_l": null,
+        "listed_in": [
+          "cwts-core"
+        ],
+        "type": "journal"
+      },
+      "version": "publishedVersion"
+    }
+  ],
+  "locations_count": 1,
+  "mesh": [],
+  "open_access": {
+    "any_repository_has_fulltext": false,
+    "is_oa": false,
+    "oa_status": "closed",
+    "oa_url": null
+  },
+  "primary_location": {
+    "doi": "https://doi.org/10.1007/978-1-4614-7320-6_660-1",
+    "id": "doi:10.1007/978-1-4614-7320-6_660-1",
+    "is_accepted": true,
+    "is_oa": false,
+    "is_published": true,
+    "landing_page_url": "https://doi.org/10.1007/978-1-4614-7320-6_660-1",
+    "license": null,
+    "license_id": null,
+    "pdf_url": null,
+    "raw_source_name": "Encyclopedia of Computational Neuroscience",
+    "raw_type": "book-chapter",
+    "source": {
+      "display_name": "Encyclopedia of Computational Neuroscience",
+      "host_organization": "https://openalex.org/P4310319900",
+      "host_organization_lineage": [
+        "https://openalex.org/P4310319900",
+        "https://openalex.org/P4310319965"
+      ],
+      "host_organization_lineage_names": [
+        "Springer Science+Business Media",
+        "Springer Nature"
+      ],
+      "host_organization_name": "Springer Science+Business Media",
+      "id": "https://openalex.org/S4306509338",
+      "is_core": true,
+      "is_in_doaj": false,
+      "is_oa": false,
+      "issn": null,
+      "issn_l": null,
+      "listed_in": [
+        "cwts-core"
+      ],
+      "type": "journal"
+    },
+    "version": "publishedVersion"
+  },
+  "primary_topic": {
+    "display_name": "Visual perception and processing mechanisms",
+    "domain": {
+      "display_name": "Life Sciences",
+      "id": "https://openalex.org/domains/1"
+    },
+    "field": {
+      "display_name": "Neuroscience",
+      "id": "https://openalex.org/fields/28"
+    },
+    "id": "https://openalex.org/T10427",
+    "score": 0.6015999913215637,
+    "subfield": {
+      "display_name": "Cognitive Neuroscience",
+      "id": "https://openalex.org/subfields/2805"
+    }
+  },
+  "publication_date": "2014-01-01",
+  "publication_year": 2014,
+  "referenced_works_count": 15,
+  "study_designs": [],
+  "sustainable_development_goals": [],
+  "title": "Retinal Neurophysiology",
+  "topics": [
+    {
+      "display_name": "Visual perception and processing mechanisms",
+      "domain": {
+        "display_name": "Life Sciences",
+        "id": "https://openalex.org/domains/1"
+      },
+      "field": {
+        "display_name": "Neuroscience",
+        "id": "https://openalex.org/fields/28"
+      },
+      "id": "https://openalex.org/T10427",
+      "score": 0.6015999913215637,
+      "subfield": {
+        "display_name": "Cognitive Neuroscience",
+        "id": "https://openalex.org/subfields/2805"
+      }
+    },
+    {
+      "display_name": "Retinal Development and Disorders",
+      "domain": {
+        "display_name": "Life Sciences",
+        "id": "https://openalex.org/domains/1"
+      },
+      "field": {
+        "display_name": "Biochemistry, Genetics and Molecular Biology",
+        "id": "https://openalex.org/fields/13"
+      },
+      "id": "https://openalex.org/T10691",
+      "score": 0.3391000032424927,
+      "subfield": {
+        "display_name": "Molecular Biology",
+        "id": "https://openalex.org/subfields/1312"
+      }
+    },
+    {
+      "display_name": "Neuroscience and Neuropharmacology Research",
+      "domain": {
+        "display_name": "Life Sciences",
+        "id": "https://openalex.org/domains/1"
+      },
+      "field": {
+        "display_name": "Neuroscience",
+        "id": "https://openalex.org/fields/28"
+      },
+      "id": "https://openalex.org/T10077",
+      "score": 0.02370000071823597,
+      "subfield": {
+        "display_name": "Cellular and Molecular Neuroscience",
+        "id": "https://openalex.org/subfields/2804"
+      }
+    }
+  ],
+  "type": "reference-entry",
+  "updated_date": "2026-10-10T09:11:00.788812",
+  "volume": {
+    "display_name": "Encyclopedia of Computational Neuroscience",
+    "id": "https://openalex.org/W2491111449"
+  }
+}

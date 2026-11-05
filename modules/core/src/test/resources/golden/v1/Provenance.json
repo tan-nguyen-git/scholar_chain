@@ -1,0 +1,15 @@
+{
+  "codeVersion": "git-0123abc",
+  "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "datasetId": "dblp",
+      "datasetVersion": "2026-10-01",
+      "recordId": "conf/example/CarberryE24",
+      "source": "DBLP"
+    }
+  ],
+  "transformationId": "hadoop.normalize-dblp",
+  "transformationVersion": "1.0.0"
+}

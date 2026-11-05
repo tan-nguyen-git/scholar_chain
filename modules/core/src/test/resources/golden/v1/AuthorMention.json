@@ -1,0 +1,28 @@
+{
+  "affiliationIds": [
+    "ror:0abcdef12"
+  ],
+  "mentionId": "mnt:1ecbe7bcbb62586a05f873a39a52999577cd60d1e596da95f2abe93d3739ffba",
+  "normalizedName": "josiah carberry",
+  "orcid": "0000-0002-1825-0097",
+  "position": 1,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.normalize-dblp",
+    "transformationVersion": "1.0.0"
+  },
+  "rawName": "Josiah Carberry",
+  "schemaVersion": 1,
+  "sourceAuthorId": "homepages/c/JosiahCarberry",
+  "workId": "dblp:conf/example/CarberryE24"
+}

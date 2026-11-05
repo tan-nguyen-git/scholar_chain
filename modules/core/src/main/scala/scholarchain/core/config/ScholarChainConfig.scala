@@ -1,0 +1,511 @@
+package scholarchain.core.config
+
+import java.io.File
+
+import scala.jdk.CollectionConverters.*
+import scala.util.control.NonFatal
+
+import com.typesafe.config.{
+  Config,
+  ConfigFactory,
+  ConfigParseOptions,
+  ConfigResolveOptions,
+  ConfigSyntax
+}
+import scholarchain.core.ids.StableIds
+import scholarchain.core.validation.{ErrorCode, Rules, ValidationError, ValidationErrors}
+
+final case class ApplicationConfig(environment: String, region: String)
+final case class StorageConfig(
+    rawBucket: String,
+    curatedBucket: String,
+    graphBucket: String,
+    ragBucket: String
+)
+final case class NeptuneConfig(endpoint: String, port: Int, queryTimeoutMs: Int)
+final case class VectorIndexes(
+    researchers: String,
+    communities: String,
+    abstracts: String,
+    paths: String,
+    topicInstitutions: String
+)
+final case class S3VectorsConfig(vectorBucket: String, indexes: VectorIndexes)
+
+/** Entity-resolution thresholds. The values are policy, owned by entity-resolution-engineer. */
+final case class EntityResolutionConfig(
+    policyVersion: String,
+    acceptThreshold: Double,
+    rejectThreshold: Double,
+    llmBandMin: Double,
+    llmBandMax: Double
+)
+final case class RetrievalConfig(
+    graphLimit: Int,
+    vectorLimit: Int,
+    contextTokenBudget: Int,
+    maxPathDepth: Int,
+    fusionPolicyVersion: String
+)
+final case class ModelsConfig(
+    embeddingModel: String,
+    synthesisModel: String,
+    verificationModel: String
+)
+final case class OperationsConfig(
+    synchronousDeadlineMs: Int,
+    maxWorkflowRetries: Int,
+    maxConcurrentLlmCalls: Int
+)
+
+/** The analysis window [windowStartYear, windowEndYear] and the graph-construction policy. */
+final case class GraphConfig(windowStartYear: Int, windowEndYear: Int, policyVersion: String)
+
+/** Bridge-algorithm parameters, for example an approximate-betweenness sample size and seed. */
+final case class BridgeConfig(
+    algorithm: String,
+    algorithmVersion: String,
+    sampleSize: Int,
+    randomSeed: Long,
+    maxIterations: Int
+)
+
+/**
+ * Typed ScholarChain configuration. Every key is required: there are no built-in defaults for
+ * deployment values, thresholds, model IDs, graph windows, or algorithm parameters.
+ */
+final case class ScholarChainConfig(
+    configVersion: Int,
+    application: ApplicationConfig,
+    storage: StorageConfig,
+    neptune: NeptuneConfig,
+    s3Vectors: S3VectorsConfig,
+    entityResolution: EntityResolutionConfig,
+    retrieval: RetrievalConfig,
+    models: ModelsConfig,
+    operations: OperationsConfig,
+    graph: GraphConfig,
+    bridge: BridgeConfig
+) {
+
+  /**
+   * `sha256:` + SHA-256 of the UTF-8 lines `<key>=<value>` for every key, sorted by key and joined
+   * with `\n`. Used as RunManifest.configDigest. Doubles render with Java's `Double.toString`.
+   */
+  def digest: String = {
+    val lines = ScholarChainConfig.render(this).toVector.sortBy(_._1).map((k, v) => s"$k=$v")
+    StableIds.textHash(lines.mkString("\n"))
+  }
+}
+
+object ScholarChainConfig {
+
+  /** Current configuration schema version, and the versions this loader accepts. */
+  val CurrentVersion = 1
+  val SupportedVersions: Set[Int] = Set(1)
+
+  enum KeyType {
+    case Str, IntK, LongK, DoubleK
+  }
+
+  /** Every configuration key and its type. Unknown keys are rejected. */
+  val Keys: Vector[(String, KeyType)] = {
+    import KeyType.*
+    Vector(
+      "configVersion" -> IntK,
+      "application.environment" -> Str,
+      "application.region" -> Str,
+      "storage.rawBucket" -> Str,
+      "storage.curatedBucket" -> Str,
+      "storage.graphBucket" -> Str,
+      "storage.ragBucket" -> Str,
+      "neptune.endpoint" -> Str,
+      "neptune.port" -> IntK,
+      "neptune.queryTimeoutMs" -> IntK,
+      "s3Vectors.vectorBucket" -> Str,
+      "s3Vectors.indexes.researchers" -> Str,
+      "s3Vectors.indexes.communities" -> Str,
+      "s3Vectors.indexes.abstracts" -> Str,
+      "s3Vectors.indexes.paths" -> Str,
+      "s3Vectors.indexes.topicInstitutions" -> Str,
+      "entityResolution.policyVersion" -> Str,
+      "entityResolution.acceptThreshold" -> DoubleK,
+      "entityResolution.rejectThreshold" -> DoubleK,
+      "entityResolution.llmBandMin" -> DoubleK,
+      "entityResolution.llmBandMax" -> DoubleK,
+      "retrieval.graphLimit" -> IntK,
+      "retrieval.vectorLimit" -> IntK,
+      "retrieval.contextTokenBudget" -> IntK,
+      "retrieval.maxPathDepth" -> IntK,
+      "retrieval.fusionPolicyVersion" -> Str,
+      "models.embeddingModel" -> Str,
+      "models.synthesisModel" -> Str,
+      "models.verificationModel" -> Str,
+      "operations.synchronousDeadlineMs" -> IntK,
+      "operations.maxWorkflowRetries" -> IntK,
+      "operations.maxConcurrentLlmCalls" -> IntK,
+      "graph.windowStartYear" -> IntK,
+      "graph.windowEndYear" -> IntK,
+      "graph.policyVersion" -> Str,
+      "bridge.algorithm" -> Str,
+      "bridge.algorithmVersion" -> Str,
+      "bridge.sampleSize" -> IntK,
+      "bridge.randomSeed" -> LongK,
+      "bridge.maxIterations" -> IntK
+    )
+  }
+
+  val KeyNames: Vector[String] = Keys.map(_._1)
+
+  /**
+   * Environment variable for a key: `SCHOLARCHAIN_` + segments in UPPER_SNAKE_CASE joined by `_`,
+   * for example `storage.rawBucket` -> `SCHOLARCHAIN_STORAGE_RAW_BUCKET`.
+   */
+  def envName(key: String): String =
+    "SCHOLARCHAIN_" + key.split('.').map(upperSnake).mkString("_")
+
+  /** System property for a key: `scholarchain.` + key, for example `scholarchain.neptune.port`. */
+  def propertyName(key: String): String = s"scholarchain.$key"
+
+  private def upperSnake(s: String): String =
+    s.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toUpperCase(java.util.Locale.ROOT)
+
+  /** Every key and its value as a string (the form accepted by the environment layer). */
+  def render(c: ScholarChainConfig): Map[String, String] = Map(
+    "configVersion" -> c.configVersion.toString,
+    "application.environment" -> c.application.environment,
+    "application.region" -> c.application.region,
+    "storage.rawBucket" -> c.storage.rawBucket,
+    "storage.curatedBucket" -> c.storage.curatedBucket,
+    "storage.graphBucket" -> c.storage.graphBucket,
+    "storage.ragBucket" -> c.storage.ragBucket,
+    "neptune.endpoint" -> c.neptune.endpoint,
+    "neptune.port" -> c.neptune.port.toString,
+    "neptune.queryTimeoutMs" -> c.neptune.queryTimeoutMs.toString,
+    "s3Vectors.vectorBucket" -> c.s3Vectors.vectorBucket,
+    "s3Vectors.indexes.researchers" -> c.s3Vectors.indexes.researchers,
+    "s3Vectors.indexes.communities" -> c.s3Vectors.indexes.communities,
+    "s3Vectors.indexes.abstracts" -> c.s3Vectors.indexes.abstracts,
+    "s3Vectors.indexes.paths" -> c.s3Vectors.indexes.paths,
+    "s3Vectors.indexes.topicInstitutions" -> c.s3Vectors.indexes.topicInstitutions,
+    "entityResolution.policyVersion" -> c.entityResolution.policyVersion,
+    "entityResolution.acceptThreshold" -> c.entityResolution.acceptThreshold.toString,
+    "entityResolution.rejectThreshold" -> c.entityResolution.rejectThreshold.toString,
+    "entityResolution.llmBandMin" -> c.entityResolution.llmBandMin.toString,
+    "entityResolution.llmBandMax" -> c.entityResolution.llmBandMax.toString,
+    "retrieval.graphLimit" -> c.retrieval.graphLimit.toString,
+    "retrieval.vectorLimit" -> c.retrieval.vectorLimit.toString,
+    "retrieval.contextTokenBudget" -> c.retrieval.contextTokenBudget.toString,
+    "retrieval.maxPathDepth" -> c.retrieval.maxPathDepth.toString,
+    "retrieval.fusionPolicyVersion" -> c.retrieval.fusionPolicyVersion,
+    "models.embeddingModel" -> c.models.embeddingModel,
+    "models.synthesisModel" -> c.models.synthesisModel,
+    "models.verificationModel" -> c.models.verificationModel,
+    "operations.synchronousDeadlineMs" -> c.operations.synchronousDeadlineMs.toString,
+    "operations.maxWorkflowRetries" -> c.operations.maxWorkflowRetries.toString,
+    "operations.maxConcurrentLlmCalls" -> c.operations.maxConcurrentLlmCalls.toString,
+    "graph.windowStartYear" -> c.graph.windowStartYear.toString,
+    "graph.windowEndYear" -> c.graph.windowEndYear.toString,
+    "graph.policyVersion" -> c.graph.policyVersion,
+    "bridge.algorithm" -> c.bridge.algorithm,
+    "bridge.algorithmVersion" -> c.bridge.algorithmVersion,
+    "bridge.sampleSize" -> c.bridge.sampleSize.toString,
+    "bridge.randomSeed" -> c.bridge.randomSeed.toString,
+    "bridge.maxIterations" -> c.bridge.maxIterations.toString
+  )
+}
+
+/**
+ * Loads [[ScholarChainConfig]] from layers. Precedence, highest first:
+ *
+ *   1. JVM system properties `scholarchain.<key>`
+ *   1. environment variables `SCHOLARCHAIN_<KEY>` (see `ScholarChainConfig.envName`)
+ *   1. the versioned HOCON file named by environment variable `SCHOLARCHAIN_CONFIG_FILE`; its
+ *      `${NAME}` and `${?NAME}` substitutions resolve against the environment map only
+ *   1. nothing else: there is no reference.conf layer and no built-in default
+ *
+ * Every key is required; missing keys are reported together. Unknown keys in any layer, unknown
+ * `SCHOLARCHAIN_*` variables, and unknown `scholarchain.*` properties are errors. A config file
+ * whose name starts with `.env` is refused. The environment and properties are injected, so tests
+ * never mutate the process environment.
+ */
+object ScholarChainConfigLoader {
+  import ScholarChainConfig.*
+
+  val ConfigFileEnv = "SCHOLARCHAIN_CONFIG_FILE"
+  private val EnvNamePattern = "[A-Za-z_][A-Za-z0-9_]*".r
+  private val Region = "[a-z]{2}(-[a-z]+)+-[0-9]+".r
+  private val BucketOrIndex = "[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]".r
+  private val Host = "[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?".r
+
+  /** Loads from the real process environment and system properties. */
+  def loadFromProcess(): Either[ValidationErrors, ScholarChainConfig] =
+    load(sys.env, sys.props.toMap)
+
+  def load(
+      env: Map[String, String],
+      systemProperties: Map[String, String]
+  ): Either[ValidationErrors, ScholarChainConfig] = {
+    val known = KeyNames.toSet
+    val envByName = KeyNames.map(k => envName(k) -> k).toMap
+
+    val unknownEnv = env.keys.toVector.sorted
+      .filter(n => n.startsWith("SCHOLARCHAIN_") && n != ConfigFileEnv && !envByName.contains(n))
+      .map(n =>
+        ValidationError(n, ErrorCode.Invariant, "unknown ScholarChain environment variable")
+      )
+    val unknownProps = systemProperties.keys.toVector.sorted
+      .filter(p => p.startsWith("scholarchain.") && !known.contains(p.stripPrefix("scholarchain.")))
+      .map(p => ValidationError(p, ErrorCode.Invariant, "unknown ScholarChain system property"))
+
+    val envLayer = ConfigFactory.parseMap(
+      env.collect { case (n, v) if envByName.contains(n) => envByName(n) -> v }.asJava,
+      "environment variables"
+    )
+    val propLayer = ConfigFactory.parseMap(
+      systemProperties.collect {
+        case (p, v)
+            if p.startsWith("scholarchain.") && known.contains(p.stripPrefix("scholarchain.")) =>
+          p.stripPrefix("scholarchain.") -> v
+      }.asJava,
+      "system properties"
+    )
+
+    fileLayer(env) match {
+      case Left(errors) => Left(ValidationErrors(errors ++ unknownEnv ++ unknownProps))
+      case Right(file) =>
+        val merged = propLayer.withFallback(envLayer).withFallback(file)
+        val missing = KeyNames.filterNot(merged.hasPath)
+        val missingErrors =
+          if (missing.isEmpty) Vector.empty
+          else
+            Vector(
+              ValidationError(
+                missing.mkString(","),
+                ErrorCode.Missing,
+                "missing required configuration keys: " + missing
+                  .map(k => s"$k (env ${envName(k)})")
+                  .mkString(", ")
+              )
+            )
+        val early = unknownEnv ++ unknownProps ++ missingErrors
+        if (early.nonEmpty) Left(ValidationErrors(early))
+        else build(merged)
+    }
+  }
+
+  private def fileLayer(env: Map[String, String]): Either[Vector[ValidationError], Config] =
+    env.get(ConfigFileEnv) match {
+      case None => Right(ConfigFactory.empty("no configuration file"))
+      case Some(pathString) =>
+        val f = new File(pathString)
+        if (f.getName.startsWith(".env"))
+          Left(
+            Vector(
+              ValidationError(ConfigFileEnv, ErrorCode.Invariant, "refusing to read a .env* file")
+            )
+          )
+        else if (!f.isFile)
+          Left(
+            Vector(
+              ValidationError(
+                ConfigFileEnv,
+                ErrorCode.Missing,
+                s"configuration file not found: $pathString"
+              )
+            )
+          )
+        else
+          try {
+            val parsed = ConfigFactory.parseFile(
+              f,
+              ConfigParseOptions.defaults().setSyntax(ConfigSyntax.CONF).setAllowMissing(false)
+            )
+            val envSource = ConfigFactory.parseMap(
+              env.filter((n, _) => EnvNamePattern.matches(n)).asJava,
+              "environment substitutions"
+            )
+            val resolved = parsed
+              .withFallback(envSource)
+              .resolve(ConfigResolveOptions.defaults().setUseSystemEnvironment(false))
+            val topLevel = parsed.root().keySet().asScala.toVector
+            val fileOnly = topLevel
+              .map(k => resolved.withOnlyPath(quoteKey(k)))
+              .foldLeft(ConfigFactory.empty())((acc, c) => acc.withFallback(c))
+            val known = KeyNames.toSet
+            val unknown =
+              fileOnly.entrySet().asScala.map(_.getKey).toVector.sorted.filterNot(known.contains)
+            if (unknown.nonEmpty)
+              Left(
+                unknown.map(k =>
+                  ValidationError(
+                    k,
+                    ErrorCode.Invariant,
+                    s"unknown configuration key in $pathString"
+                  )
+                )
+              )
+            else Right(fileOnly)
+          } catch {
+            case NonFatal(e) =>
+              Left(
+                Vector(
+                  ValidationError(
+                    ConfigFileEnv,
+                    ErrorCode.Invariant,
+                    s"cannot load $pathString: ${e.getMessage}"
+                  )
+                )
+              )
+          }
+    }
+
+  private def quoteKey(k: String): String = "\"" + k.replace("\"", "\\\"") + "\""
+
+  private def build(c: Config): Either[ValidationErrors, ScholarChainConfig] = {
+    val typeErrors = Vector.newBuilder[ValidationError]
+    def read[A](key: String, f: String => A, fallback: A): A =
+      try f(key)
+      catch {
+        case NonFatal(e) =>
+          typeErrors += ValidationError(key, ErrorCode.Invariant, s"wrong type: ${e.getMessage}")
+          fallback
+      }
+    def s(k: String) = read(k, c.getString, "")
+    def i(k: String) = read(k, c.getInt, 0)
+    def l(k: String) = read(k, c.getLong, 0L)
+    def d(k: String) = read(k, c.getDouble, Double.NaN)
+
+    val cfg = ScholarChainConfig(
+      configVersion = i("configVersion"),
+      application = ApplicationConfig(s("application.environment"), s("application.region")),
+      storage = StorageConfig(
+        s("storage.rawBucket"),
+        s("storage.curatedBucket"),
+        s("storage.graphBucket"),
+        s("storage.ragBucket")
+      ),
+      neptune =
+        NeptuneConfig(s("neptune.endpoint"), i("neptune.port"), i("neptune.queryTimeoutMs")),
+      s3Vectors = S3VectorsConfig(
+        s("s3Vectors.vectorBucket"),
+        VectorIndexes(
+          s("s3Vectors.indexes.researchers"),
+          s("s3Vectors.indexes.communities"),
+          s("s3Vectors.indexes.abstracts"),
+          s("s3Vectors.indexes.paths"),
+          s("s3Vectors.indexes.topicInstitutions")
+        )
+      ),
+      entityResolution = EntityResolutionConfig(
+        s("entityResolution.policyVersion"),
+        d("entityResolution.acceptThreshold"),
+        d("entityResolution.rejectThreshold"),
+        d("entityResolution.llmBandMin"),
+        d("entityResolution.llmBandMax")
+      ),
+      retrieval = RetrievalConfig(
+        i("retrieval.graphLimit"),
+        i("retrieval.vectorLimit"),
+        i("retrieval.contextTokenBudget"),
+        i("retrieval.maxPathDepth"),
+        s("retrieval.fusionPolicyVersion")
+      ),
+      models = ModelsConfig(
+        s("models.embeddingModel"),
+        s("models.synthesisModel"),
+        s("models.verificationModel")
+      ),
+      operations = OperationsConfig(
+        i("operations.synchronousDeadlineMs"),
+        i("operations.maxWorkflowRetries"),
+        i("operations.maxConcurrentLlmCalls")
+      ),
+      graph =
+        GraphConfig(i("graph.windowStartYear"), i("graph.windowEndYear"), s("graph.policyVersion")),
+      bridge = BridgeConfig(
+        s("bridge.algorithm"),
+        s("bridge.algorithmVersion"),
+        i("bridge.sampleSize"),
+        l("bridge.randomSeed"),
+        i("bridge.maxIterations")
+      )
+    )
+    val types = typeErrors.result()
+    if (types.nonEmpty) Left(ValidationErrors(types))
+    else {
+      val errors = validate(cfg)
+      if (errors.isEmpty) Right(cfg) else Left(ValidationErrors(errors))
+    }
+  }
+
+  /** Range and consistency checks of a fully typed configuration. */
+  def validate(c: ScholarChainConfig): Vector[ValidationError] = {
+    import Rules.*
+    val er = c.entityResolution
+    def pos(v: Int, k: String) = positive(v.toLong, k)
+    def bucket(v: String, k: String) = matches(v, BucketOrIndex, "S3 bucket or index name", k)
+    check(
+      SupportedVersions.contains(c.configVersion),
+      "configVersion",
+      ErrorCode.UnsupportedSchemaVersion,
+      s"configuration version ${c.configVersion} is not supported; supported: " +
+        SupportedVersions.toVector.sorted.mkString(",")
+    ) ++
+      nonBlank(c.application.environment, "application.environment") ++
+      matches(c.application.region, Region, "AWS region name", "application.region") ++
+      bucket(c.storage.rawBucket, "storage.rawBucket") ++
+      bucket(c.storage.curatedBucket, "storage.curatedBucket") ++
+      bucket(c.storage.graphBucket, "storage.graphBucket") ++
+      bucket(c.storage.ragBucket, "storage.ragBucket") ++
+      matches(c.neptune.endpoint, Host, "host name without scheme or port", "neptune.endpoint") ++
+      check(
+        c.neptune.port >= 1 && c.neptune.port <= 65535,
+        "neptune.port",
+        ErrorCode.NumericRange,
+        s"must be in [1, 65535], got ${c.neptune.port}"
+      ) ++
+      pos(c.neptune.queryTimeoutMs, "neptune.queryTimeoutMs") ++
+      bucket(c.s3Vectors.vectorBucket, "s3Vectors.vectorBucket") ++
+      bucket(c.s3Vectors.indexes.researchers, "s3Vectors.indexes.researchers") ++
+      bucket(c.s3Vectors.indexes.communities, "s3Vectors.indexes.communities") ++
+      bucket(c.s3Vectors.indexes.abstracts, "s3Vectors.indexes.abstracts") ++
+      bucket(c.s3Vectors.indexes.paths, "s3Vectors.indexes.paths") ++
+      bucket(c.s3Vectors.indexes.topicInstitutions, "s3Vectors.indexes.topicInstitutions") ++
+      versionLabel(er.policyVersion, "entityResolution.policyVersion") ++
+      confidence(er.acceptThreshold, "entityResolution.acceptThreshold") ++
+      confidence(er.rejectThreshold, "entityResolution.rejectThreshold") ++
+      confidence(er.llmBandMin, "entityResolution.llmBandMin") ++
+      confidence(er.llmBandMax, "entityResolution.llmBandMax") ++
+      check(
+        er.rejectThreshold < er.acceptThreshold,
+        "entityResolution.rejectThreshold",
+        ErrorCode.Invariant,
+        s"rejectThreshold ${er.rejectThreshold} must be < acceptThreshold ${er.acceptThreshold}"
+      ) ++
+      check(
+        er.rejectThreshold <= er.llmBandMin && er.llmBandMin <= er.llmBandMax &&
+          er.llmBandMax <= er.acceptThreshold,
+        "entityResolution.llmBandMin",
+        ErrorCode.Invariant,
+        "requires rejectThreshold <= llmBandMin <= llmBandMax <= acceptThreshold"
+      ) ++
+      pos(c.retrieval.graphLimit, "retrieval.graphLimit") ++
+      pos(c.retrieval.vectorLimit, "retrieval.vectorLimit") ++
+      pos(c.retrieval.contextTokenBudget, "retrieval.contextTokenBudget") ++
+      pos(c.retrieval.maxPathDepth, "retrieval.maxPathDepth") ++
+      versionLabel(c.retrieval.fusionPolicyVersion, "retrieval.fusionPolicyVersion") ++
+      nonBlank(c.models.embeddingModel, "models.embeddingModel") ++
+      nonBlank(c.models.synthesisModel, "models.synthesisModel") ++
+      nonBlank(c.models.verificationModel, "models.verificationModel") ++
+      pos(c.operations.synchronousDeadlineMs, "operations.synchronousDeadlineMs") ++
+      nonNegative(c.operations.maxWorkflowRetries.toLong, "operations.maxWorkflowRetries") ++
+      pos(c.operations.maxConcurrentLlmCalls, "operations.maxConcurrentLlmCalls") ++
+      window(c.graph.windowStartYear, c.graph.windowEndYear, "graph.window") ++
+      versionLabel(c.graph.policyVersion, "graph.policyVersion") ++
+      nonBlank(c.bridge.algorithm, "bridge.algorithm") ++
+      versionLabel(c.bridge.algorithmVersion, "bridge.algorithmVersion") ++
+      pos(c.bridge.sampleSize, "bridge.sampleSize") ++
+      pos(c.bridge.maxIterations, "bridge.maxIterations")
+  }
+}

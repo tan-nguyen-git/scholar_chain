@@ -1,0 +1,211 @@
+{
+  "message": {
+    "DOI": "10.1007/978-0-387-31439-6_249",
+    "ISBN": [
+      "9780387307718",
+      "9780387314396"
+    ],
+    "URL": "https://doi.org/10.1007/978-0-387-31439-6_249",
+    "assertion": [
+      {
+        "group": {
+          "label": "Chapter History",
+          "name": "ChapterHistory"
+        },
+        "label": "First Online",
+        "name": "first_online",
+        "order": 1,
+        "value": "5 February 2016"
+      }
+    ],
+    "author": [
+      {
+        "affiliation": [],
+        "family": "Bertalmío",
+        "given": "Marcelo",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "first"
+      },
+      {
+        "affiliation": [],
+        "family": "Caselles",
+        "given": "Vicent",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "additional"
+      },
+      {
+        "affiliation": [],
+        "family": "Masnou",
+        "given": "Simon",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "additional"
+      },
+      {
+        "affiliation": [],
+        "family": "Sapiro",
+        "given": "Guillermo",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "additional"
+      }
+    ],
+    "container-title": [
+      "Computer Vision"
+    ],
+    "content-domain": {
+      "crossmark-restriction": false,
+      "domain": [
+        "link.springer.com"
+      ]
+    },
+    "created": {
+      "date-parts": [
+        [
+          2014,
+          6,
+          6
+        ]
+      ],
+      "date-time": "2014-06-06T05:19:29Z",
+      "timestamp": 1402031969000
+    },
+    "deposited": {
+      "date-parts": [
+        [
+          2026,
+          10,
+          12
+        ]
+      ],
+      "date-time": "2026-10-12T07:05:08Z",
+      "timestamp": 1791788708000
+    },
+    "indexed": {
+      "date-parts": [
+        [
+          2026,
+          10,
+          12
+        ]
+      ],
+      "date-time": "2026-10-12T07:47:04Z",
+      "timestamp": 1791791224873,
+      "version": "4.3.4"
+    },
+    "is-referenced-by-count": 10,
+    "isbn-type": [
+      {
+        "type": "print",
+        "value": "9780387307718"
+      },
+      {
+        "type": "electronic",
+        "value": "9780387314396"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2014
+        ]
+      ]
+    },
+    "language": "en",
+    "license": [
+      {
+        "URL": "http://www.springer.com/tdm",
+        "content-version": "tdm",
+        "delay-in-days": 0,
+        "start": {
+          "date-parts": [
+            [
+              2014,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2014-01-01T00:00:00Z",
+          "timestamp": 1388534400000
+        }
+      }
+    ],
+    "link": [
+      {
+        "URL": "https://link.springer.com/content/pdf/10.1007/978-0-387-31439-6_249",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "member": "297",
+    "original-title": [],
+    "page": "401-416",
+    "prefix": "10.1007",
+    "published": {
+      "date-parts": [
+        [
+          2014
+        ]
+      ]
+    },
+    "published-online": {
+      "date-parts": [
+        [
+          2016,
+          2,
+          5
+        ]
+      ]
+    },
+    "published-print": {
+      "date-parts": [
+        [
+          2014
+        ]
+      ]
+    },
+    "publisher": "Springer US",
+    "publisher-location": "Boston, MA",
+    "reference-count": 29,
+    "references-count": 29,
+    "relation": {},
+    "resource": {
+      "primary": {
+        "URL": "https://link.springer.com/10.1007/978-0-387-31439-6_249"
+      }
+    },
+    "score": 1,
+    "short-container-title": [],
+    "short-title": [],
+    "source": "Crossref",
+    "subject": [],
+    "subtitle": [],
+    "title": [
+      "Inpainting"
+    ],
+    "type": "book-chapter",
+    "update-policy": "https://doi.org/10.1007/springer_crossmark_policy"
+  },
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "status": "ok"
+}

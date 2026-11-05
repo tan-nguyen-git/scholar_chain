@@ -164,7 +164,14 @@ lazy val core = project
   .in(file("modules/core"))
   .settings(
     commonSettings,
-    libraryDependencies += "com.lihaoyi" %% "upickle" % L.value("upickle.version")
+    // Typesafe Config (HOCON) is Compile scope here, so every module that depends on core gets it.
+    // Assembled jars concatenate reference.conf: sbt-assembly 2.5.0's defaultMergeStrategy maps
+    // reference.conf, reference-overrides.conf, and application.conf to MergeStrategy.concat, and
+    // jobAssembly delegates every non-module-info path to that default.
+    libraryDependencies ++= Seq(
+      "com.lihaoyi" %% "upickle" % L.value("upickle.version"),
+      "com.typesafe" % "config" % L.value("typesafe.config.version")
+    )
   )
 
 lazy val hadoop = project
@@ -244,6 +251,16 @@ lazy val crossModuleTests = project
   .settings(
     commonSettings,
     forkedJvmTests,
+    // Cross-module integration tests invoke local Hadoop/Spark APIs. Those job dependencies are
+    // Provided in production modules, so declare them directly in Test scope here; this project
+    // has no production classes and is never published or packaged.
+    libraryDependencies ++= Seq(
+      "org.apache.hadoop" % "hadoop-client-api" % L.value("hadoop.version") % Test,
+      "org.apache.hadoop" % "hadoop-client-runtime" % L.value("hadoop.version") % Test,
+      ("org.apache.spark" %% "spark-sql" % L.value("spark.version") % Test)
+        .cross(CrossVersion.for3Use2_13)
+    ),
+    excludeDependencies += ExclusionRule("org.scala-lang.modules", "scala-xml_3"),
     Compile / unmanagedSourceDirectories := Nil,
     Compile / unmanagedResourceDirectories := Nil,
     Test / unmanagedSourceDirectories := Seq(
@@ -261,8 +278,55 @@ lazy val crossModuleTests = project
     Compile / packageSrc / publishArtifact := false
   )
 
+// Test-only project: dataset manifest, sample, and script validation tests.
+// Owned by dataset-engineer (datasets/**). No Compile sources or resources; never published or packaged.
+// Layout: Test sources in datasets/validation/src/test/scala, Test resources in
+// datasets/validation/src/test/resources (sbt standard layout). Build output goes under the root
+// target/ (commonSettings), so the build creates nothing under datasets/.
+// It depends on core test->compile only, so validators may reuse core's manifest types. core
+// depends on nothing in ScholarChain, so there is no cycle, and nothing depends on this project.
+// Repository path: the Test JVM is forked and receives -Dscholarchain.repoRoot=<absolute path of
+// the build root>. Tests resolve datasets/ files (manifest, samples, scripts) against that property,
+// for example new java.io.File(sys.props("scholarchain.repoRoot"), "datasets/dataset-manifest.yaml"),
+// and run `bash datasets/scripts/...` with that directory as the process working directory. The
+// forked JVM's own working directory is sbt's default for a forked test (the project base,
+// datasets/validation); tests must not rely on it.
+lazy val datasetValidation = project
+  .in(file("datasets/validation"))
+  .dependsOn(core % "test->compile")
+  .settings(
+    commonSettings,
+    libraryDependencies +=
+      "org.snakeyaml" % "snakeyaml-engine" % L.value("snakeyaml.engine.version") % Test,
+    Test / fork := true,
+    Test / parallelExecution := false,
+    Test / javaOptions ++= Seq(
+      s"-Dscholarchain.repoRoot=${(ThisBuild / baseDirectory).value.getAbsolutePath}",
+      "-Duser.timezone=UTC",
+      "-Dfile.encoding=UTF-8"
+    ),
+    Compile / unmanagedSourceDirectories := Nil,
+    Compile / unmanagedResourceDirectories := Nil,
+    publish / skip := true,
+    publishLocal / skip := true,
+    Compile / packageBin / publishArtifact := false,
+    Compile / packageDoc / publishArtifact := false,
+    Compile / packageSrc / publishArtifact := false
+  )
+
+// The single list of projects: root aggregates it, and markTestRun derives its test sequence from it.
 lazy val modules: Seq[ProjectReference] =
-  Seq(core, hadoop, entityResolution, sparkAnalytics, storage, rag, services, crossModuleTests)
+  Seq(
+    core,
+    hadoop,
+    entityResolution,
+    sparkAnalytics,
+    storage,
+    rag,
+    services,
+    crossModuleTests,
+    datasetValidation
+  )
 
 lazy val root = project
   .in(file("."))
@@ -345,20 +409,14 @@ lazy val root = project
         s"verifyLedger: $boundWhat: resolved ${sparkScalaLibs.mkString(",")} <= $runtimeScala213"
       )
     },
-    // markTestRun runs the full `Test / test` of every project, one after another, and only then
-    // writes the marker. Any failure stops the chain before the write task runs. This is the only
-    // place `check` runs tests, so tests run once per `check` and a standalone `sbt markTestRun`
-    // is as strict as `check`'s test step.
+    // markTestRun runs the full `Test / test` of every project in `modules`, in list order, one
+    // after another, and only then writes the marker. The sequence is derived from `modules`, so a
+    // project added there is tested here with no second list to maintain. Any failure stops the
+    // chain before the write task runs. This is the only place `check` runs tests, so tests run
+    // once per `check` and a standalone `sbt markTestRun` is as strict as `check`'s test step.
     markTestRun := Def
       .sequential(
-        core / Test / test,
-        hadoop / Test / test,
-        entityResolution / Test / test,
-        sparkAnalytics / Test / test,
-        storage / Test / test,
-        rag / Test / test,
-        services / Test / test,
-        crossModuleTests / Test / test,
+        modules.map(p => (p / Test / test): Def.Initialize[Task[Unit]]),
         Def.task {
           val marker = (ThisBuild / baseDirectory).value / ".claude" / ".last-test-run"
           val now =

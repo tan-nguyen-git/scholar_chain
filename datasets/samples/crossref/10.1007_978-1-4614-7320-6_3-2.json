@@ -1,0 +1,214 @@
+{
+  "message": {
+    "DOI": "10.1007/978-1-4614-7320-6_3-2",
+    "ISBN": [
+      "9781461473206"
+    ],
+    "URL": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+    "assertion": [
+      {
+        "group": {
+          "label": "Chapter History",
+          "name": "ChapterHistory"
+        },
+        "label": "Received",
+        "name": "received",
+        "order": 1,
+        "value": "24 November 2013, 13:00:09"
+      },
+      {
+        "group": {
+          "label": "Chapter History",
+          "name": "ChapterHistory"
+        },
+        "label": "Accepted",
+        "name": "accepted",
+        "order": 2,
+        "value": "24 November 2013, 13:00:09"
+      },
+      {
+        "group": {
+          "label": "Chapter History",
+          "name": "ChapterHistory"
+        },
+        "label": "First Online",
+        "name": "first_online",
+        "order": 3,
+        "value": "6 February 2014"
+      }
+    ],
+    "author": [
+      {
+        "affiliation": [],
+        "family": "Lim",
+        "given": "Rebecca",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "first"
+      },
+      {
+        "affiliation": [],
+        "family": "Wellings",
+        "given": "Thomas P.",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "additional"
+      },
+      {
+        "affiliation": [],
+        "family": "Brichta",
+        "given": "Alan M.",
+        "role": [
+          {
+            "role": "author",
+            "vocabulary": "crossref"
+          }
+        ],
+        "sequence": "additional"
+      }
+    ],
+    "container-title": [
+      "Encyclopedia of Computational Neuroscience"
+    ],
+    "content-domain": {
+      "crossmark-restriction": false,
+      "domain": [
+        "link.springer.com"
+      ]
+    },
+    "created": {
+      "date-parts": [
+        [
+          2019,
+          5,
+          10
+        ]
+      ],
+      "date-time": "2019-05-10T01:13:24Z",
+      "timestamp": 1557450804000
+    },
+    "deposited": {
+      "date-parts": [
+        [
+          2024,
+          7,
+          12
+        ]
+      ],
+      "date-time": "2024-07-12T08:16:06Z",
+      "timestamp": 1720772166000
+    },
+    "indexed": {
+      "date-parts": [
+        [
+          2025,
+          3,
+          27
+        ]
+      ],
+      "date-time": "2025-03-27T21:24:34Z",
+      "timestamp": 1743110674421,
+      "version": "3.40.3"
+    },
+    "is-referenced-by-count": 0,
+    "isbn-type": [
+      {
+        "type": "electronic",
+        "value": "9781461473206"
+      }
+    ],
+    "issued": {
+      "date-parts": [
+        [
+          2013
+        ]
+      ]
+    },
+    "language": "en",
+    "license": [
+      {
+        "URL": "http://www.springer.com/tdm",
+        "content-version": "tdm",
+        "delay-in-days": 0,
+        "start": {
+          "date-parts": [
+            [
+              2013,
+              1,
+              1
+            ]
+          ],
+          "date-time": "2013-01-01T00:00:00Z",
+          "timestamp": 1356998400000
+        }
+      }
+    ],
+    "link": [
+      {
+        "URL": "https://link.springer.com/content/pdf/10.1007/978-1-4614-7320-6_3-2",
+        "content-type": "unspecified",
+        "content-version": "vor",
+        "intended-application": "similarity-checking"
+      }
+    ],
+    "member": "297",
+    "original-title": [],
+    "page": "1-4",
+    "prefix": "10.1007",
+    "published": {
+      "date-parts": [
+        [
+          2013
+        ]
+      ]
+    },
+    "published-online": {
+      "date-parts": [
+        [
+          2014,
+          2,
+          6
+        ]
+      ]
+    },
+    "published-print": {
+      "date-parts": [
+        [
+          2013
+        ]
+      ]
+    },
+    "publisher": "Springer New York",
+    "publisher-location": "New York, NY",
+    "reference-count": 20,
+    "references-count": 20,
+    "relation": {},
+    "resource": {
+      "primary": {
+        "URL": "https://link.springer.com/10.1007/978-1-4614-7320-6_3-2"
+      }
+    },
+    "score": 1,
+    "short-container-title": [],
+    "short-title": [],
+    "source": "Crossref",
+    "subject": [],
+    "subtitle": [],
+    "title": [
+      "Central Vestibular Signal Processing"
+    ],
+    "type": "book-chapter",
+    "update-policy": "https://doi.org/10.1007/springer_crossmark_policy"
+  },
+  "message-type": "work",
+  "message-version": "1.0.0",
+  "status": "ok"
+}

@@ -1,0 +1,31 @@
+{
+  "anchorId": "chk:3eca05fbfd64dfb9512b191d92376e32f7ce3e472155bed80310dd07c963d90d",
+  "contentHash": "sha256:f29bbb3d64ecb61075414015955d14ecbb69a8a32f49d4e3485e809add6b543d",
+  "evidenceId": "ev:40c9b3d583ebae646832aef7f9dcac49f7d9aca8054fdcb32078f2f4ceff7e67",
+  "evidenceType": "TEXT_CHUNK",
+  "graphPath": null,
+  "ordinal": 0,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.normalize-dblp",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "score": 0.84,
+  "sourceVersion": "dblp-2026-10-01",
+  "text": "We study bounded collaboration graphs over a fixed publication window.",
+  "textUri": null,
+  "workIds": [
+    "dblp:conf/example/CarberryE24"
+  ]
+}

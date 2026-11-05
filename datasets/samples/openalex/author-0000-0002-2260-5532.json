@@ -1,0 +1,391 @@
+[
+  {
+    "affiliations": [
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "Australian National University",
+          "id": "https://openalex.org/I118347636",
+          "lineage": [
+            "https://openalex.org/I118347636"
+          ],
+          "ror": "https://ror.org/019wvm592",
+          "type": "education"
+        },
+        "years": [
+          2003,
+          2000,
+          1999,
+          1998
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "US",
+          "display_name": "Hudson Institute",
+          "id": "https://openalex.org/I1330254920",
+          "lineage": [
+            "https://openalex.org/I1330254920"
+          ],
+          "ror": "https://ror.org/014n3ck53",
+          "type": "nonprofit"
+        },
+        "years": [
+          2015
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "US",
+          "display_name": "University of Washington",
+          "id": "https://openalex.org/I201448701",
+          "lineage": [
+            "https://openalex.org/I201448701"
+          ],
+          "ror": "https://ror.org/00cvxb145",
+          "type": "education"
+        },
+        "years": [
+          2004
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "BE",
+          "display_name": "Ghent University",
+          "id": "https://openalex.org/I32597200",
+          "lineage": [
+            "https://openalex.org/I32597200"
+          ],
+          "ror": "https://ror.org/00cv9y106",
+          "type": "education"
+        },
+        "years": [
+          2019
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "Hunter Medical Research Institute",
+          "id": "https://openalex.org/I4210087646",
+          "lineage": [
+            "https://openalex.org/I4210087646"
+          ],
+          "ror": "https://ror.org/0020x6414",
+          "type": "facility"
+        },
+        "years": [
+          2025,
+          2023,
+          2022,
+          2021,
+          2019,
+          2017,
+          2015,
+          2014,
+          2013,
+          2012,
+          2011,
+          2010,
+          2008
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "Monash Health",
+          "id": "https://openalex.org/I4210121067",
+          "lineage": [
+            "https://openalex.org/I4210121067"
+          ],
+          "ror": "https://ror.org/02t1bej08",
+          "type": "healthcare"
+        },
+        "years": [
+          2016
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "University of Newcastle Australia",
+          "id": "https://openalex.org/I78757542",
+          "lineage": [
+            "https://openalex.org/I78757542"
+          ],
+          "ror": "https://ror.org/00eae9z71",
+          "type": "education"
+        },
+        "years": [
+          2026,
+          2025,
+          2024,
+          2023,
+          2022,
+          2021,
+          2020,
+          2019,
+          2018,
+          2017,
+          2016,
+          2015,
+          2014,
+          2013,
+          2012,
+          2011,
+          2010,
+          2009,
+          2008
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "GB",
+          "display_name": "Newcastle University",
+          "id": "https://openalex.org/I84884186",
+          "lineage": [
+            "https://openalex.org/I84884186"
+          ],
+          "ror": "https://ror.org/01kj2bm70",
+          "type": "education"
+        },
+        "years": [
+          2026,
+          2013
+        ]
+      }
+    ],
+    "block_key": "r lim",
+    "cited_by_count": 1592,
+    "created_date": "2016-06-24T00:00:00",
+    "display_name": "Rebecca Lim",
+    "display_name_alternatives": [
+      "Lim, Rebecca",
+      "R. Lim",
+      "Rebecca Lim"
+    ],
+    "full_name": "Rebecca Marie Lim",
+    "id": "https://openalex.org/A5064439771",
+    "ids": {
+      "observed_orcids": [
+        "https://orcid.org/0000-0002-2260-5532"
+      ],
+      "openalex": "https://openalex.org/A5064439771",
+      "orcid": "https://orcid.org/0000-0002-2260-5532"
+    },
+    "last_known_institutions": [
+      {
+        "country_code": "AU",
+        "display_name": "University of Newcastle Australia",
+        "id": "https://openalex.org/I78757542",
+        "lineage": [
+          "https://openalex.org/I78757542"
+        ],
+        "ror": "https://ror.org/00eae9z71",
+        "type": "education"
+      },
+      {
+        "country_code": "GB",
+        "display_name": "Newcastle University",
+        "id": "https://openalex.org/I84884186",
+        "lineage": [
+          "https://openalex.org/I84884186"
+        ],
+        "ror": "https://ror.org/01kj2bm70",
+        "type": "education"
+      }
+    ],
+    "observed_orcids": [
+      "https://orcid.org/0000-0002-2260-5532"
+    ],
+    "orcid": "https://orcid.org/0000-0002-2260-5532",
+    "raw_author_names": [
+      "Lim, Rebecca",
+      "R. Lim",
+      "Rebecca Lim"
+    ],
+    "summary_stats": {
+      "2yr_mean_citedness": 2.2,
+      "h_index": 23,
+      "i10_index": 33
+    },
+    "topic_share": [
+      {
+        "display_name": "Vestibular and auditory disorders",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10542",
+        "subfield": {
+          "display_name": "Neurology",
+          "id": "https://openalex.org/subfields/2808"
+        },
+        "value": 0.0001208
+      },
+      {
+        "display_name": "Congenital Ear and Nasal Anomalies",
+        "domain": {
+          "display_name": "Health Sciences",
+          "id": "https://openalex.org/domains/4"
+        },
+        "field": {
+          "display_name": "Medicine",
+          "id": "https://openalex.org/fields/27"
+        },
+        "id": "https://openalex.org/T13738",
+        "subfield": {
+          "display_name": "Genetics (clinical)",
+          "id": "https://openalex.org/subfields/2716"
+        },
+        "value": 0.0001011
+      },
+      {
+        "display_name": "Nicotinic Acetylcholine Receptors Study",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Biochemistry, Genetics and Molecular Biology",
+          "id": "https://openalex.org/fields/13"
+        },
+        "id": "https://openalex.org/T11818",
+        "subfield": {
+          "display_name": "Molecular Biology",
+          "id": "https://openalex.org/subfields/1312"
+        },
+        "value": 0.0000778
+      },
+      {
+        "display_name": "Hearing, Cochlea, Tinnitus, Genetics",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10334",
+        "subfield": {
+          "display_name": "Sensory Systems",
+          "id": "https://openalex.org/subfields/2809"
+        },
+        "value": 0.0000712
+      },
+      {
+        "display_name": "Calcium signaling and nucleotide metabolism",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Biochemistry, Genetics and Molecular Biology",
+          "id": "https://openalex.org/fields/13"
+        },
+        "id": "https://openalex.org/T13415",
+        "subfield": {
+          "display_name": "Physiology",
+          "id": "https://openalex.org/subfields/1314"
+        },
+        "value": 0.0000346
+      }
+    ],
+    "topics": [
+      {
+        "count": 31,
+        "display_name": "Vestibular and auditory disorders",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10542",
+        "subfield": {
+          "display_name": "Neurology",
+          "id": "https://openalex.org/subfields/2808"
+        }
+      },
+      {
+        "count": 23,
+        "display_name": "Hearing, Cochlea, Tinnitus, Genetics",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10334",
+        "subfield": {
+          "display_name": "Sensory Systems",
+          "id": "https://openalex.org/subfields/2809"
+        }
+      },
+      {
+        "count": 20,
+        "display_name": "Neuroscience and Neuropharmacology Research",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10077",
+        "subfield": {
+          "display_name": "Cellular and Molecular Neuroscience",
+          "id": "https://openalex.org/subfields/2804"
+        }
+      },
+      {
+        "count": 9,
+        "display_name": "Ion channel regulation and function",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Biochemistry, Genetics and Molecular Biology",
+          "id": "https://openalex.org/fields/13"
+        },
+        "id": "https://openalex.org/T10493",
+        "subfield": {
+          "display_name": "Molecular Biology",
+          "id": "https://openalex.org/subfields/1312"
+        }
+      },
+      {
+        "count": 8,
+        "display_name": "Motor Control and Adaptation",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10982",
+        "subfield": {
+          "display_name": "Cognitive Neuroscience",
+          "id": "https://openalex.org/subfields/2805"
+        }
+      }
+    ],
+    "updated_date": "2026-11-04T11:47:51",
+    "works_api_url": "https://api.openalex.org/works?filter=author.id:A5064439771",
+    "works_count": 64
+  }
+]

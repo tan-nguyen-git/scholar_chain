@@ -1,0 +1,30 @@
+{
+  "label": "Josiah Carberry",
+  "nodeId": "orcid:0000-0002-1825-0097",
+  "nodeType": "Researcher",
+  "properties": {
+    "orcid": "0000-0002-1825-0097"
+  },
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.build-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1
+}

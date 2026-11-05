@@ -94,7 +94,7 @@ docker desktop is running now
 arm64 is fine for now, wait for the review
 draft the human-decision.md for me to review
 i dont see it
-check agian my huma-decision.md also in prompt.md check the project's spec and see if it actually need my actal prompt if yes, put it here also, I miss the commit.md too do i add it after ward ?
+check agian my human-decision.md also in prompt.md check the project's spec and see if it actually need my actal prompt if yes, put it here also, I miss the commit.md too do i add it after ward ?
 ```
 
 The first message asked the orchestrator to install sbt and JDK 17 (command-output.md section A).

@@ -1,0 +1,311 @@
+[
+  {
+    "affiliations": [
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "The University of Sydney",
+          "id": "https://openalex.org/I129604602",
+          "lineage": [
+            "https://openalex.org/I129604602"
+          ],
+          "ror": "https://ror.org/0384j8v12",
+          "type": "education"
+        },
+        "years": [
+          2010
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "Royal North Shore Hospital",
+          "id": "https://openalex.org/I2800079252",
+          "lineage": [
+            "https://openalex.org/I2800079252"
+          ],
+          "ror": "https://ror.org/02gs2e959",
+          "type": "healthcare"
+        },
+        "years": [
+          2010
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "GB",
+          "display_name": "University of Manchester",
+          "id": "https://openalex.org/I28407311",
+          "lineage": [
+            "https://openalex.org/I28407311"
+          ],
+          "ror": "https://ror.org/027m9bs27",
+          "type": "education"
+        },
+        "years": [
+          2010,
+          2009,
+          2008,
+          2006
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "AU",
+          "display_name": "Western Sydney University",
+          "id": "https://openalex.org/I63525965",
+          "lineage": [
+            "https://openalex.org/I63525965"
+          ],
+          "ror": "https://ror.org/03t52dk35",
+          "type": "education"
+        },
+        "years": [
+          2026,
+          2025,
+          2023,
+          2022,
+          2021,
+          2020,
+          2019,
+          2018,
+          2017,
+          2016,
+          2015,
+          2014,
+          2013,
+          2012
+        ]
+      }
+    ],
+    "block_key": "m cameron",
+    "cited_by_count": 1164,
+    "created_date": "2016-06-24T00:00:00",
+    "display_name": "Morven A. Cameron",
+    "display_name_alternatives": [
+      "Cameron, Morven",
+      "Cameron, Morven A",
+      "M. A. Cameron",
+      "MORVEN A. CAMERON",
+      "Morven A Cameron",
+      "Morven A. Cameron",
+      "Morven Cameron"
+    ],
+    "full_name": "Morven A. Cameron",
+    "id": "https://openalex.org/A5003879713",
+    "ids": {
+      "observed_orcids": [
+        "https://orcid.org/0000-0002-2277-7035"
+      ],
+      "openalex": "https://openalex.org/A5003879713",
+      "orcid": "https://orcid.org/0000-0002-2277-7035"
+    },
+    "last_known_institutions": [
+      {
+        "country_code": "AU",
+        "display_name": "Western Sydney University",
+        "id": "https://openalex.org/I63525965",
+        "lineage": [
+          "https://openalex.org/I63525965"
+        ],
+        "ror": "https://ror.org/03t52dk35",
+        "type": "education"
+      }
+    ],
+    "observed_orcids": [
+      "https://orcid.org/0000-0002-2277-7035"
+    ],
+    "orcid": "https://orcid.org/0000-0002-2277-7035",
+    "raw_author_names": [
+      "Cameron, Morven",
+      "Cameron, Morven A",
+      "M. A. Cameron",
+      "MORVEN A. CAMERON",
+      "Morven A Cameron",
+      "Morven A. Cameron",
+      "Morven Cameron"
+    ],
+    "summary_stats": {
+      "2yr_mean_citedness": 3.0,
+      "h_index": 15,
+      "i10_index": 19
+    },
+    "topic_share": [
+      {
+        "display_name": "Retinal Development and Disorders",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Biochemistry, Genetics and Molecular Biology",
+          "id": "https://openalex.org/fields/13"
+        },
+        "id": "https://openalex.org/T10691",
+        "subfield": {
+          "display_name": "Molecular Biology",
+          "id": "https://openalex.org/subfields/1312"
+        },
+        "value": 0.0001513
+      },
+      {
+        "display_name": "Curcumin's Biomedical Applications",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Biochemistry, Genetics and Molecular Biology",
+          "id": "https://openalex.org/fields/13"
+        },
+        "id": "https://openalex.org/T11319",
+        "subfield": {
+          "display_name": "Molecular Medicine",
+          "id": "https://openalex.org/subfields/1313"
+        },
+        "value": 0.0001058
+      },
+      {
+        "display_name": "Photoreceptor and optogenetics research",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T12236",
+        "subfield": {
+          "display_name": "Cellular and Molecular Neuroscience",
+          "id": "https://openalex.org/subfields/2804"
+        },
+        "value": 0.0000965
+      },
+      {
+        "display_name": "Circadian rhythm and melatonin",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10342",
+        "subfield": {
+          "display_name": "Endocrine and Autonomic Systems",
+          "id": "https://openalex.org/subfields/2807"
+        },
+        "value": 0.0000871
+      },
+      {
+        "display_name": "Neuroscience and Neural Engineering",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T11601",
+        "subfield": {
+          "display_name": "Cellular and Molecular Neuroscience",
+          "id": "https://openalex.org/subfields/2804"
+        },
+        "value": 0.0000675
+      }
+    ],
+    "topics": [
+      {
+        "count": 32,
+        "display_name": "Retinal Development and Disorders",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Biochemistry, Genetics and Molecular Biology",
+          "id": "https://openalex.org/fields/13"
+        },
+        "id": "https://openalex.org/T10691",
+        "subfield": {
+          "display_name": "Molecular Biology",
+          "id": "https://openalex.org/subfields/1312"
+        }
+      },
+      {
+        "count": 20,
+        "display_name": "Circadian rhythm and melatonin",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10342",
+        "subfield": {
+          "display_name": "Endocrine and Autonomic Systems",
+          "id": "https://openalex.org/subfields/2807"
+        }
+      },
+      {
+        "count": 15,
+        "display_name": "Neuroscience and Neuropharmacology Research",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10077",
+        "subfield": {
+          "display_name": "Cellular and Molecular Neuroscience",
+          "id": "https://openalex.org/subfields/2804"
+        }
+      },
+      {
+        "count": 12,
+        "display_name": "Visual perception and processing mechanisms",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10427",
+        "subfield": {
+          "display_name": "Cognitive Neuroscience",
+          "id": "https://openalex.org/subfields/2805"
+        }
+      },
+      {
+        "count": 8,
+        "display_name": "Neuroscience and Neural Engineering",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T11601",
+        "subfield": {
+          "display_name": "Cellular and Molecular Neuroscience",
+          "id": "https://openalex.org/subfields/2804"
+        }
+      }
+    ],
+    "updated_date": "2026-11-04T11:47:51",
+    "works_api_url": "https://api.openalex.org/works?filter=author.id:A5003879713",
+    "works_count": 49
+  }
+]

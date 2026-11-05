@@ -1,0 +1,474 @@
+[
+  {
+    "affiliations": [
+      {
+        "institution": {
+          "country_code": "FR",
+          "display_name": "Lyon 1 Université",
+          "id": "https://openalex.org/I100532134",
+          "lineage": [
+            "https://openalex.org/I100532134",
+            "https://openalex.org/I203339264"
+          ],
+          "ror": "https://ror.org/029brtt94",
+          "type": "education"
+        },
+        "years": [
+          2006
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "GB",
+          "display_name": "University of Ulster",
+          "id": "https://openalex.org/I138801177",
+          "lineage": [
+            "https://openalex.org/I138801177"
+          ],
+          "ror": "https://ror.org/01yp9g959",
+          "type": "education"
+        },
+        "years": [
+          2008
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "SI",
+          "display_name": "University of Ljubljana",
+          "id": "https://openalex.org/I153976015",
+          "lineage": [
+            "https://openalex.org/I153976015"
+          ],
+          "ror": "https://ror.org/05njb9z20",
+          "type": "education"
+        },
+        "years": [
+          2002
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "DE",
+          "display_name": "TU Dortmund University",
+          "id": "https://openalex.org/I200332995",
+          "lineage": [
+            "https://openalex.org/I200332995"
+          ],
+          "ror": "https://ror.org/01k97gp34",
+          "type": "education"
+        },
+        "years": [
+          2008
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "FR",
+          "display_name": "Université de Lyon",
+          "id": "https://openalex.org/I203339264",
+          "lineage": [
+            "https://openalex.org/I203339264"
+          ],
+          "ror": "https://ror.org/01rk35k63",
+          "type": "education"
+        },
+        "years": [
+          2008
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "CZ",
+          "display_name": "Technology Agency of the Czech Republic",
+          "id": "https://openalex.org/I3150778236",
+          "lineage": [
+            "https://openalex.org/I3150778236"
+          ],
+          "ror": "https://ror.org/04v0fk911",
+          "type": "other"
+        },
+        "years": [
+          2014
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "CZ",
+          "display_name": "Nature Conservation Agency of the Czech Republic",
+          "id": "https://openalex.org/I4210130709",
+          "lineage": [
+            "https://openalex.org/I4210130709",
+            "https://openalex.org/I4210149995"
+          ],
+          "ror": "https://ror.org/036ak4h42",
+          "type": "government"
+        },
+        "years": [
+          2011,
+          2007
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "FR",
+          "display_name": "Centre de Recherche en Acquisition et Traitement de l'Image pour la Santé",
+          "id": "https://openalex.org/I4210138704",
+          "lineage": [
+            "https://openalex.org/I100532134",
+            "https://openalex.org/I1294671590",
+            "https://openalex.org/I154526488",
+            "https://openalex.org/I203339264",
+            "https://openalex.org/I4210095849",
+            "https://openalex.org/I4210100596",
+            "https://openalex.org/I4210105738",
+            "https://openalex.org/I4210138704",
+            "https://openalex.org/I4210159245",
+            "https://openalex.org/I4405259976",
+            "https://openalex.org/I48430043"
+          ],
+          "ror": "https://ror.org/03smk3872",
+          "type": "facility"
+        },
+        "years": [
+          2008,
+          2006
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "SK",
+          "display_name": "Institute of Informatics of the Slovak Academy of Sciences",
+          "id": "https://openalex.org/I4210152232",
+          "lineage": [
+            "https://openalex.org/I207624831",
+            "https://openalex.org/I4210152232"
+          ],
+          "ror": "https://ror.org/04jgqpc26",
+          "type": "facility"
+        },
+        "years": [
+          2026
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "CZ",
+          "display_name": "Czech Technical University in Prague",
+          "id": "https://openalex.org/I44504214",
+          "lineage": [
+            "https://openalex.org/I44504214"
+          ],
+          "ror": "https://ror.org/03kqpb082",
+          "type": "education"
+        },
+        "years": [
+          2026,
+          2025,
+          2024,
+          2023,
+          2022,
+          2021,
+          2020,
+          2019,
+          2018,
+          2017,
+          2016,
+          2015,
+          2014,
+          2013,
+          2012,
+          2011,
+          2010,
+          2009,
+          2008,
+          2007,
+          2006,
+          2005,
+          2003,
+          2002,
+          2001,
+          2000,
+          1999,
+          1998,
+          1997,
+          1996,
+          1995,
+          1994,
+          1993,
+          1992,
+          1991
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "SE",
+          "display_name": "Halmstad University",
+          "id": "https://openalex.org/I746986",
+          "lineage": [
+            "https://openalex.org/I746986"
+          ],
+          "ror": "https://ror.org/03h0qfp10",
+          "type": "education"
+        },
+        "years": [
+          2004
+        ]
+      }
+    ],
+    "block_key": "v hlavac",
+    "cited_by_count": 7614,
+    "created_date": "2016-06-24T00:00:00",
+    "display_name": "Václav Hlaváč",
+    "display_name_alternatives": [
+      "Hlavac, V.",
+      "Hlavac, Vaclav",
+      "Hlavac, Vaclav (and others)",
+      "HlavÃ¡Ä, VÃ¡clav",
+      "Hlaváč, Václav",
+      "V. C. Hlavac",
+      "V. Hlavac",
+      "V. Hlaváč",
+      "Vaclav Hlavac",
+      "Václav Hlavác",
+      "Václav Hlavác̆",
+      "Václav Hlaváć",
+      "Václav Hlaváĉ",
+      "Václav Hlaváč"
+    ],
+    "full_name": "Václav Hlaváč",
+    "id": "https://openalex.org/A5087754464",
+    "ids": {
+      "observed_orcids": [
+        "https://orcid.org/0000-0002-8472-3147"
+      ],
+      "openalex": "https://openalex.org/A5087754464",
+      "orcid": "https://orcid.org/0000-0002-8472-3147"
+    },
+    "last_known_institutions": [
+      {
+        "country_code": "SK",
+        "display_name": "Institute of Informatics of the Slovak Academy of Sciences",
+        "id": "https://openalex.org/I4210152232",
+        "lineage": [
+          "https://openalex.org/I207624831",
+          "https://openalex.org/I4210152232"
+        ],
+        "ror": "https://ror.org/04jgqpc26",
+        "type": "facility"
+      },
+      {
+        "country_code": "CZ",
+        "display_name": "Czech Technical University in Prague",
+        "id": "https://openalex.org/I44504214",
+        "lineage": [
+          "https://openalex.org/I44504214"
+        ],
+        "ror": "https://ror.org/03kqpb082",
+        "type": "education"
+      }
+    ],
+    "observed_orcids": [
+      "https://orcid.org/0000-0002-8472-3147"
+    ],
+    "orcid": "https://orcid.org/0000-0002-8472-3147",
+    "raw_author_names": [
+      "Hlavac, V.",
+      "Hlavac, Vaclav",
+      "Hlavac, Vaclav (and others)",
+      "HlavÃ¡Ä, VÃ¡clav",
+      "Hlaváč, Václav",
+      "V. C. Hlavac",
+      "V. Hlavac",
+      "V. Hlaváč",
+      "Vaclav Hlavac",
+      "Václav Hlavác",
+      "Václav Hlavác̆",
+      "Václav Hlaváć",
+      "Václav Hlaváĉ",
+      "Václav Hlaváč"
+    ],
+    "summary_stats": {
+      "2yr_mean_citedness": 3.3076923076923075,
+      "h_index": 32,
+      "i10_index": 72
+    },
+    "topic_share": [
+      {
+        "display_name": "Mathematics, Computing, and Information Processing",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T13523",
+        "subfield": {
+          "display_name": "Computational Theory and Mathematics",
+          "id": "https://openalex.org/subfields/1703"
+        },
+        "value": 0.0002196
+      },
+      {
+        "display_name": "Image and Video Stabilization",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T13579",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.000174
+      },
+      {
+        "display_name": "Advanced Vision and Imaging",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10531",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0001338
+      },
+      {
+        "display_name": "Robot Manipulation and Learning",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Engineering",
+          "id": "https://openalex.org/fields/22"
+        },
+        "id": "https://openalex.org/T10653",
+        "subfield": {
+          "display_name": "Control and Systems Engineering",
+          "id": "https://openalex.org/subfields/2207"
+        },
+        "value": 0.0001281
+      },
+      {
+        "display_name": "Digital Image Processing Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T12923",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0001263
+      }
+    ],
+    "topics": [
+      {
+        "count": 34,
+        "display_name": "Advanced Vision and Imaging",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10531",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      },
+      {
+        "count": 22,
+        "display_name": "Robot Manipulation and Learning",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Engineering",
+          "id": "https://openalex.org/fields/22"
+        },
+        "id": "https://openalex.org/T10653",
+        "subfield": {
+          "display_name": "Control and Systems Engineering",
+          "id": "https://openalex.org/subfields/2207"
+        }
+      },
+      {
+        "count": 21,
+        "display_name": "3D Shape Modeling and Analysis",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Engineering",
+          "id": "https://openalex.org/fields/22"
+        },
+        "id": "https://openalex.org/T10719",
+        "subfield": {
+          "display_name": "Computational Mechanics",
+          "id": "https://openalex.org/subfields/2206"
+        }
+      },
+      {
+        "count": 17,
+        "display_name": "Advanced Neural Network Applications",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10036",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      },
+      {
+        "count": 13,
+        "display_name": "Video Surveillance and Tracking Methods",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10331",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      }
+    ],
+    "updated_date": "2026-11-04T11:47:51",
+    "works_api_url": "https://api.openalex.org/works?filter=author.id:A5087754464",
+    "works_count": 184
+  }
+]

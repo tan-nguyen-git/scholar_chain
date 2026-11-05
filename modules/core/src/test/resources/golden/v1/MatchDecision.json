@@ -1,0 +1,41 @@
+{
+  "competingCandidateIds": [],
+  "confidence": 0.99,
+  "decidedAt": "2026-11-04T12:00:00Z",
+  "decision": "ACCEPTED",
+  "decisionId": "md:6f408ccab35c58a5c6da9e19e81c9ca4cd63bd7570fbc4d33658f29f2542488d",
+  "features": {
+    "nameSimilarity": 0.97,
+    "orcidMatch": 1
+  },
+  "linkKind": "MENTION_TO_RESEARCHER",
+  "method": "EXACT_IDENTIFIER",
+  "modelVersion": null,
+  "policyVersion": "er-v1",
+  "promptVersion": null,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.normalize-dblp",
+    "transformationVersion": "1.0.0"
+  },
+  "reasonCodes": [
+    "ORCID_EXACT"
+  ],
+  "rulesFired": [
+    "orcid-exact"
+  ],
+  "runId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "schemaVersion": 1,
+  "sourceRecordId": "mnt:1ecbe7bcbb62586a05f873a39a52999577cd60d1e596da95f2abe93d3739ffba",
+  "targetId": "orcid:0000-0002-1825-0097"
+}

@@ -1,0 +1,184 @@
+package scholarchain.core
+
+import java.io.File
+
+import org.scalatest.funsuite.AnyFunSuite
+import org.scalatest.matchers.should.Matchers
+import scholarchain.core.config.{ScholarChainConfig, ScholarChainConfigLoader}
+import scholarchain.core.validation.{ErrorCode, ValidationErrors}
+
+/**
+ * Configuration contract: layer precedence, required keys, schema version, ranges. The process
+ * environment is never read or mutated: every test injects its own environment and properties.
+ */
+class ConfigSpec extends AnyFunSuite with Matchers {
+  import ScholarChainConfig.{envName, propertyName}
+
+  private def resource(name: String): String =
+    new File(getClass.getResource(s"/config/$name").toURI).getAbsolutePath
+
+  private val testFile = resource("scholarchain-test.conf")
+  private val fileEnv = Map(ScholarChainConfigLoader.ConfigFileEnv -> testFile)
+
+  private def load(
+      env: Map[String, String] = fileEnv,
+      props: Map[String, String] = Map.empty
+  ): Either[ValidationErrors, ScholarChainConfig] = ScholarChainConfigLoader.load(env, props)
+
+  private def ok(r: Either[ValidationErrors, ScholarChainConfig]): ScholarChainConfig =
+    r.fold(e => fail(e.message), identity)
+
+  private def codes(r: Either[ValidationErrors, ScholarChainConfig]): Set[ErrorCode] =
+    r.fold(_.codes, _ => Set.empty)
+
+  private def paths(r: Either[ValidationErrors, ScholarChainConfig]): Vector[String] =
+    r.fold(_.errors.map(_.path), _ => Vector.empty)
+
+  test("the versioned HOCON file loads into a typed configuration") {
+    val c = ok(load())
+    c.configVersion shouldBe 1
+    c.storage.rawBucket shouldBe "test-raw-bucket"
+    c.neptune.port shouldBe 8182
+    c.entityResolution.acceptThreshold shouldBe 0.9
+    c.s3Vectors.indexes.topicInstitutions shouldBe "topic-institution-summary-v1"
+    c.graph.windowStartYear shouldBe 2015
+    c.bridge.randomSeed shouldBe 42L
+  }
+
+  test("key naming: environment variables and system properties") {
+    envName("storage.rawBucket") shouldBe "SCHOLARCHAIN_STORAGE_RAW_BUCKET"
+    envName("s3Vectors.indexes.topicInstitutions") shouldBe
+      "SCHOLARCHAIN_S3_VECTORS_INDEXES_TOPIC_INSTITUTIONS"
+    envName("configVersion") shouldBe "SCHOLARCHAIN_CONFIG_VERSION"
+    propertyName("neptune.port") shouldBe "scholarchain.neptune.port"
+    ScholarChainConfig.KeyNames.map(envName).distinct.size shouldBe ScholarChainConfig.KeyNames.size
+  }
+
+  test("precedence: environment variable overrides the file") {
+    val env = fileEnv + (envName("storage.rawBucket") -> "env-raw-bucket")
+    ok(load(env)).storage.rawBucket shouldBe "env-raw-bucket"
+  }
+
+  test("precedence: system property overrides the environment variable and the file") {
+    val env = fileEnv + (envName("storage.rawBucket") -> "env-raw-bucket")
+    val props = Map(propertyName("storage.rawBucket") -> "prop-raw-bucket")
+    ok(load(env, props)).storage.rawBucket shouldBe "prop-raw-bucket"
+    ok(load(fileEnv, props)).storage.rawBucket shouldBe "prop-raw-bucket"
+  }
+
+  test("precedence holds for numeric keys too") {
+    val env = fileEnv + (envName("neptune.port") -> "8183")
+    ok(load(env)).neptune.port shouldBe 8183
+    ok(load(env, Map(propertyName("neptune.port") -> "8184"))).neptune.port shouldBe 8184
+  }
+
+  test("file substitutions resolve against the injected environment only") {
+    ok(load(fileEnv + ("SC_TEST_RAW_BUCKET" -> "subst-raw-bucket"))).storage.rawBucket shouldBe
+      "subst-raw-bucket"
+    ok(load()).storage.rawBucket shouldBe "test-raw-bucket"
+  }
+
+  test("environment variables alone form a complete configuration (no file needed)") {
+    val full = ok(load())
+    val env = ScholarChainConfig.KeyNames.map { k =>
+      envName(k) -> ScholarChainConfig.render(full)(k)
+    }.toMap
+    ok(load(env)) shouldBe full
+  }
+
+  test("no built-in defaults: with no layers every required key is reported missing") {
+    val r = load(Map.empty)
+    codes(r) shouldBe Set(ErrorCode.Missing)
+    val msg = r.fold(_.message, _ => "")
+    ScholarChainConfig.KeyNames.foreach(k => msg should include(k))
+    msg should include("SCHOLARCHAIN_STORAGE_RAW_BUCKET")
+  }
+
+  test("a partial file fails fast and lists exactly the missing keys") {
+    val r =
+      load(Map(ScholarChainConfigLoader.ConfigFileEnv -> resource("scholarchain-partial.conf")))
+    codes(r) shouldBe Set(ErrorCode.Missing)
+    val missing = paths(r).flatMap(_.split(',')).toSet
+    missing should contain("storage.rawBucket")
+    missing should contain("models.synthesisModel")
+    missing should contain("bridge.randomSeed")
+    missing should not contain "application.environment"
+    missing.size shouldBe ScholarChainConfig.KeyNames.size - 3
+  }
+
+  test("unsupported configVersion is rejected") {
+    val r = load(fileEnv + (envName("configVersion") -> "2"))
+    codes(r) shouldBe Set(ErrorCode.UnsupportedSchemaVersion)
+    ScholarChainConfig.CurrentVersion shouldBe 1
+    ScholarChainConfig.SupportedVersions shouldBe Set(1)
+  }
+
+  test("range validation: thresholds in [0, 1] and reject < accept") {
+    codes(load(fileEnv + (envName("entityResolution.acceptThreshold") -> "1.5"))) should contain(
+      ErrorCode.ConfidenceRange
+    )
+    codes(load(fileEnv + (envName("entityResolution.rejectThreshold") -> "0.95"))) should contain(
+      ErrorCode.Invariant
+    )
+    codes(load(fileEnv + (envName("entityResolution.llmBandMin") -> "0.1"))) should contain(
+      ErrorCode.Invariant
+    )
+  }
+
+  test("range validation: graph window start after end is rejected") {
+    codes(load(fileEnv + (envName("graph.windowStartYear") -> "2030"))) should contain(
+      ErrorCode.TimeWindow
+    )
+  }
+
+  test("range validation: limits, ports and names") {
+    codes(load(fileEnv + (envName("retrieval.graphLimit") -> "0"))) should contain(
+      ErrorCode.NumericRange
+    )
+    codes(load(fileEnv + (envName("neptune.port") -> "70000"))) should contain(
+      ErrorCode.NumericRange
+    )
+    codes(load(fileEnv + (envName("bridge.sampleSize") -> "-1"))) should contain(
+      ErrorCode.NumericRange
+    )
+    codes(load(fileEnv + (envName("storage.rawBucket") -> "Bad_Bucket"))) should contain(
+      ErrorCode.MalformedId
+    )
+    codes(load(fileEnv + (envName("application.region") -> "mars"))) should contain(
+      ErrorCode.MalformedId
+    )
+    codes(load(fileEnv + (envName("neptune.endpoint") -> "https://host:8182"))) should contain(
+      ErrorCode.MalformedId
+    )
+  }
+
+  test("wrong value types are reported per key") {
+    val r = load(fileEnv + (envName("neptune.port") -> "not-a-number"))
+    paths(r) shouldBe Vector("neptune.port")
+  }
+
+  test("unknown keys in the file, unknown SCHOLARCHAIN_ variables and properties are rejected") {
+    val f =
+      load(Map(ScholarChainConfigLoader.ConfigFileEnv -> resource("scholarchain-unknown-key.conf")))
+    paths(f) shouldBe Vector("storage.rawBuckett")
+    paths(load(fileEnv + ("SCHOLARCHAIN_STORAGE_RAW_BUCKETT" -> "x"))) shouldBe
+      Vector("SCHOLARCHAIN_STORAGE_RAW_BUCKETT")
+    paths(load(fileEnv, Map("scholarchain.storage.rawBuckett" -> "x"))) shouldBe
+      Vector("scholarchain.storage.rawBuckett")
+  }
+
+  test("a .env* file is refused without being read, and a missing file is an error") {
+    val r = load(Map(ScholarChainConfigLoader.ConfigFileEnv -> "/nonexistent/dir/.env.local"))
+    r.fold(_.message, _ => "") should include("refusing to read a .env* file")
+    codes(
+      load(Map(ScholarChainConfigLoader.ConfigFileEnv -> "/nonexistent/scholarchain.conf"))
+    ) shouldBe
+      Set(ErrorCode.Missing)
+  }
+
+  test("config digest: vector computed independently, and sensitive to every value") {
+    val c = ok(load())
+    c.digest shouldBe "sha256:57483ea4bf121510fbd3c8a86981cd200504e681fbc35a21e1966e34fff14ff5"
+    ok(load(fileEnv + (envName("bridge.randomSeed") -> "43"))).digest should not be c.digest
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "edgeId": "ge:54a7a5df6d7b2e9063ac60ab08be89946a513189244af3c1267e6ba8f6374542",
+  "edgeType": "COAUTHORED_WITH",
+  "fromId": "orcid:0000-0002-1825-0097",
+  "policyVersion": "graph-v1",
+  "properties": {
+    "coauthorEdgeId": "cae:361e98bde75cd15164a6f3c669bbfa2198eff5c69e8f9a33fabfff62121e642c",
+    "firstCollaborationYear": "2024",
+    "jointPublicationCount": "2",
+    "lastCollaborationYear": "2025",
+    "windowEndYear": "2025",
+    "windowStartYear": "2024"
+  },
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.build-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "supportingRecordIds": [
+    "dblp:conf/example/CarberryE24",
+    "dblp:journals/example/CarberryE25"
+  ],
+  "toId": "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b"
+}

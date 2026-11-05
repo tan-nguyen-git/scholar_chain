@@ -1,0 +1,34 @@
+{
+  "claimId": "clm:e46b6d25149e6b10964a563d7e3bda51c91a841269318fef9564b1c7efa8c4a4",
+  "confidence": 0.6,
+  "evidenceIds": [
+    "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5"
+  ],
+  "ordinal": 1,
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.verify-claims",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "schemaVersion": 1,
+  "text": "The collaboration continued into 2025.",
+  "uncertainty": "The 2025 work is supported only by the graph path, not by text evidence.",
+  "verificationStatus": "PARTIALLY_SUPPORTED"
+}

@@ -1,0 +1,187 @@
+manifest_version: 1
+experiment_id: scholarchain-dblp-scale-v1
+status: local_smoke_passed_scale_measurements_blocked
+hypothesis: >-
+  Hadoop MapReduce parsing and Spark graph construction can process increasingly
+  large authentic DBLP DOI-linked subsets with reproducible publication,
+  author, and coauthor-edge counts; runtime and resource metrics will show how
+  throughput changes as input grows. No performance conclusion is assumed.
+input:
+  source: DBLP monthly XML snapshot
+  selection_rule: >-
+    Deterministically select the first N records by source document order that
+    contain a DOI and at least two author elements. Preserve source records;
+    normalize DOI strings only for joining. This makes sizes nested and
+    reproducible from the same pinned snapshot.
+  snapshot_required: true
+  snapshot_sha256_required: true
+  observed_local_sample:
+    path: datasets/samples/dblp/dblp-2026-11-01-sample.xml
+    sha256: c3640623ebffa570dfbaf797c15316c9f875dee0b739e9d3dcec4d7649f8a1b4
+    records_total: 7
+    qualifying_doi_publications: 5
+    author_mentions: 13
+    raw_coauthor_pairs: 12
+    note: >-
+      Source input arithmetic is shown here for traceability. The linked
+      S04->S05->S06 integration smoke below resolved the identities and emitted
+      12 actual local graph edges for these five works. Do not extrapolate this
+      identity resolution or edge count to the larger DBLP-only cohorts.
+  observed_local_integration_smoke:
+    status: passed
+    path: tests/integration/BoundedDoiEnrichmentIntegrationSpec.scala
+    execution_mode: local_hadoop_and_spark_local_2
+    source_records: authentic_checked_in_dblp_and_bounded_api_samples
+    publications: 5
+    author_occurrences: 13
+    accepted_identity_links: 13
+    distinct_resolved_author_ids: 13
+    complete_publication_teams: 5
+    orcid_profile_work_doi_corroborations: 3
+    orcid_profile_work_doi_missing_corroborations: 2
+    raw_publication_pair_occurrences: 12
+    distinct_coauthor_edges: 12
+    rejected_teams: 0
+    observed_stage_milliseconds:
+      hadoop_s04: 1257
+      linkage_s05: 122
+      spark_s06_local_2: 704
+    timing_note: >-
+      One observed local functional integration run only. These tiny-workload
+      timings are not distributed performance measurements and are not a basis
+      for scalability conclusions.
+    s04_output_sha256: 44df2e92120ef446ca4ce9c38634f845de94b40005570252a457d625d33f24db
+    s05_output_sha256: 94d10aeeb725e05d3c6dbe13bf1aefb402f34474823c2f26e1e5812202c6c896
+  bounded_cohorts:
+    source_prefix_path: datasets/scale-cohorts/dblp-2026-11-01/source-prefix-25m.gz
+    source_prefix_bytes: 26214400
+    source_prefix_sha256: fdfcc5608b44a6138b1def1bd4dfcbdc86fb0230dee8f3f7911957f8968cb126
+    extraction_note: >-
+      Authentic, nested, source-order cohorts built from the first 25 MiB of the
+      pinned official 2026-11-01 DBLP release. The full release was not downloaded.
+      See datasets/scale-cohorts/dblp-2026-11-01/README.md and checksums.sha256.
+    cohorts:
+      - id: scale-1k
+        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-doi-1k.jsonl.gz
+        sha256: 9c7c7153586c4e51cdf5f16059909d3494601742287a8847dda67ed2ca954fde
+        compressed_bytes: 46197
+        publications: 1000
+        author_occurrences: 2402
+        raw_publication_pair_occurrences: 1996
+        author_occurrences_with_orcid: 176
+      - id: scale-10k
+        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-doi-10k.jsonl.gz
+        sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
+        compressed_bytes: 639436
+        publications: 10000
+        author_occurrences: 28941
+        raw_publication_pair_occurrences: 38938
+        author_occurrences_with_orcid: 5533
+      - id: scale-50k
+        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-doi-50k.jsonl.gz
+        sha256: b90612028f006bd4e7534365d2eeb3fd9e8ca9db45f3038b58172a79d213ee68
+        compressed_bytes: 4605185
+        publications: 50000
+        author_occurrences: 195000
+        raw_publication_pair_occurrences: 413585
+        author_occurrences_with_orcid: 39022
+    metric_caution: >-
+      These are source-derived input counts, not MapReduce/Spark run results.
+      Author occurrences and raw pair occurrences are not distinct canonical
+      authors or distinct coauthor edges. Scale cohorts have not been enriched
+      against OpenAlex, Crossref, or ORCID; do not infer person identities from
+      DOI or exact author-name strings.
+sizes:
+  - id: local-smoke
+    qualifying_publications_target: 5
+    source: checked-in authentic sample
+    run_type: local-functional-only
+    status: observed_input_counts_only
+  - id: scale-1k
+    qualifying_publications_target: 1000
+    source: pinned official DBLP snapshot; bounded deterministic extraction
+    run_type: local-and-distributed-planned
+    status: acquired_not_measured
+  - id: scale-10k
+    qualifying_publications_target: 10000
+    source: same pinned official DBLP snapshot; nested deterministic extraction
+    run_type: local-and-distributed-planned
+    status: acquired_not_measured
+  - id: scale-50k
+    qualifying_publications_target: 50000
+    source: same pinned official DBLP snapshot; nested deterministic extraction
+    run_type: local-and-distributed-planned
+    status: acquired_not_measured
+variables:
+  independent: qualifying DOI-linked publication count
+  fixed:
+    - DBLP snapshot and extraction rule
+    - git revision and sbt check result
+    - Hadoop and Spark application versions
+    - serialization, partitioning, and algorithm configuration
+    - cluster instance types and counts within each run
+    - input format, compression, and output format
+    - region and storage class
+seed: not_applicable_deterministic_source_order
+metrics:
+  required_counts:
+    - selected_publications
+    - author_mentions
+    - distinct_author_ids_after_resolution
+    - raw_coauthor_pairs
+    - distinct_coauthor_edges
+    - rejected_records
+    - unresolved_or_ambiguous_author_mentions
+  performance:
+    - end_to_end_wall_seconds
+    - hadoop_map_and_reduce_wall_seconds
+    - spark_stage_wall_seconds
+    - input_bytes_and_output_bytes
+    - records_per_second
+    - pairs_per_second
+    - executor_count_and_task_distribution
+    - shuffle_read_and_write_bytes
+    - peak_memory_and_cpu_if_available
+    - retries_and_failed_tasks
+    - measured_cost_usd
+  timestamps: synchronized_utc
+  runs_per_size: 3
+  summary: report every run and median; retain outliers and failures
+stopping_rule:
+  - Stop immediately if forecast total project AWS charges would reach $25.
+  - Do not start a paid run until the human approves a costed configuration.
+  - Stop after 3 completed runs per size or 30 minutes per size, whichever comes first.
+  - Keep failures as raw results; do not retry beyond one documented retry.
+cost_limit_usd: 0
+cost_limit_note: >-
+  This manifest authorizes only local planning/validation and no cloud spend.
+  A separate human-approved manifest revision with a verified remaining budget
+  and concrete AWS estimate is required before paid runs. Billing alerts are
+  notifications and do not enforce a cap.
+runtime_configuration:
+  status: pending_infra_engineer_and_human_approval
+  required_fields:
+    - aws_region
+    - emr_release
+    - primary_and_core_instance_types_and_counts
+    - ebs_gib_per_node
+    - maximum_cluster_lifetime_minutes
+    - s3_input_output_prefixes_and_lifecycle
+    - log_and_metric_retention
+    - estimated_compute_storage_and_monitoring_cost
+    - cleanup_and_termination_verification
+validation:
+  sbt_check_required_on_recorded_revision: true
+  deterministic_output_comparison: true
+  provenance_and_rejected_record_counters: true
+  owner_tests_required: true
+  experiment_script_registry_status: empty
+  registered_script_required: true
+  production_commit_recorded: false
+  execution_status: blocked_until_registered_script_and_passing_recorded_revision
+limitations:
+  - The checked-in five-publication set is a passed local functional smoke, not a meaningful scale workload.
+  - It has far fewer than one million coauthor edges; the professor permits a smaller DBLP subset when actual counts are reported.
+  - Sub-million-edge runs can expose ingestion, shuffle, partitioning, and fixed cluster overhead, but cannot establish performance at full DBLP scale.
+  - These runs measure the selected implementation and cluster only; they do not prove general distributed scalability.
+  - S04, S05, and S06 implementations exist and their five-work local integration smoke passed; no multi-size distributed run has been measured and no experiment script is registered.

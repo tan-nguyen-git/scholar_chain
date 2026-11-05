@@ -1,0 +1,46 @@
+{
+  "averageCoauthorsPerPaper": 1,
+  "bridge": {
+    "algorithm": "approxBetweenness",
+    "algorithmVersion": "bridge-v1",
+    "value": 0.25
+  },
+  "communityId": "community-1",
+  "componentId": "cc-1",
+  "coreness": 1,
+  "distinctCoauthorCount": 1,
+  "graphPolicyVersion": "graph-v1",
+  "maximumCoauthorsOnOnePaper": 1,
+  "maximumTeamWorkIds": [
+    "dblp:conf/example/CarberryE24",
+    "dblp:journals/example/CarberryE25"
+  ],
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.build-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "publicationCount": 2,
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "schemaVersion": 1,
+  "totalCoauthorOccurrences": 2,
+  "weightedDegree": 2,
+  "windowEndYear": 2025,
+  "windowStartYear": 2024
+}

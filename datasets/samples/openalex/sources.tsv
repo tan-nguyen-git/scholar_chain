@@ -1,0 +1,11 @@
+file	source_url	retrieved_utc	license_or_terms	classification
+author-0000-0001-8079-2797.json	https://api.openalex.org/authors?filter=orcid:0000-0001-8079-2797	2026-11-04T21:51:23Z	CC0-1.0	REAL_SOURCE_SAMPLE
+author-0000-0002-1023-8325.json	https://api.openalex.org/authors?filter=orcid:0000-0002-1023-8325	2026-11-04T21:51:23Z	CC0-1.0	REAL_SOURCE_SAMPLE
+author-0000-0002-2260-5532.json	https://api.openalex.org/authors?filter=orcid:0000-0002-2260-5532	2026-11-04T21:51:23Z	CC0-1.0	REAL_SOURCE_SAMPLE
+author-0000-0002-2277-7035.json	https://api.openalex.org/authors?filter=orcid:0000-0002-2277-7035	2026-11-04T21:51:23Z	CC0-1.0	REAL_SOURCE_SAMPLE
+author-0000-0002-8472-3147.json	https://api.openalex.org/authors?filter=orcid:0000-0002-8472-3147	2026-11-04T21:51:23Z	CC0-1.0	REAL_SOURCE_SAMPLE
+work-10.1007_978-0-387-31439-6_249.json	https://api.openalex.org/works?filter=doi:10.1007/978-0-387-31439-6_249	2026-11-04T21:50:27Z	CC0-1.0	REAL_SOURCE_SAMPLE
+work-10.1007_978-0-387-31439-6_645.json	https://api.openalex.org/works?filter=doi:10.1007/978-0-387-31439-6_645	2026-11-04T21:50:27Z	CC0-1.0	REAL_SOURCE_SAMPLE
+work-10.1007_978-0-387-31439-6_690.json	https://api.openalex.org/works?filter=doi:10.1007/978-0-387-31439-6_690	2026-11-04T21:50:27Z	CC0-1.0	REAL_SOURCE_SAMPLE
+work-10.1007_978-1-4614-7320-6_3-2.json	https://api.openalex.org/works?filter=doi:10.1007/978-1-4614-7320-6_3-2	2026-11-04T21:50:27Z	CC0-1.0	REAL_SOURCE_SAMPLE
+work-10.1007_978-1-4614-7320-6_660-1.json	https://api.openalex.org/works?filter=doi:10.1007/978-1-4614-7320-6_660-1	2026-11-04T21:50:27Z	CC0-1.0	REAL_SOURCE_SAMPLE

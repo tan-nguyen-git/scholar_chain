@@ -1,0 +1,450 @@
+{
+  "apc_list": null,
+  "apc_paid": null,
+  "authorships": [
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I4210087646",
+            "https://openalex.org/I78757542"
+          ],
+          "raw_affiliation_string": "School of Biomedical Sciences and Pharmacy, The University of Newcastle, and Hunter Medical Research Institute, NSW, Australia"
+        }
+      ],
+      "author": {
+        "display_name": "Rebecca Lim",
+        "id": "https://openalex.org/A5064439771",
+        "observed_orcids": [
+          "https://orcid.org/0000-0002-2260-5532"
+        ],
+        "orcid": "https://orcid.org/0000-0002-2260-5532"
+      },
+      "author_position": "first",
+      "countries": [
+        "AU"
+      ],
+      "institutions": [
+        {
+          "country_code": "AU",
+          "display_name": "Hunter Medical Research Institute",
+          "id": "https://openalex.org/I4210087646",
+          "lineage": [
+            "https://openalex.org/I4210087646"
+          ],
+          "ror": "https://ror.org/0020x6414",
+          "type": "facility"
+        },
+        {
+          "country_code": "AU",
+          "display_name": "University of Newcastle Australia",
+          "id": "https://openalex.org/I78757542",
+          "lineage": [
+            "https://openalex.org/I78757542"
+          ],
+          "ror": "https://ror.org/00eae9z71",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": true,
+      "raw_affiliation_strings": [
+        "School of Biomedical Sciences and Pharmacy, The University of Newcastle, and Hunter Medical Research Institute, NSW, Australia"
+      ],
+      "raw_author_name": "Rebecca Lim",
+      "raw_orcid": null
+    },
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I4210087646",
+            "https://openalex.org/I78757542"
+          ],
+          "raw_affiliation_string": "School of Biomedical Sciences and Pharmacy, The University of Newcastle, and Hunter Medical Research Institute, NSW, Australia"
+        }
+      ],
+      "author": {
+        "display_name": "Thomas P. Wellings",
+        "id": "https://openalex.org/A5112550100",
+        "observed_orcids": [],
+        "orcid": null
+      },
+      "author_position": "middle",
+      "countries": [
+        "AU"
+      ],
+      "institutions": [
+        {
+          "country_code": "AU",
+          "display_name": "Hunter Medical Research Institute",
+          "id": "https://openalex.org/I4210087646",
+          "lineage": [
+            "https://openalex.org/I4210087646"
+          ],
+          "ror": "https://ror.org/0020x6414",
+          "type": "facility"
+        },
+        {
+          "country_code": "AU",
+          "display_name": "University of Newcastle Australia",
+          "id": "https://openalex.org/I78757542",
+          "lineage": [
+            "https://openalex.org/I78757542"
+          ],
+          "ror": "https://ror.org/00eae9z71",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "School of Biomedical Sciences and Pharmacy, The University of Newcastle, and Hunter Medical Research Institute, NSW, Australia"
+      ],
+      "raw_author_name": "Thomas P. Wellings",
+      "raw_orcid": null
+    },
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I4210087646",
+            "https://openalex.org/I78757542"
+          ],
+          "raw_affiliation_string": "School of Biomedical Sciences and Pharmacy, The University of Newcastle, and Hunter Medical Research Institute, NSW, Australia"
+        }
+      ],
+      "author": {
+        "display_name": "Alan M. Brichta",
+        "id": "https://openalex.org/A5086368951",
+        "observed_orcids": [
+          "https://orcid.org/0000-0002-6903-2313"
+        ],
+        "orcid": "https://orcid.org/0000-0002-6903-2313"
+      },
+      "author_position": "last",
+      "countries": [
+        "AU"
+      ],
+      "institutions": [
+        {
+          "country_code": "AU",
+          "display_name": "Hunter Medical Research Institute",
+          "id": "https://openalex.org/I4210087646",
+          "lineage": [
+            "https://openalex.org/I4210087646"
+          ],
+          "ror": "https://ror.org/0020x6414",
+          "type": "facility"
+        },
+        {
+          "country_code": "AU",
+          "display_name": "University of Newcastle Australia",
+          "id": "https://openalex.org/I78757542",
+          "lineage": [
+            "https://openalex.org/I78757542"
+          ],
+          "ror": "https://ror.org/00eae9z71",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "School of Biomedical Sciences and Pharmacy, The University of Newcastle, and Hunter Medical Research Institute, NSW, Australia"
+      ],
+      "raw_author_name": "Alan M. Brichta",
+      "raw_orcid": null
+    }
+  ],
+  "awards": [],
+  "best_oa_location": null,
+  "biblio": {
+    "first_page": "1",
+    "issue": null,
+    "last_page": "4",
+    "volume": null
+  },
+  "citation_normalized_percentile": null,
+  "cited_by_count": 1,
+  "cited_by_percentile_year": null,
+  "concepts": [
+    {
+      "display_name": "Vestibular system",
+      "id": "https://openalex.org/C190041318",
+      "level": 2,
+      "score": 0.6672635078430176,
+      "wikidata": "https://www.wikidata.org/wiki/Q596832"
+    },
+    {
+      "display_name": "SIGNAL (programming language)",
+      "id": "https://openalex.org/C2779843651",
+      "level": 2,
+      "score": 0.45996955037117004,
+      "wikidata": "https://www.wikidata.org/wiki/Q7390335"
+    },
+    {
+      "display_name": "Computer science",
+      "id": "https://openalex.org/C41008148",
+      "level": 0,
+      "score": 0.4101313650608063,
+      "wikidata": "https://www.wikidata.org/wiki/Q21198"
+    },
+    {
+      "display_name": "Audiology",
+      "id": "https://openalex.org/C548259974",
+      "level": 1,
+      "score": 0.30115872621536255,
+      "wikidata": "https://www.wikidata.org/wiki/Q569965"
+    },
+    {
+      "display_name": "Medicine",
+      "id": "https://openalex.org/C71924100",
+      "level": 0,
+      "score": 0.258289098739624,
+      "wikidata": "https://www.wikidata.org/wiki/Q11190"
+    },
+    {
+      "display_name": "Programming language",
+      "id": "https://openalex.org/C199360897",
+      "level": 1,
+      "score": 0.036979109048843384,
+      "wikidata": "https://www.wikidata.org/wiki/Q9143"
+    }
+  ],
+  "content_urls": null,
+  "corresponding_author_ids": [
+    "https://openalex.org/A5064439771"
+  ],
+  "corresponding_institution_ids": [
+    "https://openalex.org/I4210087646",
+    "https://openalex.org/I78757542"
+  ],
+  "countries_distinct_count": 1,
+  "counts_by_year": [
+    {
+      "cited_by_count": 1,
+      "year": 2024
+    }
+  ],
+  "created_date": "2016-06-24T00:00:00",
+  "display_name": "Central Vestibular Signal Processing",
+  "doi": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+  "funders": [],
+  "fwci": null,
+  "has_content": {
+    "grobid_xml": false,
+    "pdf": false
+  },
+  "has_fulltext": false,
+  "id": "https://openalex.org/W2289143378",
+  "ids": {
+    "doi": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+    "mag": "2289143378",
+    "openalex": "https://openalex.org/W2289143378"
+  },
+  "indexed_in": [
+    "crossref"
+  ],
+  "institutions": [],
+  "institutions_distinct_count": 2,
+  "is_paratext": false,
+  "is_retracted": false,
+  "is_xpac": false,
+  "keywords": [
+    {
+      "display_name": "vestibular nuclei",
+      "id": "https://openalex.org/keywords/vestibular-nuclei",
+      "score": 0.9160000085830688
+    },
+    {
+      "display_name": "medial vestibular nucleus",
+      "id": "https://openalex.org/keywords/medial-vestibular-nucleus",
+      "score": 0.9459999799728394
+    },
+    {
+      "display_name": "lateral vestibular nucleus",
+      "id": "https://openalex.org/keywords/lateral-vestibular-nucleus",
+      "score": 0.9990000128746033
+    },
+    {
+      "display_name": "superior vestibular nucleus",
+      "id": "https://openalex.org/keywords/superior-vestibular-nucleus",
+      "score": 0.9990000128746033
+    },
+    {
+      "display_name": "calcium-binding proteins",
+      "id": "https://openalex.org/keywords/calcium-binding-proteins",
+      "score": 0.9179999828338623
+    },
+    {
+      "display_name": "marker genes",
+      "id": "https://openalex.org/keywords/marker-genes",
+      "score": 0.9390000104904175
+    }
+  ],
+  "language": "en",
+  "locations": [
+    {
+      "doi": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+      "id": "doi:10.1007/978-1-4614-7320-6_3-2",
+      "is_accepted": true,
+      "is_oa": false,
+      "is_published": true,
+      "landing_page_url": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+      "license": null,
+      "license_id": null,
+      "pdf_url": null,
+      "raw_source_name": "Encyclopedia of Computational Neuroscience",
+      "raw_type": "book-chapter",
+      "source": {
+        "display_name": "Encyclopedia of Computational Neuroscience",
+        "host_organization": "https://openalex.org/P4310319900",
+        "host_organization_lineage": [
+          "https://openalex.org/P4310319900",
+          "https://openalex.org/P4310319965"
+        ],
+        "host_organization_lineage_names": [
+          "Springer Science+Business Media",
+          "Springer Nature"
+        ],
+        "host_organization_name": "Springer Science+Business Media",
+        "id": "https://openalex.org/S4306509338",
+        "is_core": true,
+        "is_in_doaj": false,
+        "is_oa": false,
+        "issn": null,
+        "issn_l": null,
+        "listed_in": [
+          "cwts-core"
+        ],
+        "type": "journal"
+      },
+      "version": "publishedVersion"
+    }
+  ],
+  "locations_count": 1,
+  "mesh": [],
+  "open_access": {
+    "any_repository_has_fulltext": false,
+    "is_oa": false,
+    "oa_status": "closed",
+    "oa_url": null
+  },
+  "primary_location": {
+    "doi": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+    "id": "doi:10.1007/978-1-4614-7320-6_3-2",
+    "is_accepted": true,
+    "is_oa": false,
+    "is_published": true,
+    "landing_page_url": "https://doi.org/10.1007/978-1-4614-7320-6_3-2",
+    "license": null,
+    "license_id": null,
+    "pdf_url": null,
+    "raw_source_name": "Encyclopedia of Computational Neuroscience",
+    "raw_type": "book-chapter",
+    "source": {
+      "display_name": "Encyclopedia of Computational Neuroscience",
+      "host_organization": "https://openalex.org/P4310319900",
+      "host_organization_lineage": [
+        "https://openalex.org/P4310319900",
+        "https://openalex.org/P4310319965"
+      ],
+      "host_organization_lineage_names": [
+        "Springer Science+Business Media",
+        "Springer Nature"
+      ],
+      "host_organization_name": "Springer Science+Business Media",
+      "id": "https://openalex.org/S4306509338",
+      "is_core": true,
+      "is_in_doaj": false,
+      "is_oa": false,
+      "issn": null,
+      "issn_l": null,
+      "listed_in": [
+        "cwts-core"
+      ],
+      "type": "journal"
+    },
+    "version": "publishedVersion"
+  },
+  "primary_topic": {
+    "display_name": "Vestibular and auditory disorders",
+    "domain": {
+      "display_name": "Life Sciences",
+      "id": "https://openalex.org/domains/1"
+    },
+    "field": {
+      "display_name": "Neuroscience",
+      "id": "https://openalex.org/fields/28"
+    },
+    "id": "https://openalex.org/T10542",
+    "score": 0.9994999766349792,
+    "subfield": {
+      "display_name": "Neurology",
+      "id": "https://openalex.org/subfields/2808"
+    }
+  },
+  "publication_date": "2013-01-01",
+  "publication_year": 2013,
+  "referenced_works_count": 20,
+  "study_designs": [],
+  "sustainable_development_goals": [],
+  "title": "Central Vestibular Signal Processing",
+  "topics": [
+    {
+      "display_name": "Vestibular and auditory disorders",
+      "domain": {
+        "display_name": "Life Sciences",
+        "id": "https://openalex.org/domains/1"
+      },
+      "field": {
+        "display_name": "Neuroscience",
+        "id": "https://openalex.org/fields/28"
+      },
+      "id": "https://openalex.org/T10542",
+      "score": 0.9994999766349792,
+      "subfield": {
+        "display_name": "Neurology",
+        "id": "https://openalex.org/subfields/2808"
+      }
+    },
+    {
+      "display_name": "Motor Control and Adaptation",
+      "domain": {
+        "display_name": "Life Sciences",
+        "id": "https://openalex.org/domains/1"
+      },
+      "field": {
+        "display_name": "Neuroscience",
+        "id": "https://openalex.org/fields/28"
+      },
+      "id": "https://openalex.org/T10982",
+      "score": 0.0,
+      "subfield": {
+        "display_name": "Cognitive Neuroscience",
+        "id": "https://openalex.org/subfields/2805"
+      }
+    },
+    {
+      "display_name": "Neuroscience and Neuropharmacology Research",
+      "domain": {
+        "display_name": "Life Sciences",
+        "id": "https://openalex.org/domains/1"
+      },
+      "field": {
+        "display_name": "Neuroscience",
+        "id": "https://openalex.org/fields/28"
+      },
+      "id": "https://openalex.org/T10077",
+      "score": 0.0,
+      "subfield": {
+        "display_name": "Cellular and Molecular Neuroscience",
+        "id": "https://openalex.org/subfields/2804"
+      }
+    }
+  ],
+  "type": "reference-entry",
+  "updated_date": "2026-10-10T09:11:00.788812",
+  "volume": {
+    "display_name": "Encyclopedia of Computational Neuroscience",
+    "id": "https://openalex.org/W2491111449"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "constraints": {
+    "institutionTerms": [],
+    "researcherIds": [
+      "orcid:0000-0002-1825-0097"
+    ],
+    "topicTerms": [
+      "distributed systems"
+    ],
+    "venueTerms": [],
+    "yearFrom": 2024,
+    "yearTo": 2025
+  },
+  "graphLimit": 100,
+  "maxPathDepth": 6,
+  "operations": [
+    "DIRECT_COLLABORATION",
+    "COAUTHOR_BREADTH"
+  ],
+  "plannerVersion": "planner-v1",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "question": "Who has collaborated with Josiah Carberry since 2024?",
+  "rankingMetric": "DISTINCT_COAUTHOR_COUNT",
+  "schemaVersion": 1,
+  "vectorLimit": 30
+}

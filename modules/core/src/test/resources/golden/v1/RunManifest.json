@@ -1,0 +1,24 @@
+{
+  "codeVersion": "git-0123abc",
+  "configDigest": "sha256:e67d23e7820c49a8051dac2831f38290f5e72f66c8db5079eeb60d82f14894c0",
+  "inputSnapshots": [
+    {
+      "datasetId": "openalex",
+      "datasetVersion": "2026-09-30",
+      "source": "OPENALEX"
+    },
+    {
+      "datasetId": "dblp",
+      "datasetVersion": "2026-10-01",
+      "source": "DBLP"
+    }
+  ],
+  "parentRunIds": [],
+  "reproducibilityKey": "sha256:c7719589e4dae2035ee60900723c3b74440b28c7c8c4cde3393e09471e84bbdf",
+  "runId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "schemaVersion": 1,
+  "transformationIds": [
+    "spark.build-graph",
+    "hadoop.normalize-dblp"
+  ]
+}

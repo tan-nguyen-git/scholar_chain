@@ -1,0 +1,84 @@
+{
+  "abstractTextRef": null,
+  "arxivId": null,
+  "authors": [
+    {
+      "affiliationIds": [
+        "ror:0abcdef12"
+      ],
+      "mentionId": "mnt:1ecbe7bcbb62586a05f873a39a52999577cd60d1e596da95f2abe93d3739ffba",
+      "normalizedName": "josiah carberry",
+      "orcid": "0000-0002-1825-0097",
+      "position": 1,
+      "provenance": {
+        "codeVersion": "git-0123abc",
+        "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+        "schemaVersion": 1,
+        "sources": [
+          {
+            "datasetId": "dblp",
+            "datasetVersion": "2026-10-01",
+            "recordId": "conf/example/CarberryE24",
+            "source": "DBLP"
+          }
+        ],
+        "transformationId": "hadoop.normalize-dblp",
+        "transformationVersion": "1.0.0"
+      },
+      "rawName": "Josiah Carberry",
+      "schemaVersion": 1,
+      "sourceAuthorId": "homepages/c/JosiahCarberry",
+      "workId": "dblp:conf/example/CarberryE24"
+    },
+    {
+      "affiliationIds": [],
+      "mentionId": "mnt:d8ee2597d9a70f25874c41bbc124d9c219748c713df7f5e11b53191abd38d04e",
+      "normalizedName": "ada example",
+      "orcid": null,
+      "position": 2,
+      "provenance": {
+        "codeVersion": "git-0123abc",
+        "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+        "schemaVersion": 1,
+        "sources": [
+          {
+            "datasetId": "dblp",
+            "datasetVersion": "2026-10-01",
+            "recordId": "conf/example/CarberryE24",
+            "source": "DBLP"
+          }
+        ],
+        "transformationId": "hadoop.normalize-dblp",
+        "transformationVersion": "1.0.0"
+      },
+      "rawName": "Ada Example",
+      "schemaVersion": 1,
+      "sourceAuthorId": null,
+      "workId": "dblp:conf/example/CarberryE24"
+    }
+  ],
+  "doi": "10.5555/example.2024.1",
+  "normalizedTitle": "bounded collaboration graphs",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.normalize-dblp",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "source": "DBLP",
+  "sourceRecordId": "conf/example/CarberryE24",
+  "title": "Bounded Collaboration Graphs",
+  "venueId": "dblpvenue:conf/example",
+  "workId": "dblp:conf/example/CarberryE24",
+  "year": 2024
+}

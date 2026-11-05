@@ -1,0 +1,384 @@
+[
+  {
+    "affiliations": [
+      {
+        "institution": {
+          "country_code": "US",
+          "display_name": "University of Minnesota",
+          "id": "https://openalex.org/I130238516",
+          "lineage": [
+            "https://openalex.org/I130238516"
+          ],
+          "ror": "https://ror.org/017zqws13",
+          "type": "education"
+        },
+        "years": [
+          2004,
+          2003,
+          2002,
+          2001,
+          2000,
+          1999
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "ES",
+          "display_name": "Consejo Superior de Investigaciones Científicas",
+          "id": "https://openalex.org/I134820265",
+          "lineage": [
+            "https://openalex.org/I134820265"
+          ],
+          "ror": "https://ror.org/02gfc7t72",
+          "type": "government"
+        },
+        "years": [
+          2026,
+          2025,
+          2024,
+          2023,
+          2022,
+          2021
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "US",
+          "display_name": "University of California, Los Angeles",
+          "id": "https://openalex.org/I161318765",
+          "lineage": [
+            "https://openalex.org/I161318765"
+          ],
+          "ror": "https://ror.org/046rm7j60",
+          "type": "education"
+        },
+        "years": [
+          2004,
+          2003
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "ES",
+          "display_name": "Universitat Pompeu Fabra",
+          "id": "https://openalex.org/I170486558",
+          "lineage": [
+            "https://openalex.org/I170486558"
+          ],
+          "ror": "https://ror.org/04n0g0b29",
+          "type": "education"
+        },
+        "years": [
+          2021,
+          2020,
+          2019,
+          2018,
+          2017,
+          2016,
+          2015,
+          2014,
+          2013,
+          2012,
+          2011,
+          2010,
+          2009,
+          2007,
+          2006,
+          2005,
+          2004,
+          2003,
+          2002
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "UY",
+          "display_name": "Universidad de la República de Uruguay",
+          "id": "https://openalex.org/I180910786",
+          "lineage": [
+            "https://openalex.org/I180910786"
+          ],
+          "ror": "https://ror.org/030bbe882",
+          "type": "education"
+        },
+        "years": [
+          2002,
+          1998
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "ES",
+          "display_name": "Instituto de Óptica \"Daza de Valdés\"",
+          "id": "https://openalex.org/I4210087660",
+          "lineage": [
+            "https://openalex.org/I134820265",
+            "https://openalex.org/I4210087660"
+          ],
+          "ror": "https://ror.org/002zef647",
+          "type": "facility"
+        },
+        "years": [
+          2025,
+          2024,
+          2023,
+          2022,
+          2021
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "PT",
+          "display_name": "INESC TEC",
+          "id": "https://openalex.org/I4210166615",
+          "lineage": [
+            "https://openalex.org/I4210125590",
+            "https://openalex.org/I4210166615"
+          ],
+          "ror": "https://ror.org/05fa8ka61",
+          "type": "nonprofit"
+        },
+        "years": [
+          2016
+        ]
+      }
+    ],
+    "block_key": "m bertalmio",
+    "cited_by_count": 11674,
+    "created_date": "2016-06-24T00:00:00",
+    "display_name": "Marcelo Bertalmı́o",
+    "display_name_alternatives": [
+      "Bertalm\\'io, Marcelo",
+      "Bertalmio, Marcelo",
+      "Bertalmío, Marcelo",
+      "M. Bertalmio",
+      "M. Bertalmío",
+      "Marcelo ; Bertalmío",
+      "Marcelo Bertalmio",
+      "Marcelo Bertalmiío",
+      "Marcelo BertalmÃ­o",
+      "Marcelo Bertalmío",
+      "Marcelo Bertalmı́o"
+    ],
+    "full_name": "Marcelo Bertalmı́o",
+    "id": "https://openalex.org/A5010974959",
+    "ids": {
+      "observed_orcids": [
+        "https://orcid.org/0000-0002-1023-8325"
+      ],
+      "openalex": "https://openalex.org/A5010974959",
+      "orcid": "https://orcid.org/0000-0002-1023-8325"
+    },
+    "last_known_institutions": [
+      {
+        "country_code": "ES",
+        "display_name": "Consejo Superior de Investigaciones Científicas",
+        "id": "https://openalex.org/I134820265",
+        "lineage": [
+          "https://openalex.org/I134820265"
+        ],
+        "ror": "https://ror.org/02gfc7t72",
+        "type": "government"
+      }
+    ],
+    "observed_orcids": [
+      "https://orcid.org/0000-0002-1023-8325"
+    ],
+    "orcid": "https://orcid.org/0000-0002-1023-8325",
+    "raw_author_names": [
+      "Bertalm\\'io, Marcelo",
+      "Bertalmio, Marcelo",
+      "Bertalmío, Marcelo",
+      "M. Bertalmio",
+      "M. Bertalmío",
+      "Marcelo ; Bertalmío",
+      "Marcelo Bertalmio",
+      "Marcelo Bertalmiío",
+      "Marcelo BertalmÃ­o",
+      "Marcelo Bertalmío",
+      "Marcelo Bertalmı́o"
+    ],
+    "summary_stats": {
+      "2yr_mean_citedness": 2.0833333333333335,
+      "h_index": 35,
+      "i10_index": 84
+    },
+    "topic_share": [
+      {
+        "display_name": "Image Enhancement Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T11019",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0007372
+      },
+      {
+        "display_name": "Color Science and Applications",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Physics and Astronomy",
+          "id": "https://openalex.org/fields/31"
+        },
+        "id": "https://openalex.org/T11666",
+        "subfield": {
+          "display_name": "Atomic and Molecular Physics, and Optics",
+          "id": "https://openalex.org/subfields/3107"
+        },
+        "value": 0.0005097
+      },
+      {
+        "display_name": "Advanced Image Processing Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T11105",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0003194
+      },
+      {
+        "display_name": "Image and Video Quality Assessment",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T11165",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0002302
+      },
+      {
+        "display_name": "Generative Adversarial Networks and Image Synthesis",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10775",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0002291
+      }
+    ],
+    "topics": [
+      {
+        "count": 121,
+        "display_name": "Image Enhancement Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T11019",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      },
+      {
+        "count": 72,
+        "display_name": "Color Science and Applications",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Physics and Astronomy",
+          "id": "https://openalex.org/fields/31"
+        },
+        "id": "https://openalex.org/T11666",
+        "subfield": {
+          "display_name": "Atomic and Molecular Physics, and Optics",
+          "id": "https://openalex.org/subfields/3107"
+        }
+      },
+      {
+        "count": 59,
+        "display_name": "Visual perception and processing mechanisms",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Neuroscience",
+          "id": "https://openalex.org/fields/28"
+        },
+        "id": "https://openalex.org/T10427",
+        "subfield": {
+          "display_name": "Cognitive Neuroscience",
+          "id": "https://openalex.org/subfields/2805"
+        }
+      },
+      {
+        "count": 43,
+        "display_name": "Image and Signal Denoising Methods",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10688",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      },
+      {
+        "count": 43,
+        "display_name": "Advanced Image Processing Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T11105",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      }
+    ],
+    "updated_date": "2026-11-04T11:47:51",
+    "works_api_url": "https://api.openalex.org/works?filter=author.id:A5010974959",
+    "works_count": 221
+  }
+]

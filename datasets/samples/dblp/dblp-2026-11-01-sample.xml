@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!DOCTYPE dblp SYSTEM "dblp-2023-06-28.dtd">
+<dblp>
+<incollection mdate="2017-07-12" key="reference/vision/X14bd" publtype="encyclopedia">
+<title>Curvedness.</title>
+<pages>159</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_100117</ee>
+<url>db/reference/vision/vision2014.html#X14bd</url>
+</incollection>
+<incollection mdate="2019-01-09" key="reference/vision/Singh14" publtype="encyclopedia">
+<author>Manish Singh 0001</author>
+<title>Transparency and Translucency.</title>
+<pages>815-819</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_559</ee>
+<url>db/reference/vision/vision2014.html#Singh14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/BertalmioCMS14" publtype="encyclopedia">
+<author orcid="0000-0002-1023-8325">Marcelo Bertalm&iacute;o</author>
+<author>Vicent Caselles</author>
+<author>Simon Masnou</author>
+<author>Guillermo Sapiro</author>
+<title>Inpainting.</title>
+<pages>401-416</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_249</ee>
+<url>db/reference/vision/vision2014.html#BertalmioCMS14</url>
+</incollection>
+<incollection mdate="2026-02-25" key="reference/vision/StelldingerL14" publtype="encyclopedia">
+<author orcid="0000-0001-8079-2797">Peer Stelldinger</author>
+<author>Longin Jan Latecki</author>
+<title>Digitization.</title>
+<pages>212-217</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_645</ee>
+<url>db/reference/vision/vision2014.html#StelldingerL14</url>
+</incollection>
+<incollection mdate="2017-07-12" key="reference/vision/FlachH14" publtype="encyclopedia">
+<author>Boris Flach</author>
+<author orcid="0000-0002-8472-3147">V&aacute;clav Hlav&aacute;c</author>
+<title>Dynamic Programming.</title>
+<pages>229-230</pages>
+<year>2014</year>
+<booktitle>Computer Vision, A Reference Guide</booktitle>
+<ee>https://doi.org/10.1007/978-0-387-31439-6_690</ee>
+<url>db/reference/vision/vision2014.html#FlachH14</url>
+</incollection>
+<incollection mdate="2025-03-03" key="reference/cn/LimWB14" publtype="encyclopedia">
+<author orcid="0000-0002-2260-5532">Rebecca Lim</author>
+<author>Thomas P. Wellings</author>
+<author>Alan M. Brichta</author>
+<title>Central Vestibular Signal Processing.</title>
+<year>2014</year>
+<booktitle>Encyclopedia of Computational Neuroscience</booktitle>
+<ee>https://doi.org/10.1007/978-1-4614-7320-6_3-2</ee>
+<crossref>reference/cn/2014</crossref>
+<url>db/reference/cn/cn2014.html#LimWB14</url>
+</incollection>
+<incollection mdate="2018-11-28" key="reference/cn/MorleyC14" publtype="encyclopedia">
+<author>John W. Morley</author>
+<author orcid="0000-0002-2277-7035">Morven A. Cameron</author>
+<title>Retinal Neurophysiology.</title>
+<year>2014</year>
+<booktitle>Encyclopedia of Computational Neuroscience</booktitle>
+<ee>https://doi.org/10.1007/978-1-4614-7320-6_660-1</ee>
+<crossref>reference/cn/2014</crossref>
+<url>db/reference/cn/cn2014.html#MorleyC14</url>
+</incollection>
+</dblp>

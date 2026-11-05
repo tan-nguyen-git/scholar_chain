@@ -1,0 +1,41 @@
+{
+  "anchorId": "orcid:0000-0002-1825-0097",
+  "contentHash": "sha256:1548af5d654e48cbcdcba8de9a14e615e61011f7b685cbe79d03b6f9038f47bd",
+  "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+  "evidenceType": "GRAPH_PATH",
+  "graphPath": [
+    "orcid:0000-0002-1825-0097",
+    "dblp:conf/example/CarberryE24",
+    "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b"
+  ],
+  "ordinal": null,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.build-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "score": 0.5,
+  "sourceVersion": "graph-v1",
+  "text": null,
+  "textUri": null,
+  "workIds": [
+    "dblp:conf/example/CarberryE24"
+  ]
+}

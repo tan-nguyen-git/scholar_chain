@@ -1,0 +1,466 @@
+{
+  "apc_list": null,
+  "apc_paid": null,
+  "authorships": [
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I170486558"
+          ],
+          "raw_affiliation_string": "Universitat Pompeu Fabra, Barcelona, Spain"
+        }
+      ],
+      "author": {
+        "display_name": "Marcelo Bertalmı́o",
+        "id": "https://openalex.org/A5010974959",
+        "observed_orcids": [
+          "https://orcid.org/0000-0002-1023-8325"
+        ],
+        "orcid": "https://orcid.org/0000-0002-1023-8325"
+      },
+      "author_position": "first",
+      "countries": [
+        "ES"
+      ],
+      "institutions": [
+        {
+          "country_code": "ES",
+          "display_name": "Universitat Pompeu Fabra",
+          "id": "https://openalex.org/I170486558",
+          "lineage": [
+            "https://openalex.org/I170486558"
+          ],
+          "ror": "https://ror.org/04n0g0b29",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "Universitat Pompeu Fabra, Barcelona, Spain"
+      ],
+      "raw_author_name": "Marcelo Bertalmío",
+      "raw_orcid": null
+    },
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I170486558"
+          ],
+          "raw_affiliation_string": "Universitat Pompeu Fabra, Barcelona, Spain"
+        }
+      ],
+      "author": {
+        "display_name": "Vicent Caselles",
+        "id": "https://openalex.org/A5103158964",
+        "observed_orcids": [
+          "https://orcid.org/0000-0002-8697-3692"
+        ],
+        "orcid": "https://orcid.org/0000-0002-8697-3692"
+      },
+      "author_position": "middle",
+      "countries": [
+        "ES"
+      ],
+      "institutions": [
+        {
+          "country_code": "ES",
+          "display_name": "Universitat Pompeu Fabra",
+          "id": "https://openalex.org/I170486558",
+          "lineage": [
+            "https://openalex.org/I170486558"
+          ],
+          "ror": "https://ror.org/04n0g0b29",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "Universitat Pompeu Fabra, Barcelona, Spain"
+      ],
+      "raw_author_name": "Vicent Caselles",
+      "raw_orcid": null
+    },
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I100532134",
+            "https://openalex.org/I4210104796"
+          ],
+          "raw_affiliation_string": "Institut Camille Jordan, Universitè Lyon 1, Villeurbanne, France"
+        }
+      ],
+      "author": {
+        "display_name": "Simon Masnou",
+        "id": "https://openalex.org/A5048180251",
+        "observed_orcids": [
+          "https://orcid.org/0000-0003-3664-3262"
+        ],
+        "orcid": "https://orcid.org/0000-0003-3664-3262"
+      },
+      "author_position": "middle",
+      "countries": [
+        "FR"
+      ],
+      "institutions": [
+        {
+          "country_code": "FR",
+          "display_name": "Lyon 1 Université",
+          "id": "https://openalex.org/I100532134",
+          "lineage": [
+            "https://openalex.org/I100532134",
+            "https://openalex.org/I203339264"
+          ],
+          "ror": "https://ror.org/029brtt94",
+          "type": "education"
+        },
+        {
+          "country_code": "FR",
+          "display_name": "Institut Camille Jordan",
+          "id": "https://openalex.org/I4210104796",
+          "lineage": [
+            "https://openalex.org/I100532134",
+            "https://openalex.org/I112936343",
+            "https://openalex.org/I1294671590",
+            "https://openalex.org/I203339264",
+            "https://openalex.org/I4210104796",
+            "https://openalex.org/I4405259976",
+            "https://openalex.org/I48430043"
+          ],
+          "ror": "https://ror.org/01ekw7f87",
+          "type": "facility"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "Institut Camille Jordan, Universitè Lyon 1, Villeurbanne, France"
+      ],
+      "raw_author_name": "Simon Masnou",
+      "raw_orcid": null
+    },
+    {
+      "affiliations": [
+        {
+          "institution_ids": [
+            "https://openalex.org/I170897317"
+          ],
+          "raw_affiliation_string": "Electrical and Computer Engineering, Computer Science, and Biomedical Engineering, Duke University, Durham, USA"
+        }
+      ],
+      "author": {
+        "display_name": "Guillermo Sapiro",
+        "id": "https://openalex.org/A5025218580",
+        "observed_orcids": [
+          "https://orcid.org/0000-0001-9190-6964"
+        ],
+        "orcid": "https://orcid.org/0000-0001-9190-6964"
+      },
+      "author_position": "last",
+      "countries": [
+        "US"
+      ],
+      "institutions": [
+        {
+          "country_code": "US",
+          "display_name": "Duke University",
+          "id": "https://openalex.org/I170897317",
+          "lineage": [
+            "https://openalex.org/I170897317"
+          ],
+          "ror": "https://ror.org/00py81415",
+          "type": "education"
+        }
+      ],
+      "is_corresponding": false,
+      "raw_affiliation_strings": [
+        "Electrical and Computer Engineering, Computer Science, and Biomedical Engineering, Duke University, Durham, USA"
+      ],
+      "raw_author_name": "Guillermo Sapiro",
+      "raw_orcid": null
+    }
+  ],
+  "awards": [],
+  "best_oa_location": null,
+  "biblio": {
+    "first_page": "401",
+    "issue": null,
+    "last_page": "416",
+    "volume": null
+  },
+  "citation_normalized_percentile": {
+    "is_in_top_10_percent": true,
+    "is_in_top_1_percent": false,
+    "value": 0.9430605
+  },
+  "cited_by_count": 10,
+  "cited_by_percentile_year": {
+    "max": 97,
+    "min": 88
+  },
+  "concepts": [
+    {
+      "display_name": "Inpainting",
+      "id": "https://openalex.org/C11727466",
+      "level": 3,
+      "score": 0.4021447002887726,
+      "wikidata": "https://www.wikidata.org/wiki/Q1628157"
+    },
+    {
+      "display_name": "Computer science",
+      "id": "https://openalex.org/C41008148",
+      "level": 0,
+      "score": 0.3106135129928589,
+      "wikidata": "https://www.wikidata.org/wiki/Q21198"
+    },
+    {
+      "display_name": "Artificial intelligence",
+      "id": "https://openalex.org/C154945302",
+      "level": 1,
+      "score": 0.25031834840774536,
+      "wikidata": "https://www.wikidata.org/wiki/Q11660"
+    },
+    {
+      "display_name": "Image (mathematics)",
+      "id": "https://openalex.org/C115961682",
+      "level": 2,
+      "score": 0.03949233889579773,
+      "wikidata": "https://www.wikidata.org/wiki/Q860623"
+    }
+  ],
+  "content_urls": null,
+  "corresponding_author_ids": [],
+  "corresponding_institution_ids": [],
+  "countries_distinct_count": 3,
+  "counts_by_year": [
+    {
+      "cited_by_count": 1,
+      "year": 2024
+    },
+    {
+      "cited_by_count": 2,
+      "year": 2023
+    },
+    {
+      "cited_by_count": 1,
+      "year": 2021
+    },
+    {
+      "cited_by_count": 1,
+      "year": 2018
+    },
+    {
+      "cited_by_count": 3,
+      "year": 2017
+    },
+    {
+      "cited_by_count": 2,
+      "year": 2015
+    }
+  ],
+  "created_date": "2022-05-12T00:00:00",
+  "display_name": "Inpainting",
+  "doi": "https://doi.org/10.1007/978-0-387-31439-6_249",
+  "funders": [],
+  "fwci": 3.4742,
+  "has_content": {
+    "grobid_xml": false,
+    "pdf": false
+  },
+  "has_fulltext": false,
+  "id": "https://openalex.org/W4235103969",
+  "ids": {
+    "doi": "https://doi.org/10.1007/978-0-387-31439-6_249",
+    "openalex": "https://openalex.org/W4235103969"
+  },
+  "indexed_in": [
+    "crossref"
+  ],
+  "institutions": [],
+  "institutions_distinct_count": 4,
+  "is_paratext": false,
+  "is_retracted": false,
+  "is_xpac": false,
+  "keywords": [
+    {
+      "display_name": "image inpainting",
+      "id": "https://openalex.org/keywords/image-inpainting",
+      "score": 0.9679999947547913
+    },
+    {
+      "display_name": "disocclusion",
+      "id": "https://openalex.org/keywords/disocclusion",
+      "score": 0.9739999771118164
+    },
+    {
+      "display_name": "error concealment",
+      "id": "https://openalex.org/keywords/error-concealment",
+      "score": 0.996999979019165
+    },
+    {
+      "display_name": "image modification",
+      "id": "https://openalex.org/keywords/image-modification",
+      "score": 0.45500001311302185
+    }
+  ],
+  "language": "en",
+  "locations": [
+    {
+      "doi": "https://doi.org/10.1007/978-0-387-31439-6_249",
+      "id": "doi:10.1007/978-0-387-31439-6_249",
+      "is_accepted": true,
+      "is_oa": false,
+      "is_published": true,
+      "landing_page_url": "https://doi.org/10.1007/978-0-387-31439-6_249",
+      "license": null,
+      "license_id": null,
+      "pdf_url": null,
+      "raw_source_name": "Computer Vision",
+      "raw_type": "book-chapter",
+      "source": {
+        "display_name": "Springer eBooks",
+        "host_organization": "https://openalex.org/P4310319965",
+        "host_organization_lineage": [
+          "https://openalex.org/P4310319965"
+        ],
+        "host_organization_lineage_names": [
+          "Springer Nature"
+        ],
+        "host_organization_name": "Springer Nature",
+        "id": "https://openalex.org/S4306463937",
+        "is_core": false,
+        "is_in_doaj": false,
+        "is_oa": false,
+        "issn": null,
+        "issn_l": null,
+        "listed_in": [],
+        "type": "ebook platform"
+      },
+      "version": "publishedVersion"
+    }
+  ],
+  "locations_count": 1,
+  "mesh": [],
+  "open_access": {
+    "any_repository_has_fulltext": false,
+    "is_oa": false,
+    "oa_status": "closed",
+    "oa_url": null
+  },
+  "primary_location": {
+    "doi": "https://doi.org/10.1007/978-0-387-31439-6_249",
+    "id": "doi:10.1007/978-0-387-31439-6_249",
+    "is_accepted": true,
+    "is_oa": false,
+    "is_published": true,
+    "landing_page_url": "https://doi.org/10.1007/978-0-387-31439-6_249",
+    "license": null,
+    "license_id": null,
+    "pdf_url": null,
+    "raw_source_name": "Computer Vision",
+    "raw_type": "book-chapter",
+    "source": {
+      "display_name": "Springer eBooks",
+      "host_organization": "https://openalex.org/P4310319965",
+      "host_organization_lineage": [
+        "https://openalex.org/P4310319965"
+      ],
+      "host_organization_lineage_names": [
+        "Springer Nature"
+      ],
+      "host_organization_name": "Springer Nature",
+      "id": "https://openalex.org/S4306463937",
+      "is_core": false,
+      "is_in_doaj": false,
+      "is_oa": false,
+      "issn": null,
+      "issn_l": null,
+      "listed_in": [],
+      "type": "ebook platform"
+    },
+    "version": "publishedVersion"
+  },
+  "primary_topic": {
+    "display_name": "Generative Adversarial Networks and Image Synthesis",
+    "domain": {
+      "display_name": "Physical Sciences",
+      "id": "https://openalex.org/domains/3"
+    },
+    "field": {
+      "display_name": "Computer Science",
+      "id": "https://openalex.org/fields/17"
+    },
+    "id": "https://openalex.org/T10775",
+    "score": 0.7685999870300293,
+    "subfield": {
+      "display_name": "Computer Vision and Pattern Recognition",
+      "id": "https://openalex.org/subfields/1707"
+    }
+  },
+  "publication_date": "2014-01-01",
+  "publication_year": 2014,
+  "referenced_works_count": 23,
+  "study_designs": [],
+  "sustainable_development_goals": [],
+  "title": "Inpainting",
+  "topics": [
+    {
+      "display_name": "Generative Adversarial Networks and Image Synthesis",
+      "domain": {
+        "display_name": "Physical Sciences",
+        "id": "https://openalex.org/domains/3"
+      },
+      "field": {
+        "display_name": "Computer Science",
+        "id": "https://openalex.org/fields/17"
+      },
+      "id": "https://openalex.org/T10775",
+      "score": 0.7685999870300293,
+      "subfield": {
+        "display_name": "Computer Vision and Pattern Recognition",
+        "id": "https://openalex.org/subfields/1707"
+      }
+    },
+    {
+      "display_name": "Image and Signal Denoising Methods",
+      "domain": {
+        "display_name": "Physical Sciences",
+        "id": "https://openalex.org/domains/3"
+      },
+      "field": {
+        "display_name": "Computer Science",
+        "id": "https://openalex.org/fields/17"
+      },
+      "id": "https://openalex.org/T10688",
+      "score": 0.14419999718666077,
+      "subfield": {
+        "display_name": "Computer Vision and Pattern Recognition",
+        "id": "https://openalex.org/subfields/1707"
+      }
+    },
+    {
+      "display_name": "Advanced Image Processing Techniques",
+      "domain": {
+        "display_name": "Physical Sciences",
+        "id": "https://openalex.org/domains/3"
+      },
+      "field": {
+        "display_name": "Computer Science",
+        "id": "https://openalex.org/fields/17"
+      },
+      "id": "https://openalex.org/T11105",
+      "score": 0.007499999832361937,
+      "subfield": {
+        "display_name": "Computer Vision and Pattern Recognition",
+        "id": "https://openalex.org/subfields/1707"
+      }
+    }
+  ],
+  "type": "book-chapter",
+  "updated_date": "2026-11-04T10:54:05.112534",
+  "volume": {
+    "display_name": "Computer Vision",
+    "id": "https://openalex.org/W2138554385"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "identityPolicyVersion": "er-v1",
+  "institutionIds": [
+    "ror:0abcdef12"
+  ],
+  "matchConfidence": 0.99,
+  "matchDecisionId": "md:6f408ccab35c58a5c6da9e19e81c9ca4cd63bd7570fbc4d33658f29f2542488d",
+  "mentionId": "mnt:1ecbe7bcbb62586a05f873a39a52999577cd60d1e596da95f2abe93d3739ffba",
+  "position": 1,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.normalize-dblp",
+    "transformationVersion": "1.0.0"
+  },
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "schemaVersion": 1,
+  "workId": "dblp:conf/example/CarberryE24",
+  "year": 2024
+}

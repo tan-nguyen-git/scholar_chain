@@ -1,0 +1,560 @@
+[
+  {
+    "affiliations": [
+      {
+        "institution": {
+          "country_code": "US",
+          "display_name": "International Computer Science Institute",
+          "id": "https://openalex.org/I1297971548",
+          "lineage": [
+            "https://openalex.org/I1297971548"
+          ],
+          "ror": "https://ror.org/01ewh7m12",
+          "type": "nonprofit"
+        },
+        "years": [
+          2012,
+          2011
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "DE",
+          "display_name": "Universität Hamburg",
+          "id": "https://openalex.org/I159176309",
+          "lineage": [
+            "https://openalex.org/I159176309"
+          ],
+          "ror": "https://ror.org/00g30e956",
+          "type": "education"
+        },
+        "years": [
+          2021,
+          2020,
+          2014,
+          2013,
+          2010,
+          2009,
+          2008,
+          2007,
+          2006,
+          2005,
+          2004,
+          2003
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "DE",
+          "display_name": "Heidelberg University",
+          "id": "https://openalex.org/I223822909",
+          "lineage": [
+            "https://openalex.org/I223822909"
+          ],
+          "ror": "https://ror.org/038t36y30",
+          "type": "education"
+        },
+        "years": [
+          2009
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "DE",
+          "display_name": "German Climate Computing Centre",
+          "id": "https://openalex.org/I2800289517",
+          "lineage": [
+            "https://openalex.org/I2800289517"
+          ],
+          "ror": "https://ror.org/03ztgj037",
+          "type": "facility"
+        },
+        "years": [
+          2009
+        ]
+      },
+      {
+        "institution": {
+          "country_code": "DE",
+          "display_name": "HAW Hamburg",
+          "id": "https://openalex.org/I70451448",
+          "lineage": [
+            "https://openalex.org/I70451448"
+          ],
+          "ror": "https://ror.org/00fkqwx76",
+          "type": "education"
+        },
+        "years": [
+          2026,
+          2025,
+          2024,
+          2023
+        ]
+      }
+    ],
+    "block_key": "p stelldinger",
+    "cited_by_count": 366,
+    "created_date": "2016-06-24T00:00:00",
+    "display_name": "Peer Stelldinger",
+    "display_name_alternatives": [
+      "P. Stelldinger",
+      "Peer C. D. Stelldinger",
+      "Peer Stelldinger",
+      "Stelldinger, Peer"
+    ],
+    "full_name": "Peer C. D. Stelldinger",
+    "id": "https://openalex.org/A5057113537",
+    "ids": {
+      "observed_orcids": [
+        "https://orcid.org/0000-0001-8079-2797"
+      ],
+      "openalex": "https://openalex.org/A5057113537",
+      "orcid": "https://orcid.org/0000-0001-8079-2797"
+    },
+    "last_known_institutions": [
+      {
+        "country_code": "DE",
+        "display_name": "HAW Hamburg",
+        "id": "https://openalex.org/I70451448",
+        "lineage": [
+          "https://openalex.org/I70451448"
+        ],
+        "ror": "https://ror.org/00fkqwx76",
+        "type": "education"
+      }
+    ],
+    "observed_orcids": [
+      "https://orcid.org/0000-0001-8079-2797"
+    ],
+    "orcid": "https://orcid.org/0000-0001-8079-2797",
+    "raw_author_names": [
+      "P. Stelldinger",
+      "Peer C. D. Stelldinger",
+      "Peer Stelldinger",
+      "Stelldinger, Peer"
+    ],
+    "summary_stats": {
+      "2yr_mean_citedness": 1.263157894736842,
+      "h_index": 11,
+      "i10_index": 14
+    },
+    "topic_share": [
+      {
+        "display_name": "Digital Image Processing Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T12923",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0004351
+      },
+      {
+        "display_name": "Computational Geometry and Mesh Generation",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10996",
+        "subfield": {
+          "display_name": "Computer Graphics and Computer-Aided Design",
+          "id": "https://openalex.org/subfields/1704"
+        },
+        "value": 0.0001229
+      },
+      {
+        "display_name": "3D Shape Modeling and Analysis",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Engineering",
+          "id": "https://openalex.org/fields/22"
+        },
+        "id": "https://openalex.org/T10719",
+        "subfield": {
+          "display_name": "Computational Mechanics",
+          "id": "https://openalex.org/subfields/2206"
+        },
+        "value": 0.0000593
+      },
+      {
+        "display_name": "Image and Object Detection Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T12549",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.0000499
+      },
+      {
+        "display_name": "Phonocardiography and Auscultation Techniques",
+        "domain": {
+          "display_name": "Health Sciences",
+          "id": "https://openalex.org/domains/4"
+        },
+        "field": {
+          "display_name": "Medicine",
+          "id": "https://openalex.org/fields/27"
+        },
+        "id": "https://openalex.org/T12419",
+        "subfield": {
+          "display_name": "Pulmonary and Respiratory Medicine",
+          "id": "https://openalex.org/subfields/2740"
+        },
+        "value": 0.0000469
+      }
+    ],
+    "topics": [
+      {
+        "count": 31,
+        "display_name": "Digital Image Processing Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T12923",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      },
+      {
+        "count": 17,
+        "display_name": "Computational Geometry and Mesh Generation",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10996",
+        "subfield": {
+          "display_name": "Computer Graphics and Computer-Aided Design",
+          "id": "https://openalex.org/subfields/1704"
+        }
+      },
+      {
+        "count": 15,
+        "display_name": "Computer Graphics and Visualization Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10481",
+        "subfield": {
+          "display_name": "Computer Graphics and Computer-Aided Design",
+          "id": "https://openalex.org/subfields/1704"
+        }
+      },
+      {
+        "count": 14,
+        "display_name": "3D Shape Modeling and Analysis",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Engineering",
+          "id": "https://openalex.org/fields/22"
+        },
+        "id": "https://openalex.org/T10719",
+        "subfield": {
+          "display_name": "Computational Mechanics",
+          "id": "https://openalex.org/subfields/2206"
+        }
+      },
+      {
+        "count": 7,
+        "display_name": "Medical Image Segmentation Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10052",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      }
+    ],
+    "updated_date": "2026-11-04T11:47:51",
+    "works_api_url": "https://api.openalex.org/works?filter=author.id:A5057113537",
+    "works_count": 57
+  },
+  {
+    "affiliations": [
+      {
+        "institution": {
+          "country_code": "DE",
+          "display_name": "HAW Hamburg",
+          "id": "https://openalex.org/I70451448",
+          "lineage": [
+            "https://openalex.org/I70451448"
+          ],
+          "ror": "https://ror.org/00fkqwx76",
+          "type": "education"
+        },
+        "years": [
+          2026,
+          2025
+        ]
+      }
+    ],
+    "block_key": "p stelldinger",
+    "cited_by_count": 3,
+    "created_date": "2024-08-05T00:00:00",
+    "display_name": "Peer Stelldinger",
+    "display_name_alternatives": [
+      "P. Stelldinger",
+      "Peer Stelldinger",
+      "Stelldinger, Peer"
+    ],
+    "full_name": "Peer Stelldinger",
+    "id": "https://openalex.org/A5106282233",
+    "ids": {
+      "observed_orcids": [
+        "https://orcid.org/0000-0001-8079-2797"
+      ],
+      "openalex": "https://openalex.org/A5106282233",
+      "orcid": "https://orcid.org/0000-0001-8079-2797"
+    },
+    "last_known_institutions": [
+      {
+        "country_code": "DE",
+        "display_name": "HAW Hamburg",
+        "id": "https://openalex.org/I70451448",
+        "lineage": [
+          "https://openalex.org/I70451448"
+        ],
+        "ror": "https://ror.org/00fkqwx76",
+        "type": "education"
+      }
+    ],
+    "observed_orcids": [
+      "https://orcid.org/0000-0001-8079-2797"
+    ],
+    "orcid": "https://orcid.org/0000-0001-8079-2797",
+    "raw_author_names": [
+      "P. Stelldinger",
+      "Peer Stelldinger",
+      "Stelldinger, Peer"
+    ],
+    "summary_stats": {
+      "2yr_mean_citedness": 0.42857142857142855,
+      "h_index": 1,
+      "i10_index": 0
+    },
+    "topic_share": [
+      {
+        "display_name": "Markov Chains and Monte Carlo Methods",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Mathematics",
+          "id": "https://openalex.org/fields/26"
+        },
+        "id": "https://openalex.org/T12056",
+        "subfield": {
+          "display_name": "Statistics and Probability",
+          "id": "https://openalex.org/subfields/2613"
+        },
+        "value": 0.0000143
+      },
+      {
+        "display_name": "Digital Image Processing Techniques",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T12923",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        },
+        "value": 0.000014
+      },
+      {
+        "display_name": "Anomaly Detection Techniques and Applications",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T11512",
+        "subfield": {
+          "display_name": "Artificial Intelligence",
+          "id": "https://openalex.org/subfields/1702"
+        },
+        "value": 0.0000122
+      },
+      {
+        "display_name": "Point processes and geometric inequalities",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Mathematics",
+          "id": "https://openalex.org/fields/26"
+        },
+        "id": "https://openalex.org/T11830",
+        "subfield": {
+          "display_name": "Applied Mathematics",
+          "id": "https://openalex.org/subfields/2604"
+        },
+        "value": 0.000011
+      },
+      {
+        "display_name": "Model Reduction and Neural Networks",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Physics and Astronomy",
+          "id": "https://openalex.org/fields/31"
+        },
+        "id": "https://openalex.org/T11206",
+        "subfield": {
+          "display_name": "Statistical and Nonlinear Physics",
+          "id": "https://openalex.org/subfields/3109"
+        },
+        "value": 0.0000079
+      }
+    ],
+    "topics": [
+      {
+        "count": 2,
+        "display_name": "Particle physics theoretical and experimental studies",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Physics and Astronomy",
+          "id": "https://openalex.org/fields/31"
+        },
+        "id": "https://openalex.org/T10048",
+        "subfield": {
+          "display_name": "Nuclear and High Energy Physics",
+          "id": "https://openalex.org/subfields/3106"
+        }
+      },
+      {
+        "count": 2,
+        "display_name": "Quantum Chromodynamics and Particle Interactions",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Physics and Astronomy",
+          "id": "https://openalex.org/fields/31"
+        },
+        "id": "https://openalex.org/T10224",
+        "subfield": {
+          "display_name": "Nuclear and High Energy Physics",
+          "id": "https://openalex.org/subfields/3106"
+        }
+      },
+      {
+        "count": 2,
+        "display_name": "Smart Agriculture and AI",
+        "domain": {
+          "display_name": "Life Sciences",
+          "id": "https://openalex.org/domains/1"
+        },
+        "field": {
+          "display_name": "Agricultural and Biological Sciences",
+          "id": "https://openalex.org/fields/11"
+        },
+        "id": "https://openalex.org/T10616",
+        "subfield": {
+          "display_name": "Plant Science",
+          "id": "https://openalex.org/subfields/1110"
+        }
+      },
+      {
+        "count": 2,
+        "display_name": "Particle Detector Development and Performance",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Physics and Astronomy",
+          "id": "https://openalex.org/fields/31"
+        },
+        "id": "https://openalex.org/T11044",
+        "subfield": {
+          "display_name": "Nuclear and High Energy Physics",
+          "id": "https://openalex.org/subfields/3106"
+        }
+      },
+      {
+        "count": 1,
+        "display_name": "Advanced Neural Network Applications",
+        "domain": {
+          "display_name": "Physical Sciences",
+          "id": "https://openalex.org/domains/3"
+        },
+        "field": {
+          "display_name": "Computer Science",
+          "id": "https://openalex.org/fields/17"
+        },
+        "id": "https://openalex.org/T10036",
+        "subfield": {
+          "display_name": "Computer Vision and Pattern Recognition",
+          "id": "https://openalex.org/subfields/1707"
+        }
+      }
+    ],
+    "updated_date": "2026-11-04T11:47:51",
+    "works_api_url": "https://api.openalex.org/works?filter=author.id:A5106282233",
+    "works_count": 8
+  }
+]
