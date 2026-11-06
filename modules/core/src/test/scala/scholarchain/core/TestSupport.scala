@@ -56,7 +56,28 @@ object TestSupport {
     WireCase("QueryPlan", plan, hasProvenance = true),
     WireCase("AnswerClaim", claim1, hasProvenance = true),
     WireCase("AnswerResponse", answer, hasProvenance = true),
-    WireCase("RunManifest", manifest, hasProvenance = false)
+    WireCase("RunManifest", manifest, hasProvenance = false),
+    WireCase("AuthorshipRecord-self", authorshipSelf, hasProvenance = true),
+    WireCase("ClusterAssignment-self", selfAssignment, hasProvenance = true),
+    WireCase("ClusterAssignment-member", memberAssignment, hasProvenance = true),
+    WireCase("ConnectedComponent", component, hasProvenance = true),
+    WireCase("ComponentSummary", componentSummary, hasProvenance = true),
+    WireCase("CommunityMembership", communityMembership, hasProvenance = true),
+    WireCase("CommunitySummary", communitySummary, hasProvenance = true),
+    WireCase("CrossCommunityEdge", crossCommunityEdge, hasProvenance = true),
+    WireCase("BridgeMeasure", bridgeMeasure, hasProvenance = true),
+    WireCase("KCoreSummary", kCoreSummary, hasProvenance = true),
+    WireCase("PathEvidence", coauthorPath, hasProvenance = true),
+    WireCase("PathLengthEstimate", pathLengthEstimate, hasProvenance = true),
+    WireCase("SemanticSummary", semanticSummary, hasProvenance = true),
+    WireCase("WindowDelta", windowDelta, hasProvenance = true),
+    WireCase("WindowDelta-departure", windowDeltaDeparture, hasProvenance = true),
+    WireCase("WindowPairSummary", windowPairSummary, hasProvenance = true),
+    WireCase("SparkRunManifest", sparkManifest, hasProvenance = true),
+    WireCase("NeptuneLoadManifest", neptuneManifest, hasProvenance = true),
+    WireCase("DynamoDbLoadManifest", dynamoManifest, hasProvenance = true),
+    WireCase("S3VectorsLoadManifest", vectorsManifest, hasProvenance = true),
+    WireCase("S3LoadManifest", s3Manifest, hasProvenance = true)
   )
 
   /** Reads `golden/v1/<name>.json` from the test classpath, without its final newline. */

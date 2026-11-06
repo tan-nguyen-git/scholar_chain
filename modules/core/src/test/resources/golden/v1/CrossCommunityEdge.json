@@ -1,0 +1,39 @@
+{
+  "boundaryResearchersA": 1,
+  "boundaryResearchersB": 2,
+  "coauthorEdgeCount": 3,
+  "communityA": "cm:175d3dfe634f555b57676bd98c0a1e55fab815501fc1225c45ade50e98c937dd",
+  "communityB": "cm:35a4687af869bd979a7898b7121eea35eaeecb221e55ffc04bc3700258270fd0",
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "representativeCoauthorEdgeIds": [
+    "cae:361e98bde75cd15164a6f3c669bbfa2198eff5c69e8f9a33fabfff62121e642c"
+  ],
+  "schemaVersion": 1,
+  "supportingEdgesRef": "s3://scholarchain-curated/analytics/v1/cross-edges/part-00000",
+  "totalJointPublications": 4,
+  "windowEndYear": 2025,
+  "windowId": "range-2024-2025",
+  "windowStartYear": 2024
+}

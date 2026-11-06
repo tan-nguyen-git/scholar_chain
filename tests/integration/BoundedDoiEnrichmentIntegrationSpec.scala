@@ -6,14 +6,17 @@ import scala.jdk.CollectionConverters.*
 
 import org.apache.hadoop.conf.Configuration
 import org.apache.hadoop.fs.Path as HadoopPath
-import org.apache.spark.SparkConf
 import org.apache.spark.sql.SparkSession
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
 
-import scholarchain.entityresolution.BoundedLinkageRunner
+import scholarchain.adversarial.AdvSupport
+import scholarchain.contracts.SparkConsumerSupport
+import scholarchain.adversarial.AdvSupport.Chain
+import scholarchain.core.model.{ExportFamily, SparkRunStatus, TimeWindow}
+import scholarchain.entityresolution.{BoundedLinkageRunner, ResolveMain}
 import scholarchain.hadoop.dblp.DblpMapReduce
-import scholarchain.spark.{CoauthorGraphBuilder, GraphBuildConfig}
+import scholarchain.spark.{AnalyticsConfig, AnalyticsRun, ExportLocation}
 
 /** Local integration over authentic checked-in DBLP, OpenAlex, Crossref and ORCID records. */
 final class BoundedDoiEnrichmentIntegrationSpec extends AnyFunSuite with BeforeAndAfterAll:
@@ -21,17 +24,7 @@ final class BoundedDoiEnrichmentIntegrationSpec extends AnyFunSuite with BeforeA
 
   override protected def beforeAll(): Unit =
     super.beforeAll()
-    spark = SparkSession
-      .builder()
-      .config(
-        new SparkConf(false)
-          .setMaster("local[2]")
-          .setAppName("scholarchain-bounded-enrichment-integration")
-          .set("spark.ui.enabled", "false")
-          .set("spark.driver.host", "127.0.0.1")
-          .set("spark.driver.bindAddress", "127.0.0.1")
-      )
-      .getOrCreate()
+    spark = SparkConsumerSupport.newSession("scholarchain-bounded-enrichment-integration")
     spark.sparkContext.setLogLevel("ERROR")
 
   override protected def afterAll(): Unit =
@@ -123,33 +116,72 @@ final class BoundedDoiEnrichmentIntegrationSpec extends AnyFunSuite with BeforeA
       assert(sourceTypes.contains("ORCID"))
       assert(teams.forall(team => team("provenance")("pipelineRunId").str.nonEmpty))
 
-      val teamLines =
-        linkageLines.filter(line => ujson.read(line)("type").str == "publication-team")
-      val sparkStarted = System.nanoTime()
-      val graph = CoauthorGraphBuilder.fromJsonLines(
-        spark.sparkContext.parallelize(teamLines, 2),
-        GraphBuildConfig(
-          1900,
-          2100,
-          "bounded-integration-v1",
-          "run-12345678-1234-4123-8123-123456789abc",
-          Some("phase-3-local-integration")
+      // Phase 6 migration: Spark no longer reads the S05 linkage envelopes. Its inputs are the
+      // bare Hadoop J09 export (with manifests) and the entity-resolution cluster-assignments file,
+      // both produced here from the same authentic DBLP sample by the real Hadoop and ER code.
+      val exportVersion = "2026-11-01-sample"
+      val hadoopRunId = "run-12345678-1234-4123-8123-123456789abc"
+      val chain = new Chain(
+        temp.resolve("j09-chain"),
+        dblp,
+        AdvSupport.cfg(version = exportVersion, partitions = 2, runId = hadoopRunId)
+      ).run()
+      val erOut = temp.resolve("er-out")
+      ResolveMain.main(
+        Array(
+          s"works=${chain.dblp.resolve("works")}",
+          s"out=$erOut",
+          "adjudication=none",
+          "run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+          "decided=2026-11-05T00:00:00Z"
         )
       )
-      try
-        val sparkFinished = System.nanoTime()
-        println(
-          s"S06_BOUNDED_COUNTS=publications:${graph.counts.publications}," +
-            s"authorIds:${graph.counts.authorIds},authorMentions:${graph.counts.authorMentions}," +
-            s"publicationPairOccurrences:${graph.counts.publicationPairOccurrences}," +
-            s"coauthorEdges:${graph.counts.coauthorEdges},rejected:${graph.counts.rejectedLines}; " +
-            s"localElapsedMillis=${(sparkFinished - sparkStarted) / 1000000L}"
-        )
-        assert(graph.counts.publications == teams.size)
-        assert(graph.counts.rejectedLines == 0L)
-        assert(graph.counts.authorIds > 0L)
-        assert(graph.counts.coauthorEdges > 0L)
-      finally graph.release()
+      val assignmentFile = erOut.resolve("cluster-assignments.jsonl")
+      val assignmentLines = Files.readAllLines(assignmentFile, UTF_8).asScala.toVector
+      val exportedMentions = chain.ctr("J09", "EXPORT_" + ExportFamily.AuthorMention.wire)
+      val exportedWorks = chain.ctr("J09", "EXPORT_" + ExportFamily.Work.wire)
+      val exportedTeams = chain.ctr("J09", "EXPORT_" + ExportFamily.Team.wire)
+      println(
+        s"S06_BOUNDED_J09=works:$exportedWorks,mentions:$exportedMentions,teams:$exportedTeams " +
+          s"(legacy DblpMapReduce accepted 5 works / 13 mentions; linkage teams=${teams.size})"
+      )
+      assert(exportedMentions > 0L && exportedWorks > 0L)
+      assert(
+        assignmentLines.size.toLong == exportedMentions,
+        "one ClusterAssignment per exported mention"
+      )
+
+      val sparkStarted = System.nanoTime()
+      val cfg = AnalyticsConfig(
+        ExportLocation(chain.exportOut.toString, "dblp", exportVersion, hadoopRunId),
+        assignmentFile.toString,
+        temp.resolve("spark-out").toString,
+        "run-cccccccc-0000-4000-8000-000000000003",
+        "phase-6-local-integration",
+        "er-researcher-v1",
+        AnalyticsConfig.defaultGraphPolicy("er-researcher-v1"),
+        Vector(TimeWindow.range(1900, 2100, "all-years")),
+        shufflePartitions = Some(4)
+      )
+      val result = AnalyticsRun.run(spark, cfg)
+      val sparkFinished = System.nanoTime()
+      val counts = result.manifest.counts
+      println(
+        s"S06_BOUNDED_COUNTS=status:${result.manifest.status.wire}," +
+          s"works:${counts("INPUT_RECORDS_" + ExportFamily.Work.wire)},teams:${counts("INPUT_RECORDS_" + ExportFamily.Team.wire)}," +
+          s"pairOccurrences:${counts("PAIR_OCCURRENCES_RAW")},coauthorEdges:${counts("COAUTHOR_EDGES")}; " +
+          s"localElapsedMillis=${(sparkFinished - sparkStarted) / 1000000L}"
+      )
+      assert(
+        result.manifest.status == SparkRunStatus.Completed,
+        AnalyticsRun.describe(result.manifest.invariantFailures)
+      )
+      assert(counts("INPUT_RECORDS_" + ExportFamily.Work.wire) == exportedWorks)
+      assert(counts("INPUT_RECORDS_" + ExportFamily.Team.wire) == exportedTeams)
+      assert(counts("INPUT_RECORDS_CLUSTER_ASSIGNMENT") == exportedMentions)
+      assert(counts("PAIR_UNMAPPED") == 0L)
+      assert(counts("COAUTHOR_EDGES") > 0L)
+      assert(result.manifest.identityPolicyVersion == "er-researcher-v1")
     finally deleteTree(temp)
   }
 

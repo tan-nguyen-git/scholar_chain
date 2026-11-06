@@ -281,9 +281,16 @@ object CanonicalResearcher {
  * The resolved link from one author mention to one canonical researcher.
  *
  * @param matchDecisionId
- *   the ACCEPTED MatchDecision that created this link
+ *   the reference that created this link, one of two shapes. `md:...`: the ACCEPTED MatchDecision
+ *   (CLUSTER_ASSIGNMENT or pair decision) that links the mention to the researcher. `asg:...`: the
+ *   self-assignment reference [[scholarchain.core.ids.StableIds.clusterAssignmentId]] of
+ *   (identityPolicyVersion, mentionId, researcherId), used when entity resolution emitted no
+ *   decision for the mention (a singleton, or the anchor of a merged cluster). An `asg:` value is
+ *   recomputed on validation and must match; the mapping mention to researcher is carried by the
+ *   [[ClusterAssignment]] record. Accepting `asg:` widens the accepted values of an existing field
+ *   (no field added, schemaVersion unchanged, golden `md:` records unchanged).
  * @param matchConfidence
- *   that decision's confidence
+ *   the confidence of that decision, or of the assignment for an `asg:` reference
  */
 @allowUnknownKeys(false)
 final case class AuthorshipRecord(
@@ -320,7 +327,20 @@ object AuthorshipRecord {
       optYear(a.year, "year") ++
       ids(a.institutionIds, IdKind.Institution, "institutionIds") ++
       distinct(a.institutionIds, "institutionIds") ++
-      id(a.matchDecisionId, IdKind.Decision, "matchDecisionId") ++
+      anyId(a.matchDecisionId, Seq(IdKind.Decision, IdKind.Assignment), "matchDecisionId") ++
+      (if (
+         IdKind.Assignment.isValid(a.matchDecisionId) && StableIds.isValid(
+           IdKind.Mention,
+           a.mentionId
+         ) && StableIds.isResearcherId(a.researcherId) && a.identityPolicyVersion != null &&
+         a.identityPolicyVersion.trim.nonEmpty
+       )
+         derived(
+           a.matchDecisionId,
+           StableIds.clusterAssignmentId(a.identityPolicyVersion, a.mentionId, a.researcherId),
+           "matchDecisionId"
+         )
+       else ok) ++
       confidence(a.matchConfidence, "matchConfidence") ++
       versionLabel(a.identityPolicyVersion, "identityPolicyVersion") ++
       nested(a.provenance, "provenance")

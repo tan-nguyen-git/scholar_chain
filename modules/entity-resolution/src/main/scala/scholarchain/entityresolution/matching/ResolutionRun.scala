@@ -6,6 +6,7 @@ import java.nio.file.{Files, Path}
 
 import scholarchain.core.json.Json
 import scholarchain.core.model.{
+  ClusterAssignment,
   ExactIdentifierConflict,
   MatchDecision,
   MatchOutcome,
@@ -22,6 +23,9 @@ trait DecisionSink {
 
   /** Audit record for an exact-identifier group over the cap. */
   def overCapGroup(g: ExactGroupOverCap, policyVersion: String, provenance: Provenance): Unit
+
+  /** One per mention seen; written after all decisions. */
+  def assignment(a: ClusterAssignment): Unit
 }
 
 /** Collects in memory; for tests and small runs. */
@@ -30,6 +34,8 @@ final class MemorySink extends DecisionSink {
   val blocks = Vector.newBuilder[OversizeBlock]
   def decision(d: MatchDecision): Unit = decisions += d
   def oversize(b: OversizeBlock): Unit = blocks += b
+  val assignments = Vector.newBuilder[ClusterAssignment]
+  def assignment(a: ClusterAssignment): Unit = assignments += a
   val overCapGroups = Vector.newBuilder[ujson.Obj]
   def overCapGroup(g: ExactGroupOverCap, policyVersion: String, provenance: Provenance): Unit =
     overCapGroups += ExactGroupOverCap.toJson(g, policyVersion, provenance)
@@ -58,7 +64,10 @@ final class JsonlSink(dir: Path) extends DecisionSink with Closeable {
     g.write(ujson.write(ExactGroupOverCap.toJson(x, policyVersion, provenance)))
     g.newLine()
   }
-  def close(): Unit = { d.close(); o.close(); g.close() }
+  private val c: BufferedWriter =
+    Files.newBufferedWriter(dir.resolve("cluster-assignments.jsonl"), UTF_8)
+  def assignment(x: ClusterAssignment): Unit = line(c, x)
+  def close(): Unit = { d.close(); o.close(); g.close(); c.close() }
 }
 
 final case class RunSummary(
@@ -67,7 +76,8 @@ final case class RunSummary(
     featureSetVersion: String,
     counters: Map[String, Long],
     adjudication: Option[AdjudicationStats],
-    clusters: ClusteringResult
+    clusters: ClusteringResult,
+    assignments: Vector[ClusterAssignment] = Vector.empty
 )
 
 /**
@@ -80,7 +90,7 @@ object ResolutionRun {
   private def key(a: String, b: String): (String, String) = (a, b)
 
   def run(
-      mentions: Vector[MentionView],
+      inputMentions: Vector[MentionView],
       j04Conflicts: Vector[ExactIdentifierConflict],
       policy: MatchPolicy,
       cfg: FeatureConfig,
@@ -88,12 +98,26 @@ object ResolutionRun {
       adjudicator: Option[AdjudicationService],
       sink: DecisionSink,
       provenance: Provenance,
-      exactGroupCap: Int = 300
+      exactGroupCap: Int = 300,
+      rules: RuleOptions = RuleOptions.Default
   ): RunSummary = {
+    // A mention id listed twice is one mention: keep the first occurrence and count the rest.
+    val mentions = {
+      val seen = scala.collection.mutable.Set.empty[String]
+      inputMentions.filter(m => seen.add(m.mentionId))
+    }
     val stats = NameStats.of(mentions)
     val counters = scala.collection.mutable.TreeMap.empty[String, Long]
     def count(k: String, n: Long = 1L): Unit = counters(k) = counters.getOrElse(k, 0L) + n
     count("mentions", mentions.size.toLong)
+    // Duplicates keep the first occurrence (unchanged behaviour). A duplicate whose content
+    // differs is counted, not fatal: the run stays deterministic and the count is the audit.
+    val firstById = mentions.map(m => m.mentionId -> m).toMap
+    count(
+      "mentions_duplicate_inputs_conflicting",
+      inputMentions.count(m => firstById(m.mentionId) != m).toLong
+    )
+    count("mentions_duplicate_inputs", (inputMentions.size - mentions.size).toLong)
 
     val (exactPairs, overCap) = Blocking.exactIdentifierPairsAudited(mentions, exactGroupCap)
     count("exact_identifier_groups_over_cap", overCap.size.toLong)
@@ -132,7 +156,7 @@ object ResolutionRun {
     var pairsEvaluated = 0L
     candidates.foreach { (a, b) =>
       pairsEvaluated += 1
-      val e = Resolver.evaluate(a, b, policy, stats, cfg)
+      val e = Resolver.evaluate(a, b, policy, stats, cfg, rules)
       if (eligibleForAdjudication(e)) held += e
       else {
         settle(e)
@@ -169,6 +193,7 @@ object ResolutionRun {
     }
     val assign = clustering.assignment
     val acceptedByCluster = accepted.values.toVector.groupBy(e => assign(e.source.mentionId))
+    val clusterDecisions = scala.collection.mutable.Map.empty[String, MatchDecision]
     clustering.clusters.filter(_.members.size > 1).foreach { c =>
       Decisions
         .clusterAssignments(
@@ -179,6 +204,7 @@ object ResolutionRun {
         )
         .foreach { d =>
           sink.decision(d)
+          clusterDecisions(d.sourceRecordId) = d
           count("cluster_assignment_decisions")
         }
     }
@@ -200,13 +226,52 @@ object ResolutionRun {
       "mentions_in_merged_clusters",
       clustering.clusters.filter(_.members.size > 1).map(_.members.size).sum.toLong
     )
+    val assignments = Assignments.build(
+      mentions,
+      clustering,
+      accepted.values.toVector,
+      clusterDecisions.toMap,
+      policy,
+      ctx
+    )
+    assignments.foreach(sink.assignment)
+    count("assignments_emitted", assignments.size.toLong)
+    count("assignments_with_decision", assignments.count(_.decisionId.isDefined).toLong)
+    count(
+      "assignments_without_decision_singleton",
+      assignments.count(a => a.decisionId.isEmpty && a.clusterSize == 1L).toLong
+    )
+    count(
+      "assignments_without_decision_anchor",
+      assignments.count(a => a.decisionId.isEmpty && a.clusterSize >= 2L).toLong
+    )
+    count(
+      "assignments_orcid_identity",
+      assignments.count(_.researcherId.startsWith("orcid:")).toLong
+    )
+    count("mentions_distinct", mentions.map(_.mentionId).distinct.size.toLong)
+    if (
+      assignments.size.toLong != counters("mentions_distinct") ||
+      assignments.map(_.mentionId).toSet != mentions.map(_.mentionId).toSet ||
+      counters("assignments_with_decision") != counters.getOrElse(
+        "cluster_assignment_decisions",
+        0L
+      )
+    )
+      throw new IllegalStateException(
+        s"cluster-assignment invariant failed: mentions=${counters("mentions")}, " +
+          s"distinct=${counters("mentions_distinct")}, assignments=${assignments.size}, " +
+          s"withDecision=${counters("assignments_with_decision")}, " +
+          s"clusterDecisions=${counters.getOrElse("cluster_assignment_decisions", 0L)}"
+      )
     RunSummary(
       policy.policyVersion,
       PolicyStore.digest(policy),
       cfg.featureSetVersion,
       counters.toMap,
       adjStats,
-      clustering
+      clustering,
+      assignments
     )
   }
 }

@@ -1,6 +1,6 @@
 package scholarchain.core
 
-import scholarchain.core.ids.StableIds
+import scholarchain.core.ids.{CanonicalPair, StableIds}
 import scholarchain.core.model.*
 import scholarchain.core.validation.Validated
 
@@ -549,4 +549,520 @@ object Fixtures {
 
   val adjudicationResponse: AdjudicationResponse =
     ok(AdjudicationResponse.create(adjudicationRequest, modelOutput, erProv))
+
+  // ---- Phase 6: Spark analytics ------------------------------------------------------------------
+
+  val IdentityPolicy = "er-researcher-v1"
+  val GraphPolicy = "graph-v1"
+
+  val sparkProv: Provenance =
+    ok(
+      Provenance.create(
+        Vector(dblpSource, dblpSource2),
+        RunId,
+        "spark.analyze-graph",
+        "1.0.0",
+        Some("git-0123abc")
+      )
+    )
+
+  val winRange: TimeWindow = TimeWindow.range(2024, 2025, "2024-2025")
+  val winYear: TimeWindow = TimeWindow.yearly(2024)
+  val WinRangeId: String = StableIds.unsafe(winRange.windowId)
+  val WinYearId: String = StableIds.unsafe(winYear.windowId)
+
+  /** Mention 2 of Work1 resolved as a one-mention identity: no decision exists for it. */
+  val selfAssignment: ClusterAssignment = ok(
+    ClusterAssignment.create(
+      mention2.mentionId,
+      ResearcherB,
+      1L,
+      None,
+      1.0,
+      IdentityPolicy,
+      erProv
+    )
+  )
+
+  /** Mention 1 of Work1 as a member of a merged cluster, with its CLUSTER_ASSIGNMENT decision. */
+  val memberAssignment: ClusterAssignment = ok(
+    ClusterAssignment.create(
+      mention1.mentionId,
+      ResearcherA,
+      2L,
+      Some(decision.decisionId),
+      0.99,
+      IdentityPolicy,
+      erProv
+    )
+  )
+
+  /** Authorship whose mention has no decision: `matchDecisionId` is the assignment reference. */
+  val authorshipSelf: AuthorshipRecord = authorship.copy(
+    mentionId = mention2.mentionId,
+    researcherId = ResearcherB,
+    position = 2,
+    matchDecisionId = selfAssignment.assignmentId,
+    matchConfidence = 1.0,
+    identityPolicyVersion = IdentityPolicy,
+    institutionIds = Vector.empty
+  )
+
+  val labelPropagation: AlgorithmSpec = AlgorithmSpec(
+    "label-propagation",
+    "lpa-v1",
+    Map("maxIterations" -> "20", "tieBreak" -> "smallest-label"),
+    Some(42L),
+    deterministic = false,
+    approximation = None,
+    limitations = Vector(
+      "Result depends on partitioning and iteration order even with a fixed seed.",
+      "Communities are not guaranteed to be connected; the resolution of small groups is poor."
+    )
+  )
+
+  val bridgeAlgorithm: AlgorithmSpec = AlgorithmSpec(
+    "cross-community-degree",
+    "bridge-v1",
+    Map("communityMethod" -> "label-propagation/lpa-v1", "betweennessSources" -> "64"),
+    Some(42L),
+    deterministic = true,
+    approximation = Some("betweenness from 64 uniformly sampled BFS sources, scaled by n/64"),
+    limitations = Vector(
+      "Depends on the community assignment: another method gives other bridges.",
+      "Low-degree researchers get extreme participation coefficients."
+    )
+  )
+
+  val coreAlgorithm: AlgorithmSpec = AlgorithmSpec(
+    "k-core-peeling",
+    "kcore-v1",
+    Map("maxRounds" -> "100"),
+    None,
+    deterministic = true,
+    approximation = None,
+    limitations = Vector("Edge weights are ignored; multi-edges collapse to one edge.")
+  )
+
+  val pathAlgorithm: AlgorithmSpec = AlgorithmSpec(
+    "bounded-bfs",
+    "bfs-v1",
+    Map("maxHops" -> "6", "tieBreak" -> "lexicographically-smallest-node-sequence"),
+    None,
+    deterministic = true,
+    approximation = None,
+    limitations = Vector("Paths longer than maxHops are not searched.")
+  )
+
+  val sampledPathAlgorithm: AlgorithmSpec = AlgorithmSpec(
+    "sampled-bfs",
+    "sbfs-v1",
+    Map("sources" -> "2", "percentile" -> "0.9"),
+    Some(42L),
+    deterministic = true,
+    approximation = Some("BFS from sampled sources only; no all-pairs computation"),
+    limitations = Vector("Estimates only; maxObservedDistance is a lower bound of the diameter.")
+  )
+
+  val component: ConnectedComponent = ok(
+    {
+      val cid = StableIds.unsafe(StableIds.componentId(WinRangeId, GraphPolicy, ResearcherA))
+      val c = ConnectedComponent(
+        ConnectedComponent.family.current,
+        cid,
+        WinRangeId,
+        2024,
+        2025,
+        IdentityPolicy,
+        GraphPolicy,
+        2L,
+        ResearcherA,
+        1L,
+        isLargest = true,
+        sparkProv
+      )
+      scholarchain.core.validation.Validation.validate(c)
+    }
+  )
+
+  val componentSummary: ComponentSummary = ComponentSummary(
+    ComponentSummary.family.current,
+    WinRangeId,
+    2024,
+    2025,
+    IdentityPolicy,
+    GraphPolicy,
+    researcherCount = 3L,
+    componentCount = 2L,
+    largestComponentId = Some(component.componentId),
+    largestComponentSize = 2L,
+    largestComponentFraction = 2.0 / 3.0,
+    singletonCount = 1L,
+    provenance = sparkProv
+  )
+
+  private def communityIdOf(alg: AlgorithmSpec, smallest: String): String =
+    StableIds.unsafe(
+      StableIds.communityId(
+        WinRangeId,
+        GraphPolicy,
+        alg.algorithm,
+        alg.algorithmVersion,
+        alg.seed,
+        smallest
+      )
+    )
+
+  val CommunityA: String = communityIdOf(labelPropagation, ResearcherA)
+  val CommunityB: String = communityIdOf(labelPropagation, "orcid:0000-0001-5109-3700")
+
+  val communityMembership: CommunityMembership = CommunityMembership(
+    CommunityMembership.family.current,
+    ResearcherA,
+    CommunityA,
+    WinRangeId,
+    2024,
+    2025,
+    IdentityPolicy,
+    GraphPolicy,
+    "label-propagation",
+    "lpa-v1",
+    sparkProv
+  )
+
+  val communitySummary: CommunitySummary = CommunitySummary(
+    CommunitySummary.family.current,
+    CommunityA,
+    WinRangeId,
+    2024,
+    2025,
+    IdentityPolicy,
+    GraphPolicy,
+    size = 2L,
+    smallestMemberId = ResearcherA,
+    internalEdgeCount = 1L,
+    internalWeight = 2L,
+    crossCommunityEdgeCount = 1L,
+    crossCommunityWeight = 1L,
+    algorithm = labelPropagation,
+    provenance = sparkProv
+  )
+
+  val crossCommunityEdge: CrossCommunityEdge = {
+    val (a, b) =
+      if (scholarchain.core.json.Utf8Order.lt(CommunityA, CommunityB)) (CommunityA, CommunityB)
+      else (CommunityB, CommunityA)
+    CrossCommunityEdge(
+      CrossCommunityEdge.family.current,
+      a,
+      b,
+      WinRangeId,
+      2024,
+      2025,
+      IdentityPolicy,
+      GraphPolicy,
+      coauthorEdgeCount = 3L,
+      totalJointPublications = 4L,
+      boundaryResearchersA = 1L,
+      boundaryResearchersB = 2L,
+      representativeCoauthorEdgeIds = Vector(edge.edgeId),
+      supportingEdgesRef = Some("s3://scholarchain-curated/analytics/v1/cross-edges/part-00000"),
+      provenance = sparkProv
+    )
+  }
+
+  val bridgeMeasure: BridgeMeasure = BridgeMeasure(
+    BridgeMeasure.family.current,
+    ResearcherA,
+    CommunityA,
+    WinRangeId,
+    2024,
+    2025,
+    IdentityPolicy,
+    GraphPolicy,
+    degree = 4L,
+    crossCommunityDegree = 2L,
+    distinctCommunitiesConnected = 1L,
+    participationCoefficient = 0.5,
+    approximateBetweenness = Some(12.5),
+    algorithm = bridgeAlgorithm,
+    provenance = sparkProv
+  )
+
+  val kCoreSummary: KCoreSummary = KCoreSummary(
+    KCoreSummary.family.current,
+    WinRangeId,
+    2024,
+    2025,
+    IdentityPolicy,
+    GraphPolicy,
+    maxCoreness = 2,
+    coreSizes = Map("0" -> 1L, "1" -> 2L, "2" -> 3L),
+    researcherCount = 6L,
+    algorithm = coreAlgorithm,
+    provenance = sparkProv
+  )
+
+  val coauthorPath: PathEvidence = {
+    val pair = CanonicalPair
+      .ordered(ResearcherA, ResearcherB)
+      .fold(m => throw new AssertionError(m), identity)
+    val nodes = Vector(ResearcherA, ResearcherB)
+    PathEvidence(
+      PathEvidence.family.current,
+      StableIds.unsafe(StableIds.pathId(WinRangeId, GraphPolicy, pair, 6)),
+      ResearcherA,
+      ResearcherB,
+      WinRangeId,
+      2024,
+      2025,
+      IdentityPolicy,
+      GraphPolicy,
+      PathStatus.Found,
+      6,
+      Some(1),
+      nodes,
+      Vector(PathHop(ResearcherA, ResearcherB, edge.edgeId, 2L, Vector(Work1, Work2))),
+      Some(StableIds.pathHash(nodes)),
+      pathAlgorithm,
+      sparkProv
+    )
+  }
+
+  val pathLengthEstimate: PathLengthEstimate = PathLengthEstimate(
+    PathLengthEstimate.family.current,
+    component.componentId,
+    WinRangeId,
+    2024,
+    2025,
+    IdentityPolicy,
+    GraphPolicy,
+    componentSize = 5L,
+    sampledSources = 2L,
+    sampledPairs = 8L,
+    averagePathLength = 1.75,
+    effectiveDiameter = 2.0,
+    percentile = 0.9,
+    maxObservedDistance = 3,
+    algorithm = sampledPathAlgorithm,
+    provenance = sparkProv
+  )
+
+  val semanticSummary: SemanticSummary = ok(
+    SemanticSummary.create(
+      SummaryKind.ResearcherProfile,
+      ResearcherA,
+      Some(winRange),
+      IdentityPolicy,
+      GraphPolicy,
+      "In 2024-2025 the researcher published 2 works with 1 distinct coauthor.",
+      Map("publicationCount" -> "2", "distinctCoauthorCount" -> "1"),
+      Vector(Work2, Work1, edge.edgeId),
+      "summary-v1",
+      sparkProv
+    )
+  )
+
+  private val SparkRoot = "s3://scholarchain-curated"
+
+  private def tableRef(
+      t: OutputTable,
+      count: Long,
+      parts: Int,
+      window: Option[String],
+      cols: Vector[String] = Vector.empty
+  ): OutputTableRef =
+    OutputTableRef(
+      t,
+      StableIds.unsafe(
+        SparkOutput.tableDir(SparkRoot, t, GraphPolicy, window, RunId)
+      ),
+      TableFormat.Parquet,
+      count,
+      parts,
+      cols,
+      window
+    )
+
+  val nodesRef: OutputTableRef = tableRef(OutputTable.Nodes, 120L, 4, None)
+  val edgesRef: OutputTableRef = tableRef(OutputTable.Edges, 340L, 4, None)
+  val metricsRef: OutputTableRef =
+    tableRef(OutputTable.ResearcherMetrics, 90L, 2, Some(WinRangeId), Vector("windowId"))
+  val summariesRef: OutputTableRef =
+    tableRef(OutputTable.SemanticSummaries, 35L, 1, Some(WinRangeId))
+
+  val sparkManifest: SparkRunManifest = ok(
+    SparkRunManifest.create(
+      RunId,
+      "git-0123abc",
+      StableIds.textHash("spark-cfg"),
+      IdentityPolicy,
+      GraphPolicy,
+      Vector(
+        AnalyticsInput(
+          "pair-candidate",
+          "s3://scholarchain-curated/export/v1/pair-candidate/dataset=dblp/snapshot=2026-10-01",
+          snapshot,
+          RunId,
+          12L,
+          None
+        ),
+        AnalyticsInput(
+          "cluster-assignment",
+          "s3://scholarchain-curated/er/v1/cluster-assignment/dataset=dblp/snapshot=2026-10-01",
+          snapshot,
+          RunId,
+          28L,
+          Some(IdentityPolicy)
+        )
+      ),
+      Vector(winYear, winRange),
+      42L,
+      Vector(labelPropagation, bridgeAlgorithm, coreAlgorithm, pathAlgorithm),
+      Map("COAUTHOR_EDGES" -> 340L, "COMPONENTS" -> 17L, "DROPPED_SELF_PAIRS" -> 2L),
+      Vector(
+        InvariantFailure(
+          "AUTHORSHIP_POINTS_TO_MISSING_RESEARCHER",
+          "An authorship references a researcher absent from the researcher table",
+          1L,
+          Vector(authorshipSelf.mentionId)
+        )
+      ),
+      Vector(nodesRef, edgesRef, metricsRef, summariesRef),
+      sparkProv
+    )
+  )
+
+  val neptuneManifest: NeptuneLoadManifest = NeptuneLoadManifest(
+    NeptuneLoadManifest.family.current,
+    "scholarchain-graph",
+    NeptuneLoadFormat.OpenCypherCsv,
+    IdentityPolicy,
+    GraphPolicy,
+    Vector(WinRangeId),
+    Vector(nodesRef, edgesRef),
+    sparkProv
+  )
+
+  val dynamoManifest: DynamoDbLoadManifest = DynamoDbLoadManifest(
+    DynamoDbLoadManifest.family.current,
+    "researcher-metrics",
+    "researcherId",
+    Some("windowId"),
+    IdentityPolicy,
+    GraphPolicy,
+    Vector(WinRangeId),
+    Vector(metricsRef),
+    sparkProv
+  )
+
+  val vectorsManifest: S3VectorsLoadManifest = S3VectorsLoadManifest(
+    S3VectorsLoadManifest.family.current,
+    "semantic-summaries",
+    1024,
+    DistanceMetric.Cosine,
+    None,
+    Vector("kind", "windowId"),
+    IdentityPolicy,
+    GraphPolicy,
+    Vector(WinRangeId),
+    Vector(summariesRef),
+    sparkProv
+  )
+
+  val winPrev: TimeWindow = TimeWindow.yearly(2023)
+  val WinPrevId: String = StableIds.unsafe(winPrev.windowId)
+  val PairKey: String = StableIds.unsafe(WindowPairKey.of(WinPrevId, WinYearId))
+
+  val deltaLimitations: Vector[String] = Vector(
+    "Community overlap compares member sets; communities are not tracked across windows by ID.",
+    "A delta compares two windows only; it does not show what happened in between."
+  )
+
+  /** Researcher A in both yearly-2023 and yearly-2024. */
+  val windowDelta: WindowDelta = WindowDelta(
+    WindowDelta.family.current,
+    ResearcherA,
+    WinPrevId,
+    2023,
+    2023,
+    WinYearId,
+    2024,
+    2024,
+    IdentityPolicy,
+    GraphPolicy,
+    WindowPresence.Both,
+    Some(2L),
+    Some(0.5),
+    Some(-1L),
+    Some(0.25),
+    Some(1L),
+    Some(4L),
+    Some(5L),
+    Some(0.5),
+    Some(0.4),
+    TimeWindow.DefaultInclusionRule,
+    deltaLimitations,
+    sparkProv
+  )
+
+  /** Researcher B only in yearly-2023: a departure, no deltas. */
+  val windowDeltaDeparture: WindowDelta = windowDelta.copy(
+    researcherId = ResearcherB,
+    presence = WindowPresence.PrevOnly,
+    distinctCoauthorsDelta = None,
+    averageCoauthorsPerPaperDelta = None,
+    maxCoauthorsPerPaperDelta = None,
+    participationCoefficientDelta = None,
+    crossCommunityDegreeDelta = None,
+    componentSizeNext = None,
+    componentOverlap = None,
+    communityOverlap = None
+  )
+
+  val windowPairSummary: WindowPairSummary = WindowPairSummary(
+    WindowPairSummary.family.current,
+    WinPrevId,
+    2023,
+    2023,
+    WinYearId,
+    2024,
+    2024,
+    IdentityPolicy,
+    GraphPolicy,
+    bothCount = 1L,
+    prevOnlyCount = 1L,
+    nextOnlyCount = 0L,
+    meanDistinctCoauthorsDelta = Some(2.0),
+    meanAverageCoauthorsPerPaperDelta = Some(0.5),
+    meanMaxCoauthorsPerPaperDelta = Some(-1.0),
+    meanParticipationCoefficientDelta = Some(0.25),
+    meanCrossCommunityDegreeDelta = Some(1.0),
+    meanComponentOverlap = Some(0.5),
+    meanCommunityOverlap = Some(0.4),
+    inclusionRule = TimeWindow.DefaultInclusionRule,
+    limitations = deltaLimitations,
+    provenance = sparkProv
+  )
+
+  val deltasRef: OutputTableRef = tableRef(OutputTable.TemporalDeltas, 2L, 1, Some(PairKey))
+  val deltaSummariesRef: OutputTableRef =
+    tableRef(OutputTable.TemporalSummaries, 1L, 1, Some(PairKey))
+
+  /** An S3 manifest of the temporal tables; the two windows of the pair are listed. */
+  lazy val s3TemporalManifest: S3LoadManifest = s3Manifest.copy(
+    windowIds = Vector(WinPrevId, WinYearId),
+    tables = Vector(deltasRef, deltaSummariesRef)
+  )
+
+  val s3Manifest: S3LoadManifest = S3LoadManifest(
+    S3LoadManifest.family.current,
+    "scholarchain-curated",
+    "analytics/v1/",
+    IdentityPolicy,
+    GraphPolicy,
+    Vector(WinRangeId),
+    Vector(nodesRef, edgesRef, metricsRef, summariesRef),
+    sparkProv
+  )
 }

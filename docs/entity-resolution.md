@@ -2,7 +2,18 @@
 
 Written 2026-11-05 by documentation-engineer (stage S19, Phase 5 work order 6). It describes the uncommitted working tree on top of repository HEAD `8ba50e6`, so the code can still change before the Phase 5 commit. Every statement was read from code or a committed resource, except where a row or sentence says AGENT-REPORTED (taken from a stage report, not replayed) or UNVERIFIED. The author did not run `sbt`. The orchestrator observed `sbt -batch check` exit 0 after the review fixes (including the over-cap audit file, the human-review bucket and the sensitivity warning), with these test counts: core 511, hadoop 150, entity-resolution 88, spark 2, cross-module 214, dataset validation 43. That is the orchestrator's run, not replayed by the author.
 
-Related: `hadoop-jobs.md` (J05 blocking and J06 candidates), `agent-runs/phase-05/reports/01..04` (stage summaries), `../CLAUDE.md` and `agents.md` (rules, not restated here).
+Revision 2 (2026-11-05, Phase 6 stage S19 part 3): the Phase 6 "Cluster assignments" part of section 9 is updated with the text entity-resolution-engineer handed over after code review 1, for findings **review-1 F2** (researcher id of a one-mention identity), F7 (the confidence caveat) and F10 (the duplicate-input counter). The findings are recorded in [`agent-runs/phase-06/review-findings.md`](agent-runs/phase-06/review-findings.md) and the repairs in [`agent-runs/phase-06/repairs.md`](agent-runs/phase-06/repairs.md). The author re-read `Assignments.scala` and `ResolutionRun.scala` in the current working tree before writing each claim and ran no `sbt` command.
+
+Revision 3 (2026-11-05, Phase 6 stage S19 part 4): finding-label disambiguation only, no new claim about the code. Code review 2 found that this document used the bare label "F2" for TWO DIFFERENT findings (review-2 finding N11, `review-findings.md`). They are now distinguished everywhere:
+
+| Label used here | Finding | Where |
+|---|---|---|
+| **Phase 5 F2** | non-finite feature values or weights in `PolicyStore.score` (NaN, infinity) could make a score NaN; fixed in Phase 5 | section 7 (scoring), section 14 |
+| **review-1 F2** | a one-mention identity took `orcid:<id>` even when another unmerged mention asserted the same ORCID, so Spark re-merged what ER had refused to merge; fixed in Phase 6 after code review 1 | section 9 (cluster assignments), section 14 |
+
+The two are unrelated: Phase 5 F2 is in the scoring function, review-1 F2 is in the assignment function. Nothing else in this revision changed.
+
+Related: `hadoop-jobs.md` (J05 blocking and J06 candidates), [`spark-jobs.md`](spark-jobs.md) (the Spark run that consumes the cluster assignments), `agent-runs/phase-05/reports/01..04` (stage summaries), `../CLAUDE.md` and `agents.md` (rules, not restated here).
 
 ## 1. Result in one paragraph
 
@@ -11,6 +22,7 @@ No evaluation number exists. There are no human gold labels, so precision, recal
 ## 2. Scope
 
 - In scope: researcher identity. Author mentions (records `AuthorMention` inside works) are linked to researcher identities. The link kind is `MENTION_TO_RESEARCHER`; `PolicyStore.check` rejects every other link kind with "only MENTION_TO_RESEARCHER is implemented".
+- Phase 6 addition: `ResolveMain` also emits one core `ClusterAssignment` per distinct mention (section 9), so every mention, including singletons and anchors, has a researcher id. Source: `modules/entity-resolution/src/main/scala/scholarchain/entityresolution/matching/Assignments.scala` and `ResolutionRun.scala`, read by the author; the run results are AGENT-REPORTED (`docs/agent-runs/phase-06/reports/03-er-cluster-assignments.md`). The author did not run `sbt`.
 - Not implemented: work resolution (deciding that two work records are one work). Only the exact-identifier outputs of Hadoop J03 and J04 exist for works. `EvalMain` states this in its report: `"workResolution": "NOT IMPLEMENTED: ..."`.
 - Not implemented: institution, venue or topic resolution. Other `LinkKind` values exist in core but have no resolver here.
 - Code locations: records and validators in `modules/core/src/main/scala/scholarchain/core/model/EntityResolution.scala`; logic in `modules/entity-resolution/src/main/scala/scholarchain/entityresolution/` (`normalize/`, `features/`, `matching/`, `review/`, `eval/`, `io/`, `ResolveMain.scala`); policy and feature configuration in `modules/entity-resolution/src/main/resources/scholarchain/er/`; blocking jobs in `modules/hadoop/.../blocking/`. A legacy `BoundedLinkageRunner.scala` and `DoiAuthorLinkage.scala` also exist in the module; they are older code and are not described here.
@@ -119,7 +131,7 @@ Weights (sum 1.0, checked by core within 1e-9): `coauthor_overlap` 0.25, `given_
 
 **These weights and thresholds are expert-set and UNTUNED.** No label existed when they were chosen, `tunedOnSplit` is null, and nothing in this repository justifies any value empirically. Do not read the 0.35, 0.45 and 0.70 boundaries as calibrated probabilities. Changing any number without a new `policyVersion` fails the digest test (comment in `PolicyStore`).
 
-Scoring (`PolicyStore.score`): the weighted sum of the available features, clamped to [0, 1], omitted features count 0. After fix F2, a non-finite feature value or weight (NaN, infinity) is ignored and contributes 0, so a score is never NaN and a bad value cannot by itself cause ACCEPTED. Classification is core `MatchPolicy.classify`. For a PROBABILISTIC decision the confidence is the score; the top three weighted contributions are recorded as reason codes `FEATURE_<NAME>`.
+Scoring (`PolicyStore.score`): the weighted sum of the available features, clamped to [0, 1], omitted features count 0. After the **Phase 5 F2** fix (not the review-1 F2 fix of section 9, which is a different finding), a non-finite feature value or weight (NaN, infinity) is ignored and contributes 0, so a score is never NaN and a bad value cannot by itself cause ACCEPTED. Classification is core `MatchPolicy.classify`. For a PROBABILISTIC decision the confidence is the score; the top three weighted contributions are recorded as reason codes `FEATURE_<NAME>`.
 
 Run flow (`ResolutionRun`): candidates (exact-identifier pairs first, then blocking pairs not already present) are evaluated in order; pairs eligible for adjudication are held; every other non-ACCEPTED pair is written as a decision at once; ACCEPTED pairs are written after clustering.
 
@@ -136,7 +148,7 @@ Clustering (`Clusterer`): union-find over ACCEPTED pairs. A connected component 
 
 ## 9. Output: `MatchDecision`
 
-`ResolveMain` writes `decisions.jsonl` (core `MatchDecision`, canonical JSON, one per line), `oversize-blocks.jsonl`, `exact-identifier-groups-over-cap.jsonl` (section 4), `input-rejects.jsonl` and `run-summary.json` (counters, policy version and digest, adjudication stats).
+`ResolveMain` writes `decisions.jsonl` (core `MatchDecision`, canonical JSON, one per line), `cluster-assignments.jsonl` (Phase 6, see "Cluster assignments" below), `oversize-blocks.jsonl`, `exact-identifier-groups-over-cap.jsonl` (section 4), `input-rejects.jsonl` and `run-summary.json` (counters, policy version and digest, adjudication stats).
 
 A core `MatchDecision` links a mention to a researcher id, but a pair decision is about two mentions. The design (comment in `matching/Decisions.scala`; the core limitation was routed to domain-engineer):
 
@@ -145,7 +157,39 @@ A core `MatchDecision` links a mention to a researcher id, but a pair decision i
 - Every decision carries: method (exact identifier, exact bibliographic, probabilistic, LLM adjudication), features, rules fired, model and prompt version when adjudicated, confidence, outcome, reason codes, `decidedAt`, run id, policy version, and provenance with the two source references, run id, transformation `er.resolve-researcher` and version. J04-derived conflicts use transformation `er.j04-conflict`; adjudication requests use `er.adjudication`.
 - Provenance is checked across the module boundary by `tests/contracts/ErDecisionProvenanceContractSpec.scala` (exists; not run by the author).
 
-Open gap (Phase 6): a mention that is a singleton, an anchor of a merged cluster, or never a candidate has NO decision, so nothing links it to its researcher id in the decision file. Core `AuthorshipRecord` has no `matchDecisionId`-style field that could point at one. The entity-resolution engineer routed this to domain-engineer as a Phase 6 contract question. Phase 6 must decide how Spark learns the researcher id of such mentions (for example, from a cluster-assignment file that does not yet exist).
+### Cluster assignments (Phase 6, closes the Phase 5 gap)
+
+The Phase 5 gap was that a singleton, an anchor of a merged cluster, or a mention never in a candidate pair had no decision, so nothing in the decision file linked it to its researcher id. Phase 6 closes it with a second output. Status: working tree, uncommitted. Code read by the author (`Assignments.scala`, `ResolutionRun.scala`, core `Analytics.scala`); the delivery and the counts below are AGENT-REPORTED in `docs/agent-runs/phase-06/reports/03-er-cluster-assignments.md`, not replayed.
+
+`ResolveMain` also writes `cluster-assignments.jsonl`: one core `ClusterAssignment` per distinct mention, including singletons, anchors, mentions of contradicted components, and mentions in no candidate pair. Transformation id `er.cluster-assignment`. Field rules (from the `Assignments` scaladoc and `build`):
+
+- `decisionId`: the `CLUSTER_ASSIGNMENT` decision id for a non-anchor member of a merged cluster; absent for anchors and singletons. `clusterSize` is at least 2 whenever `decisionId` is present.
+- `researcherId` (REVISED by the **review-1 F2** repair; SOURCE: `Assignments.scala` lines 55-92, re-read by the author): a MERGED cluster keeps the Clusterer's own cluster id. A ONE-MENTION identity (a singleton, or a mention of a contradicted component, which is not merged) gets `orcid:<id>` only if it asserts EXACTLY ONE ORCID **and** NO OTHER DISTINCT MENTION IN THE RUN asserts that ORCID; otherwise it keeps its own hypothesis id (`scr:...`). So a mention that entity resolution did not merge never shares a researcherId with another mention. Before the repair, every one-mention identity with an ORCID took `orcid:<id>`, so two mentions with the same ORCID that ER had REFUSED to merge received the same researcherId and Spark merged them (review-1 finding F2).
+- Cross-check in the same function: `Assignments.build` THROWS `IllegalStateException` ("assignments share researcherId with a clusterSize that disagrees with the mentions assigned") if two assignments share a researcherId while some `clusterSize` disagrees with the number of mentions assigned to that id (`Assignments.scala` lines 114-128). An inconsistent researcherId now fails the run instead of reaching Spark.
+- `confidence`: the linked `CLUSTER_ASSIGNMENT` decision's confidence for a non-anchor member of a merged cluster, taken from that pair's evidence; 1.0 for a one-mention identity; for an anchor, the strongest confidence among its incident ACCEPTED pairs. READ THE CAVEAT BELOW BEFORE USING THIS FIELD.
+- `AuthorshipRecord.matchDecisionId` is meant to equal `ClusterAssignment.referenceId`, which is `decisionId` when present, otherwise the `asg:` assignment id (core `ClusterAssignment.referenceId`, read from code; the use on the Spark side was not examined here).
+
+**CONFIDENCE CAVEAT (review-1 finding F7). `confidence` is not a probability, and rows with and without a decision are not comparable.** SOURCE: the `Assignments` scaladoc lines 25-31 and `build`, re-read by the author.
+
+- For a row WITH a decision, the value is that `CLUSTER_ASSIGNMENT` decision's confidence, which comes from the pair evidence that decided the merge.
+- For a row WITHOUT a decision, the value is a POLICY CONSTANT or a RULE CONFIDENCE, NOT a calibrated probability:
+  - a singleton, and a member of a contradicted component, gets 1.0 because NOTHING WAS MERGED. The 1.0 expresses "this identity holds one mention", not "this identity is 100 % correct".
+  - an anchor gets the strongest confidence among its incident ACCEPTED pairs, and can therefore INHERIT THE F-C RULE CONFIDENCE 1.0 (rule `DBLP_PERSON_LABEL_EQUAL`, which accepts equal suffix-less DBLP person labels without verification; finding F-C, open, section 5). That is a rule confidence, not evidence of correctness and not P(correct).
+- Consequence for consumers, including the Spark side: do NOT read these values as probabilities, and do NOT compare a row that has a decision with a row that does not. Spark carries the value through as `AuthorshipRecord.matchConfidence` per mention, and `CanonicalResearcher.resolutionConfidence` is the MINIMUM `matchConfidence` over the researcher's mentions (`modules/spark/.../CanonicalTables.scala` lines 240 and 284, read by the author), which `GraphExport` then writes as a `resolutionConfidence` property of the researcher graph node (`GraphExport.scala` line 135). Core documents that field as "confidence in [0, 1] that all linked mentions are this one person" (`Bibliographic.scala`), and for a one-mention identity that number is the policy constant 1.0, so a researcher node with `resolutionConfidence` 1.0 may simply be a mention nobody merged. A mention with no assignment at all gets `matchConfidence = 0.0` in Spark (invariant `MENTION_WITHOUT_ASSIGNMENT`, see [spark-jobs.md](spark-jobs.md) section 4.1), which is a third, different meaning. No calibration of any of these numbers exists: no gold labels exist (section 1).
+
+Run-summary counters added (`run-summary.json`): `assignments_emitted`, `assignments_with_decision`, `assignments_without_decision_singleton`, `assignments_without_decision_anchor`, `assignments_orcid_identity`, `mentions_distinct`, `mentions_duplicate_inputs`, and `mentions_duplicate_inputs_conflicting` (added by the F10 repair; SOURCE: `ResolutionRun.scala` lines 112-120).
+
+Fail-loudly conditions (`IllegalStateException`, read from code): a non-anchor member of a merged cluster with no decision; an anchor with no incident accepted pair; two assignments sharing a researcherId while some `clusterSize` disagrees with the number of mentions assigned to it (added by the **review-1 F2** repair); and a failed run invariant, namely when the assignment count differs from `mentions_distinct`, the assignment mention-id set differs from the mention-id set, or `assignments_with_decision` differs from `cluster_assignment_decisions`.
+
+Behaviour change, PENDING HUMAN CONFIRMATION: `ResolutionRun` now collapses duplicate input mention ids to the first occurrence and counts the rest in `mentions_duplicate_inputs`. The agent reported 0 duplicates in the real inputs. This was not in the literal order and the first `sbt check` run failed on a `tests/` adversarial duplicate-mention test until it was fixed (agent-reported).
+
+Duplicate inputs whose CONTENT differs (review-1 finding F10, repaired). The behaviour is UNCHANGED: the first occurrence is kept, the rest are counted, and the run does not fail. What is new is the audit counter `mentions_duplicate_inputs_conflicting`, which counts the duplicate input mention ids whose content DIFFERS from the kept first occurrence (SOURCE: `ResolutionRun.scala` lines 113-119, "Duplicates keep the first occurrence (unchanged behaviour). A duplicate whose content differs is counted, not fatal: the run stays deterministic and the count is the audit"). A silent content conflict is therefore visible in `run-summary.json` instead of invisible. Observed value, RUN-SUMMARY-READ (the author opened the gitignored `modules/entity-resolution/target/phase6-runs/dblp-1000/*/run-summary.json` with a read-only `python3 -I` script on 2026-11-05; this confirms what the file says, it is not a replay of the run): `mentions_duplicate_inputs_conflicting` = 0 in both **review-1 F2** reruns, alongside `mentions_duplicate_inputs` = 0, so the 1k cohort has no duplicate input mention id at all and the conflicting path was not exercised on real data. The counter is absent from the two earlier run summaries (`...-0001` and `...-0002`), which predate it.
+
+Residual open case after the **review-1 F2** repair, a HUMAN DECISION (AGENT-REPORTED, `repairs.md`, and consistent with the code the author read): the Clusterer can still give TWO DIFFERENT MERGED CLUSTERS the same `orcid:<id>` when each asserts only that one ORCID and they are not in one component. Before the repair that silently produced an inconsistent researcherId; now the `clusterSize` cross-check above makes the run FAIL LOUDLY instead. It was not seen on the 1k cohort. Changing the Clusterer to handle the case would change decision output, so it is a human decision, not a documentation matter. Also not covered (AGENT-REPORTED): a REJECTED pair between two same-ORCID mentions, because no such path was found (the exact-identifier path accepts first).
+
+Flagged in the report, not resolved: byte-identity of default decisions against Phase 5 HEAD output was not observed; all outputs depend on the unvalidated `er-researcher-v1` (findings F-B, F-C, F-F open).
+
+**Review-1 F2** verification, AGENT-REPORTED (`repairs.md`), not replayed by the author: tests were written first and 4 of 16 `ClusterAssignmentSpec` tests failed on the old code (the same-ORCID contradicted component reproduced the bug); a clean pre-fix failure list for one rewritten test was not captured; after the fix `entityResolution/test` reported 104 passed, 0 failed. The 1k reruns (ER run ids 0012 default and 0013 noFC, output directories `...-F2`) compared assignments and decisions on semantic fields with "0 differences" against the earlier runs (2402 assignments; 207 and 195 `orcid:` ids; 3455 and 3306 decisions), so the Spark inputs did not need regeneration. The author did not repeat that record-by-record comparison, but did read the four run summaries (RUN-SUMMARY-READ, as above) and found the assignment counters of run 0012 identical to run 0001 and of run 0013 to run 0002: `assignments_emitted` 2402, `assignments_with_decision` 819 / 670, `assignments_without_decision_anchor` 347 / 322, `assignments_without_decision_singleton` 1236 / 1410, `assignments_orcid_identity` 207 / 195, `mentions_in_merged_clusters` 1166 / 992. Equal counters are weaker evidence than the agent's field-by-field comparison: they would not reveal a changed researcherId that kept the same counts. The current Spark runs 0016 and 0017 (and the earlier 0014 and 0015) consumed the ORIGINAL assignment files of ER runs `...-0001` and `...-0002`, not the review-1 F2 rerun outputs 0012 and 0013 ([spark-jobs.md](spark-jobs.md) section 11.1; MANIFEST-READ by the author on 2026-11-05: the `cluster-assignment` input of run 0016 holds `"producerRunId": "run-6a1b2c3d-0001-4000-8000-000000000001"` and of run 0017 `...-0002`).
 
 ## 10. Review queue and human labelling
 
@@ -212,6 +256,7 @@ ResolveMain (works=<dir[,dir]> | cohort=<dblp-N.jsonl.gz> [samples=<datasets/sam
   [matches=<dir>] [conflicts=<dir>] [teams=<dir>] [pairs=<dir>]
   [adjudication=none|stub-abstain|replay] [cache=<dir>] [run=<run id>]
   [decided=<ISO instant>] [code=<revision>] [model=<model version for replay>]
+  [variant=default|noFC]
 
 ReviewQueueMain cohort=<dblp-N.jsonl.gz> out=<dir> [samples=<datasets/samples>] [seed=review-v1]
   [target=420] [tuning=30] [run=<run id>] [decided=<ISO instant>] [code=<revision>]
@@ -222,6 +267,32 @@ EvalMain items=<review-queue.jsonl> labels=<gold-labels.jsonl> decisions=<decisi
 ```
 
 The main classes are `scholarchain.entityresolution.ResolveMain`, `scholarchain.entityresolution.review.ReviewQueueMain` and `scholarchain.entityresolution.eval.EvalMain`. How to launch them (an sbt `runMain` invocation or a packaged classpath) is not documented in the reports and was not determined here. To evaluate, `decisions.jsonl` must come from a `ResolveMain` run over the same mentions as the queue, under the same policy version, or `EvalMain` refuses with "labelled item(s) have no decision for their pair".
+
+### Phase 6 option `variant` and recorded 1k runs
+
+`variant=default|noFC` (Phase 6; the usage line above was extended from the agent's report, the option was not read in `ResolveMain` by the author). `noFC` is a COMPARISON RUN ONLY and is never the default. It uses policy label `er-researcher-v1-noFC` and skips only the rule that accepts equal DBLP person labels without a homonym suffix (finding F-C, section 5 rule 5a for suffix-less labels). Thresholds, weights and the policy JSON are unchanged. The two variants produce different ids, so compare them by `mentionId`, never by `researcherId` or `decisionId`.
+
+Two launch commands, AGENT-REPORTED (entity-resolution-engineer, both exit 0; not replayed by the author, who did not run `sbt`). The orchestrator's record of them, with the arguments unabbreviated, is in [`agent-runs/phase-06/command-output.md`](agent-runs/phase-06/command-output.md), section "ER local runs"; it is agent-reported there too. Inputs: cohort `datasets/scale-cohorts/dblp-2026-11-01/dblp-1000.jsonl.gz`, `decided=2026-11-05T00:00:00Z`, `code=working-tree-on-ac129cb`, stub-abstain adjudication. `...` stands for the cohort path above:
+
+```text
+sbt -batch "entityResolution/runMain scholarchain.entityresolution.ResolveMain cohort=... decided=... code=working-tree-on-ac129cb out=modules/entity-resolution/target/phase6-runs/dblp-1000/er-researcher-v1 run=run-6a1b2c3d-0001-4000-8000-000000000001"
+
+sbt -batch "entityResolution/runMain scholarchain.entityresolution.ResolveMain cohort=... decided=... code=working-tree-on-ac129cb out=modules/entity-resolution/target/phase6-runs/dblp-1000/er-researcher-v1-noFC variant=noFC run=run-6a1b2c3d-0002-4000-8000-000000000002"
+```
+
+Output is under the gitignored `target/` (confirmed with `git check-ignore`), so it is reproducible from the working tree plus the command, not from a commit. `cohort=...`, `decided=...` in the commands are abbreviated here; the report abbreviates them the same way.
+
+Observed counts on the DBLP 1k cohort (2402 mentions). AGENT-REPORTED, and every row below was also re-read by the author from the two `run-summary.json` files on disk on 2026-11-05 (RUN-SUMMARY-READ, section 9; the counter names are `assignments_emitted`, `assignments_with_decision`, `assignments_without_decision_anchor`, `clusters_singleton` and `clusters_merged`), with the same values:
+
+| | default | noFC |
+|---|---|---|
+| assignments | 2402 | 2402 |
+| with decision | 819 | 670 |
+| anchors | 347 | 322 |
+| singletons | 1236 | 1410 |
+| clusters merged | 378 | 352 |
+
+The report also lists mentions in merged clusters (1166 and 992) and pair outcomes (default: ACCEPTED EXACT_ID 2239, ACCEPTED PROBABILISTIC 4, UNRESOLVED 313, REJECTED 80; noFC: 491, 857, 1208, 80). The report says noFC removes 1748 EXACT_ID accepts, of which 853 return as probabilistic accepts. These are conditional on the unvalidated policy and are not quality numbers.
 
 ## 13. Leakage controls and their limits
 
@@ -249,9 +320,12 @@ Limits, stated plainly:
 - Plain different ORCIDs are REJECTED rather than CONFLICT (finding F3, open decision).
 - Sample dataset versions are hard-coded defaults (section 3).
 - 55% UNRESOLVED in the 10k run under the abstain stub; AGENT-REPORTED (section 8). A real model would change this; none was called.
-- F1 (comma-form particles) and F2 (non-finite scores) were reported fixed in the module by the coordinator; the coordinator's `sbt` result is not an author observation. Hadoop `NameKeys` now mirrors the F1 step (hadoop-engineer); the cross-module repoint is done: `tests/contracts/ErBlockingParityContractSpec.scala` reads `modules/hadoop/src/test/resources/golden/er-blocking-vectors-v2.jsonl` (line 21, verified with grep) and passes in the orchestrator's `sbt -batch check`.
+- Phase 5 F1 (comma-form particles) and **Phase 5 F2** (non-finite scores) were reported fixed in the module by the coordinator; the coordinator's `sbt` result is not an author observation. Hadoop `NameKeys` now mirrors the F1 step (hadoop-engineer); the cross-module repoint is done: `tests/contracts/ErBlockingParityContractSpec.scala` reads `modules/hadoop/src/test/resources/golden/er-blocking-vectors-v2.jsonl` (line 21, verified with grep) and passes in the orchestrator's `sbt -batch check`.
 - `citation_evidence` is always omitted because no input has citation data; its weight is 0 anyway.
-- Phase 6 gap: no decision or contract links singleton and anchor mentions to researcher ids (section 9).
+- Phase 6 gap closed in the working tree by `cluster-assignments.jsonl` (section 9); the duplicate-mention-id collapse is pending human confirmation.
+- `ClusterAssignment.confidence` is not a probability, and rows with and without a decision are not comparable (the confidence caveat in section 9, review-1 finding F7). Nothing in the pipeline is calibrated, because no gold labels exist.
+- Residual **review-1 F2** case: two different merged clusters that each assert only the same ORCID would now fail the run loudly rather than merge silently; whether the Clusterer should handle it is an open human decision (section 9).
+- `mentions_duplicate_inputs_conflicting` records that a duplicate input mention id carried different content; the run still keeps the first occurrence and does not fail (section 9, finding F10). No observed value for this counter is recorded here.
 - Pair counts differ between the in-process ER blocking (review-queue report: 4,804,559 pairs scored over 195,026 mentions including samples) and the Hadoop scratch run (4,801,557 candidates over the 50k cohort); the two inputs are not identical and the reports do not reconcile them. Not an observed defect.
 - Hadoop J05/J06 counter-count limit (F-R2) is UNVERIFIED (`hadoop-jobs.md`).
 - Local timings are not scaling evidence. No EMR, S3 or AWS run took place in Phase 5.

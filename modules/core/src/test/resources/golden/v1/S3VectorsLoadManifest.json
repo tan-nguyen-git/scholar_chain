@@ -1,0 +1,48 @@
+{
+  "dimension": 1024,
+  "distanceMetric": "COSINE",
+  "embeddingModelId": null,
+  "filterableMetadata": [
+    "kind",
+    "windowId"
+  ],
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "indexName": "semantic-summaries",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "tables": [
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 1,
+      "recordCount": 35,
+      "table": "SEMANTIC_SUMMARIES",
+      "uri": "s3://scholarchain-curated/analytics/v1/semantic-summary/graph=graph-v1/window=range-2024-2025/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": "range-2024-2025"
+    }
+  ],
+  "windowIds": [
+    "range-2024-2025"
+  ]
+}

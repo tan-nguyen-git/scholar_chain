@@ -1,0 +1,66 @@
+{
+  "algorithm": {
+    "algorithm": "bounded-bfs",
+    "algorithmVersion": "bfs-v1",
+    "approximation": null,
+    "deterministic": true,
+    "limitations": [
+      "Paths longer than maxHops are not searched."
+    ],
+    "parameters": {
+      "maxHops": "6",
+      "tieBreak": "lexicographically-smallest-node-sequence"
+    },
+    "seed": null
+  },
+  "graphPolicyVersion": "graph-v1",
+  "hopCount": 1,
+  "hops": [
+    {
+      "coauthorEdgeId": "cae:361e98bde75cd15164a6f3c669bbfa2198eff5c69e8f9a33fabfff62121e642c",
+      "fromId": "orcid:0000-0002-1825-0097",
+      "jointPublicationCount": 2,
+      "toId": "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b",
+      "workIds": [
+        "dblp:conf/example/CarberryE24",
+        "dblp:journals/example/CarberryE25"
+      ]
+    }
+  ],
+  "identityPolicyVersion": "er-researcher-v1",
+  "maxHops": 6,
+  "nodeIds": [
+    "orcid:0000-0002-1825-0097",
+    "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b"
+  ],
+  "pathHash": "sha256:53d21474efb7c427a9068ca2c4249763e423888a5c391953b03468a5447eafec",
+  "pathId": "pth:d71f54c70948991800e8c2f2b8d8cb553b67ad3f89e241f7595406cd00ab11b1",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "researcherA": "orcid:0000-0002-1825-0097",
+  "researcherB": "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b",
+  "schemaVersion": 1,
+  "status": "FOUND",
+  "windowEndYear": 2025,
+  "windowId": "range-2024-2025",
+  "windowStartYear": 2024
+}

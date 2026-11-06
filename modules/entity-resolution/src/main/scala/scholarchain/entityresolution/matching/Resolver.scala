@@ -51,6 +51,25 @@ final case class PairEvaluation(
 }
 
 /**
+ * Run-level switches of the exact rules. The default is policy er-researcher-v1 exactly as shipped.
+ *
+ * @param excludeSuffixlessDblpLabelEqual
+ *   when true, the rule that accepts equal DBLP person labels WITHOUT a homonym suffix (rule F-C,
+ *   `DBLP_PERSON_LABEL_EQUAL`) is skipped for such pairs, which then fall through to the remaining
+ *   rules and the policy score. Equal labels that carry a suffix are still accepted. Only for the
+ *   policy-tagged comparison run `er-researcher-v1-noFC`; never the default.
+ */
+final case class RuleOptions(excludeSuffixlessDblpLabelEqual: Boolean = false)
+
+object RuleOptions {
+  val Default: RuleOptions = RuleOptions()
+  val NoFC: RuleOptions = RuleOptions(excludeSuffixlessDblpLabelEqual = true)
+
+  /** Policy label of the F-C comparison run. */
+  val NoFCPolicyVersion = "er-researcher-v1-noFC"
+}
+
+/**
  * Exact-identifier rules and the deterministic source-label and bibliographic-alignment rules.
  * Evaluated in order; the first rule that applies decides.
  *
@@ -185,8 +204,18 @@ object ExactRules {
       else None
   )
 
-  def apply(a: MentionView, b: MentionView): Option[RuleResult] =
-    rules.iterator.flatMap(_(a, b)).nextOption()
+  def apply(
+      a: MentionView,
+      b: MentionView,
+      opts: RuleOptions = RuleOptions.Default
+  ): Option[RuleResult] =
+    rules.iterator
+      .flatMap(_(a, b))
+      .filterNot(r =>
+        opts.excludeSuffixlessDblpLabelEqual && r.rule == "DBLP_PERSON_LABEL_EQUAL" &&
+          a.name.dblpSuffix.isEmpty && b.name.dblpSuffix.isEmpty
+      )
+      .nextOption()
 
   /** True when this mention source is DBLP; used by callers that report label-rule coverage. */
   def isDblp(m: MentionView): Boolean = m.source == SourceType.Dblp
@@ -203,12 +232,13 @@ object Resolver {
       y: MentionView,
       policy: MatchPolicy,
       stats: NameStats,
-      cfg: FeatureConfig
+      cfg: FeatureConfig,
+      opts: RuleOptions = RuleOptions.Default
   ): PairEvaluation = {
     val (a, b) = ordered(x, y)
     val feats = Features.compute(a, b, stats, cfg)
     val score = PolicyStore.score(policy, feats)
-    ExactRules(a, b) match {
+    ExactRules(a, b, opts) match {
       case Some(r) =>
         PairEvaluation(
           a,

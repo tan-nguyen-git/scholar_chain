@@ -133,8 +133,14 @@ object SnapshotRef {
 
 /**
  * Immutable manifest of one pipeline run. The run ID makes each execution unique; the
- * reproducibility key makes executions comparable: two runs with the same key ran the same code
- * version with the same configuration digest over the same dataset snapshots and transformations.
+ * reproducibility key makes executions comparable: two runs with the same key were GIVEN the same
+ * `codeVersion` label and configuration digest over the same dataset snapshots and transformations.
+ *
+ * That is a statement about the key's inputs, not about the code or the outputs. `codeVersion` is a
+ * caller-supplied string validated as non-blank only, so two runs of different code can share a key
+ * when the same label was passed for both, and one code can produce two keys under two labels. A
+ * commit SHA of a clean tree, or a content digest of the built artifact, is what makes the key
+ * meaningful; equal keys never by themselves promise equal results.
  *
  * RunManifest is the root that Provenance points to (via `pipelineRunId`), so it carries no
  * Provenance itself.

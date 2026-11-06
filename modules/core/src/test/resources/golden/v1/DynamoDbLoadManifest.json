@@ -1,0 +1,45 @@
+{
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "partitionKey": "researcherId",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "sortKey": "windowId",
+  "tableName": "researcher-metrics",
+  "tables": [
+    {
+      "format": "PARQUET",
+      "partitionColumns": [
+        "windowId"
+      ],
+      "partitionCount": 2,
+      "recordCount": 90,
+      "table": "RESEARCHER_METRICS",
+      "uri": "s3://scholarchain-curated/analytics/v1/researcher-metrics/graph=graph-v1/window=range-2024-2025/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": "range-2024-2025"
+    }
+  ],
+  "windowIds": [
+    "range-2024-2025"
+  ]
+}

@@ -5,7 +5,14 @@ import java.security.MessageDigest
 import java.util.{Locale, UUID}
 
 import scholarchain.core.json.Utf8Order
-import scholarchain.core.model.{DocumentKind, EdgeType, EvidenceType, LinkKind, NodeType}
+import scholarchain.core.model.{
+  DocumentKind,
+  EdgeType,
+  EvidenceType,
+  LinkKind,
+  NodeType,
+  WindowKind
+}
 
 /** Shapes of every stable identifier. `isValid` is the single malformed-ID check. */
 enum IdKind(val label: String) {
@@ -27,6 +34,11 @@ enum IdKind(val label: String) {
   case Block extends IdKind("blocking block ID")
   case ReviewItem extends IdKind("review item ID")
   case Snapshot extends IdKind("dataset snapshot ID")
+  case Assignment extends IdKind("cluster assignment ID")
+  case Component extends IdKind("connected component ID")
+  case Community extends IdKind("community ID")
+  case Path extends IdKind("coauthor path ID")
+  case Window extends IdKind("time window ID")
   case Run extends IdKind("run ID")
   case Query extends IdKind("query ID")
   case ContentHash extends IdKind("content hash")
@@ -88,6 +100,16 @@ object StableIds {
     val Mention = "scholarchain/author-mention/v1"
     val CoauthorEdge = "scholarchain/coauthor-edge/v1"
     val GraphEdge = "scholarchain/graph-edge/v1"
+
+    /**
+     * Windowed graph edges (COAUTHORED_WITH): a domain of its own, never equal to a v1 ID.
+     *
+     * Deliberate breaking change within schemaVersion 1, made before anything was persisted or
+     * loaded: COAUTHORED_WITH `ge:` IDs used to be computed with the v1 tag and no window. Any
+     * earlier output holding such IDs must be regenerated. The human approved the change in session
+     * ("all recommended").
+     */
+    val GraphEdgeWindowed = "scholarchain/graph-edge-windowed/v1"
     val Chunk = "scholarchain/chunk/v1"
     val Profile = "scholarchain/profile/v1"
     val Evidence = "scholarchain/evidence/v1"
@@ -101,6 +123,11 @@ object StableIds {
     val AdjudicationCache = "scholarchain/adjudication-cache/v1"
     val Snapshot = "scholarchain/dataset-snapshot/v1"
     val RunManifest = "scholarchain/run-manifest/v1"
+    val Assignment = "scholarchain/cluster-assignment/v1"
+    val Component = "scholarchain/component/v1"
+    val Community = "scholarchain/community/v1"
+    val Path = "scholarchain/coauthor-path/v1"
+    val SparkRun = "scholarchain/spark-run/v1"
   }
 
   // ---- Shapes -----------------------------------------------------------------------------------
@@ -125,6 +152,7 @@ object StableIds {
   private val Scr = s"scr:v1:$Hex64".r
   private def hashed(prefix: String) = s"$prefix:$Hex64".r
   private val ContentHashShape = s"sha256:$Hex64".r
+  private val WindowShape = "(yearly-[0-9]{4}|range-[0-9]{4}-[0-9]{4})".r
   private val RunShape = s"run-$Uuid4".r
   private val QueryShape = s"qry-$Uuid4".r
 
@@ -169,6 +197,11 @@ object StableIds {
     case IdKind.Block => hashed("blk").matches(s)
     case IdKind.ReviewItem => hashed("ri").matches(s)
     case IdKind.Snapshot => hashed("snap").matches(s)
+    case IdKind.Assignment => hashed("asg").matches(s)
+    case IdKind.Component => hashed("cc").matches(s)
+    case IdKind.Community => hashed("cm").matches(s)
+    case IdKind.Path => hashed("pth").matches(s)
+    case IdKind.Window => WindowShape.matches(s)
     case IdKind.Run => RunShape.matches(s)
     case IdKind.Query => QueryShape.matches(s)
     case IdKind.ContentHash => ContentHashShape.matches(s)
@@ -349,18 +382,33 @@ object StableIds {
       )
 
   /**
-   * `ge:` + H("scholarchain/graph-edge/v1", edgeType.wire, from, to, policyVersion,
+   * `ge:` + H(tag, edgeType.wire, from, to, policyVersion, [windowStartYear, windowEndYear,]
    * list(sortedDistinct(supportingRecordIds))). For undirected edge types (from, to) are put in
    * canonical order first, so both directions yield one ID.
+   *
+   * Edge types that are [[EdgeType.windowed]] (COAUTHORED_WITH) are one edge PER WINDOW: their ID
+   * takes the tag `scholarchain/graph-edge-windowed/v1` and includes the window's start and end
+   * year, so the same pair in a yearly snapshot and in a range has two IDs. All other types take
+   * the tag `scholarchain/graph-edge/v1` and no window. `window` must be given exactly for windowed
+   * types. Before this change COAUTHORED_WITH IDs were computed with the v1 tag and no window; such
+   * an ID is never equal to a windowed one (different domain tag) and fails GraphEdge validation.
    */
   def graphEdgeId(
       edgeType: EdgeType,
       fromId: String,
       toId: String,
       policyVersion: String,
-      supportingRecordIds: Seq[String]
+      supportingRecordIds: Seq[String],
+      window: Option[(Int, Int)] = None
   ): Either[String, String] = {
     if (edgeType == null) Left("edge type is missing")
+    else if (edgeType.windowed != window.isDefined)
+      Left(
+        if (edgeType.windowed) s"${edgeType.wire} needs a window (start and end year)"
+        else s"${edgeType.wire} is not windowed but a window was given"
+      )
+    else if (window.exists((s, e) => s > e || s < 1 || e < 1))
+      Left(s"invalid window ${window.get._1}-${window.get._2}")
     else if (fromId == null || fromId.isEmpty || toId == null || toId.isEmpty)
       Left("blank endpoint")
     else if (fromId == toId) Left(s"self-loop on '$fromId'")
@@ -377,8 +425,9 @@ object StableIds {
         else (fromId, toId)
       Right(
         "ge:" + hashFields(
-          Tags.GraphEdge,
-          (Seq(edgeType.wire, f, t, policyVersion) ++ list(support))*
+          if (window.isDefined) Tags.GraphEdgeWindowed else Tags.GraphEdge,
+          (Seq(edgeType.wire, f, t, policyVersion) ++
+            window.toSeq.flatMap((s, e) => Seq(s.toString, e.toString)) ++ list(support))*
         )
       )
     }
@@ -543,6 +592,137 @@ object StableIds {
     else if (datasetVersion == null || datasetVersion.trim.isEmpty) Left("dataset version is blank")
     else Right("snap:" + hashFields(Tags.Snapshot, datasetId, datasetVersion))
 
+  // ---- Phase 6 (Spark analytics) IDs --------------------------------------------------------------
+
+  /**
+   * `asg:` + H("scholarchain/cluster-assignment/v1", identityPolicyVersion, mentionId,
+   * researcherId). The stable reference of "this mention belongs to this canonical researcher under
+   * this identity policy". Defined for EVERY mention, including singletons and cluster anchors,
+   * which have no MatchDecision. It names no decision and no run: the same assignment has the same
+   * ID in every run of the same policy.
+   */
+  def clusterAssignmentId(
+      identityPolicyVersion: String,
+      mentionId: String,
+      researcherId: String
+  ): Either[String, String] =
+    if (identityPolicyVersion == null || identityPolicyVersion.trim.isEmpty)
+      Left("identity policy version is blank")
+    else if (!isValid(IdKind.Mention, mentionId)) Left(s"malformed mention ID: '$mentionId'")
+    else if (!isResearcherId(researcherId)) Left(s"malformed researcher ID: '$researcherId'")
+    else Right("asg:" + hashFields(Tags.Assignment, identityPolicyVersion, mentionId, researcherId))
+
+  /**
+   * Time window ID: `yearly-<YYYY>` for a YEARLY_SNAPSHOT, `range-<YYYY>-<YYYY>` for a FIXED_RANGE.
+   * Only characters that are safe in a path segment; the window is explicit in every output path.
+   */
+  def windowId(kind: WindowKind, startYear: Int, endYear: Int): Either[String, String] =
+    if (kind == null) Left("window kind is missing")
+    else if (startYear < 1000 || startYear > 9999 || endYear < 1000 || endYear > 9999)
+      Left(s"window years must have four digits, got $startYear-$endYear")
+    else if (startYear > endYear) Left(s"window start $startYear is after end $endYear")
+    else
+      kind match {
+        case WindowKind.YearlySnapshot =>
+          if (startYear == endYear) Right(s"yearly-$startYear")
+          else Left(s"a yearly snapshot has one year, got $startYear-$endYear")
+        case WindowKind.FixedRange => Right(s"range-$startYear-$endYear")
+      }
+
+  /** Inverse of [[windowId]]: kind, start year and end year of a well-formed window ID. */
+  def parseWindowId(s: String): Option[(WindowKind, Int, Int)] =
+    if (s == null || !WindowShape.matches(s)) None
+    else if (s.startsWith("yearly-")) {
+      val y = s.stripPrefix("yearly-").toInt
+      Some((WindowKind.YearlySnapshot, y, y))
+    } else {
+      val Array(a, b) = s.stripPrefix("range-").split('-')
+      Some((WindowKind.FixedRange, a.toInt, b.toInt))
+    }
+
+  /**
+   * `cc:` + H("scholarchain/component/v1", windowId, graphPolicyVersion, smallestMemberId). The
+   * component is named by its smallest member (unsigned UTF-8 order), so the ID is independent of
+   * Spark's internal component labels.
+   */
+  def componentId(
+      windowId: String,
+      graphPolicyVersion: String,
+      smallestMemberId: String
+  ): Either[String, String] =
+    scopedId("cc", Tags.Component, windowId, graphPolicyVersion, smallestMemberId, Seq.empty)
+
+  /**
+   * `cm:` + H("scholarchain/community/v1", windowId, graphPolicyVersion, algorithm,
+   * algorithmVersion, seed-or-empty, smallestMemberId). The method, version and seed are inputs
+   * because two methods (or seeds) can produce different communities with the same smallest member.
+   */
+  def communityId(
+      windowId: String,
+      graphPolicyVersion: String,
+      algorithm: String,
+      algorithmVersion: String,
+      seed: Option[Long],
+      smallestMemberId: String
+  ): Either[String, String] =
+    if (algorithm == null || algorithm.trim.isEmpty) Left("algorithm is blank")
+    else if (algorithmVersion == null || algorithmVersion.trim.isEmpty)
+      Left("algorithm version is blank")
+    else
+      scopedId(
+        "cm",
+        Tags.Community,
+        windowId,
+        graphPolicyVersion,
+        smallestMemberId,
+        Seq(algorithm, algorithmVersion, seed.fold("")(_.toString))
+      )
+
+  private def scopedId(
+      prefix: String,
+      tag: String,
+      windowId: String,
+      graphPolicyVersion: String,
+      smallestMemberId: String,
+      extra: Seq[String]
+  ): Either[String, String] =
+    if (!isValid(IdKind.Window, windowId)) Left(s"malformed window ID: '$windowId'")
+    else if (graphPolicyVersion == null || graphPolicyVersion.trim.isEmpty)
+      Left("graph policy version is blank")
+    else if (!isResearcherId(smallestMemberId))
+      Left(s"malformed researcher ID: '$smallestMemberId'")
+    else if (extra.exists(_ == null)) Left("null id component")
+    else {
+      val fields = Seq(windowId, graphPolicyVersion) ++ extra ++ Seq(smallestMemberId)
+      Right(s"$prefix:" + hashFields(tag, fields*))
+    }
+
+  /**
+   * `pth:` + H("scholarchain/coauthor-path/v1", windowId, graphPolicyVersion, a, b, maxHops), where
+   * (a, b) is the canonical researcher pair. One bounded path record per pair, window and bound.
+   */
+  def pathId(
+      windowId: String,
+      graphPolicyVersion: String,
+      pair: CanonicalPair,
+      maxHops: Int
+  ): Either[String, String] =
+    if (!isValid(IdKind.Window, windowId)) Left(s"malformed window ID: '$windowId'")
+    else if (graphPolicyVersion == null || graphPolicyVersion.trim.isEmpty)
+      Left("graph policy version is blank")
+    else if (maxHops < 1) Left(s"maxHops must be >= 1, got $maxHops")
+    else
+      Right(
+        "pth:" + hashFields(
+          Tags.Path,
+          windowId,
+          graphPolicyVersion,
+          pair.a,
+          pair.b,
+          maxHops.toString
+        )
+      )
+
   /** Unwraps a result whose inputs the caller has already validated. */
   def unsafe(r: Either[String, String]): String =
     r.fold(e => throw new IllegalArgumentException(e), identity)
@@ -580,8 +760,10 @@ object CanonicalPair {
 /**
  * Run and query IDs: `run-` or `qry-` + a random (version 4) UUID in lowercase hex. A version 4
  * UUID has 122 random bits from `java.util.UUID.randomUUID` (a SecureRandom) and no time component,
- * unlike versions 1 and 7. Uniqueness comes from randomness; reproducibility comes from the run
- * manifest's reproducibility key, which excludes the run ID.
+ * unlike versions 1 and 7. Uniqueness comes from randomness; comparability of two runs comes from
+ * the run manifest's reproducibility key, which excludes the run ID. That key compares the values
+ * it was given (see [[scholarchain.core.model.RunManifest]]); it is not a promise of equal code or
+ * equal output.
  */
 object RunIds {
   def newRunId(): String =

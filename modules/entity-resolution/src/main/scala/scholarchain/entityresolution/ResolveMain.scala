@@ -16,6 +16,7 @@ import scholarchain.entityresolution.matching.{
   JsonlSink,
   PolicyStore,
   ReplayOnlyModel,
+  RuleOptions,
   ResolutionRun,
   RunContext
 }
@@ -28,10 +29,11 @@ import scholarchain.entityresolution.review.Args
  * ResolveMain (works=<dir[,dir]> | cohort=<dblp-N.jsonl.gz> [samples=<datasets/samples>]) out=<dir>
  * [matches=<dir>] [conflicts=<dir>] [teams=<dir>]
  *   [pairs=<dir>] [adjudication=none|stub-abstain|replay] [cache=<dir>] [run=<run id>]
- *   [decided=<ISO instant>] [code=<revision>]
+ *   [decided=<ISO instant>] [code=<revision>] [variant=default|noFC]
  * }}}
  *
- * Writes `decisions.jsonl` (core MatchDecision), `oversize-blocks.jsonl`, `input-rejects.jsonl` and
+ * Writes `decisions.jsonl` (core MatchDecision), `cluster-assignments.jsonl` (core
+ * ClusterAssignment, one per mention), `oversize-blocks.jsonl`, `input-rejects.jsonl` and
  * `run-summary.json` (counters, policy version and digest). No network, no AWS, no real model.
  */
 object ResolveMain {
@@ -41,7 +43,17 @@ object ResolveMain {
     def paths(k: String) =
       a.get(k).toVector.flatMap(_.split(",")).filter(_.nonEmpty).map(Paths.get(_))
     val out = Paths.get(Args.required(a, "out"))
-    val policy = PolicyStore.default
+    val variant = a.getOrElse("variant", "default")
+    val (policy, ruleOptions) = variant match {
+      case "default" => (PolicyStore.default, RuleOptions.Default)
+      // Comparison run only: skips the F-C accepts (equal suffix-less DBLP labels). Not the default.
+      case "noFC" =>
+        (
+          PolicyStore.default.copy(policyVersion = RuleOptions.NoFCPolicyVersion),
+          RuleOptions.NoFC
+        )
+      case other => sys.error(s"variant must be default or noFC, got $other")
+    }
     val cfg = FeatureConfig.default
     val data =
       if (a.contains("works") || a.contains("matches") || a.contains("conflicts"))
@@ -111,7 +123,18 @@ object ResolveMain {
     Files.createDirectories(out)
     val sink = new JsonlSink(out)
     val summary =
-      try ResolutionRun.run(mentions, data.conflicts, policy, cfg, ctx, adjudicator, sink, prov)
+      try
+        ResolutionRun.run(
+          mentions,
+          data.conflicts,
+          policy,
+          cfg,
+          ctx,
+          adjudicator,
+          sink,
+          prov,
+          rules = ruleOptions
+        )
       finally sink.close()
     Files.write(
       out.resolve("input-rejects.jsonl"),
@@ -153,6 +176,10 @@ object ResolveMain {
       "command" -> ("ResolveMain " + argv.mkString(" ")),
       "runId" -> runId,
       "policyVersion" -> summary.policyVersion,
+      "variant" -> variant,
+      "ruleOptions" -> ujson.Obj(
+        "excludeSuffixlessDblpLabelEqual" -> ruleOptions.excludeSuffixlessDblpLabelEqual
+      ),
       "policyDigest" -> summary.policyDigest,
       "featureSetVersion" -> summary.featureSetVersion,
       "inputCounters" -> ujson.Obj.from(

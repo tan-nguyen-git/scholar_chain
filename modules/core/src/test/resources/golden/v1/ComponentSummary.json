@@ -1,0 +1,35 @@
+{
+  "componentCount": 2,
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "largestComponentFraction": 0.6666666666666666,
+  "largestComponentId": "cc:925008b67ef34bf2be5786990c4745bd190dd0f74050de15c2373d3aa70907b0",
+  "largestComponentSize": 2,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "researcherCount": 3,
+  "schemaVersion": 1,
+  "singletonCount": 1,
+  "windowEndYear": 2025,
+  "windowId": "range-2024-2025",
+  "windowStartYear": 2024
+}

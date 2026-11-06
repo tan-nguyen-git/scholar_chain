@@ -5,6 +5,7 @@ import org.scalatest.matchers.should.Matchers
 import scholarchain.core.ids.{CanonicalPair, IdKind, StableIds}
 import scholarchain.core.json.Utf8Order
 import scholarchain.core.model.*
+import scholarchain.core.validation.{ErrorCode, Validation}
 
 /**
  * Known-answer vectors for every stable ID formula. The expected values were computed by an
@@ -148,18 +149,84 @@ class StableIdsSpec extends AnyFunSuite with Matchers {
   test("graph edge ID vectors: undirected endpoints are canonicalized, directed ones are not") {
     val support = Seq(Work2, Work1)
     val fwd = r(
-      StableIds.graphEdgeId(EdgeType.CoauthoredWith, ResearcherA, ResearcherB, "graph-v1", support)
+      StableIds.graphEdgeId(
+        EdgeType.CoauthoredWith,
+        ResearcherA,
+        ResearcherB,
+        "graph-v1",
+        support,
+        Some((2024, 2025))
+      )
     )
     val rev = r(
-      StableIds.graphEdgeId(EdgeType.CoauthoredWith, ResearcherB, ResearcherA, "graph-v1", support)
+      StableIds.graphEdgeId(
+        EdgeType.CoauthoredWith,
+        ResearcherB,
+        ResearcherA,
+        "graph-v1",
+        support,
+        Some((2024, 2025))
+      )
     )
-    fwd shouldBe "ge:54a7a5df6d7b2e9063ac60ab08be89946a513189244af3c1267e6ba8f6374542"
+    fwd shouldBe "ge:31572940ad9b274da17b3f038dc3ffea6ace326a1b860aef73370cf811ba5068"
     rev shouldBe fwd
     graphEdge.edgeId shouldBe fwd
     r(StableIds.graphEdgeId(EdgeType.Authored, ResearcherA, Work1, "graph-v1", Seq(Work1))) shouldBe
       "ge:b717c5a8a69517cd1f14847df3dfd4c981a85fe10870006f0052f29ea88127b5"
     r(StableIds.graphEdgeId(EdgeType.Authored, Work1, ResearcherA, "graph-v1", Seq(Work1))) should
       not be r(StableIds.graphEdgeId(EdgeType.Authored, ResearcherA, Work1, "graph-v1", Seq(Work1)))
+  }
+
+  test("graph edge ID: COAUTHORED_WITH is one edge per window; AUTHORED has no window") {
+    val support = Seq(Work2, Work1)
+    def ge(w: Option[(Int, Int)]) =
+      StableIds.graphEdgeId(
+        EdgeType.CoauthoredWith,
+        ResearcherA,
+        ResearcherB,
+        "graph-v1",
+        support,
+        w
+      )
+    // known answers computed independently (python3 -I, tag scholarchain/graph-edge-windowed/v1)
+    r(ge(Some((2024, 2024)))) shouldBe
+      "ge:da8b0d4be562affcc2afe1f19a5bbdda553fbdaf63b34e49f80ae6de487e604e"
+    r(ge(Some((2015, 2025)))) shouldBe
+      "ge:400769d87e93ac14a3a3aa5faa9530c030d1da34abe5102fba2198da67cc2683"
+    // the same pair and support in two windows has two IDs
+    Set(
+      r(ge(Some((2024, 2024)))),
+      r(ge(Some((2015, 2025)))),
+      r(ge(Some((2024, 2025))))
+    ).size shouldBe 3
+    // the ID formula before the window was added, recomputed here: tag graph-edge/v1, no window
+    val sorted = Seq(Work1, Work2).sorted
+    val oldFormula = "ge:" + StableIds.hashFields(
+      StableIds.Tags.GraphEdge,
+      (Seq("COAUTHORED_WITH", ResearcherA, ResearcherB, "graph-v1") ++
+        (sorted.size.toString +: sorted))*
+    )
+    // sanity: this really is the formula that produced the pre-change golden id
+    oldFormula shouldBe "ge:54a7a5df6d7b2e9063ac60ab08be89946a513189244af3c1267e6ba8f6374542"
+    for (w <- Seq((2024, 2025), (2024, 2024), (2015, 2025)))
+      r(ge(Some(w))) should not be oldFormula
+    // a COAUTHORED_WITH edge carrying the old-formula id is rejected on validation
+    Validation.validate(graphEdge.copy(edgeId = oldFormula)).left.map(_.codes) shouldBe
+      Left(Set(ErrorCode.IdMismatch))
+    // a window is required exactly for windowed types
+    ge(None).isLeft shouldBe true
+    ge(Some((2025, 2024))).isLeft shouldBe true
+    StableIds
+      .graphEdgeId(
+        EdgeType.Authored,
+        ResearcherA,
+        Work1,
+        "graph-v1",
+        Seq(Work1),
+        Some((2024, 2025))
+      )
+      .isLeft shouldBe true
+    EdgeType.values.filter(_.windowed).toSeq shouldBe Seq(EdgeType.CoauthoredWith)
   }
 
   test("graph edge ID: source evidence is part of the ID; duplicates and order do not matter") {
@@ -169,7 +236,8 @@ class StableIdsSpec extends AnyFunSuite with Matchers {
         ResearcherA,
         ResearcherB,
         "graph-v1",
-        Seq(Work1, Work2, Work1)
+        Seq(Work1, Work2, Work1),
+        Some((2024, 2025))
       )
     )
     val b = r(
@@ -178,7 +246,8 @@ class StableIdsSpec extends AnyFunSuite with Matchers {
         ResearcherA,
         ResearcherB,
         "graph-v1",
-        Seq(Work2, Work1)
+        Seq(Work2, Work1),
+        Some((2024, 2025))
       )
     )
     val c = r(
@@ -187,19 +256,41 @@ class StableIdsSpec extends AnyFunSuite with Matchers {
         ResearcherA,
         ResearcherB,
         "graph-v1",
-        Seq(Work1)
+        Seq(Work1),
+        Some((2024, 2025))
       )
     )
     a shouldBe b
     c should not be a
     StableIds
-      .graphEdgeId(EdgeType.CoauthoredWith, ResearcherA, ResearcherA, "graph-v1", Seq(Work1))
+      .graphEdgeId(
+        EdgeType.CoauthoredWith,
+        ResearcherA,
+        ResearcherA,
+        "graph-v1",
+        Seq(Work1),
+        Some((2024, 2025))
+      )
       .isLeft shouldBe true
     StableIds
-      .graphEdgeId(EdgeType.CoauthoredWith, ResearcherA, ResearcherB, "graph-v1", Seq.empty)
+      .graphEdgeId(
+        EdgeType.CoauthoredWith,
+        ResearcherA,
+        ResearcherB,
+        "graph-v1",
+        Seq.empty,
+        Some((2024, 2025))
+      )
       .isLeft shouldBe true
     StableIds
-      .graphEdgeId(EdgeType.CoauthoredWith, ResearcherA, ResearcherB, "graph-v1", Seq(null))
+      .graphEdgeId(
+        EdgeType.CoauthoredWith,
+        ResearcherA,
+        ResearcherB,
+        "graph-v1",
+        Seq(null),
+        Some((2024, 2025))
+      )
       .isLeft shouldBe true
   }
 

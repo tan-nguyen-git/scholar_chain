@@ -1,0 +1,188 @@
+{
+  "algorithms": [
+    {
+      "algorithm": "label-propagation",
+      "algorithmVersion": "lpa-v1",
+      "approximation": null,
+      "deterministic": false,
+      "limitations": [
+        "Result depends on partitioning and iteration order even with a fixed seed.",
+        "Communities are not guaranteed to be connected; the resolution of small groups is poor."
+      ],
+      "parameters": {
+        "maxIterations": "20",
+        "tieBreak": "smallest-label"
+      },
+      "seed": 42
+    },
+    {
+      "algorithm": "cross-community-degree",
+      "algorithmVersion": "bridge-v1",
+      "approximation": "betweenness from 64 uniformly sampled BFS sources, scaled by n/64",
+      "deterministic": true,
+      "limitations": [
+        "Depends on the community assignment: another method gives other bridges.",
+        "Low-degree researchers get extreme participation coefficients."
+      ],
+      "parameters": {
+        "betweennessSources": "64",
+        "communityMethod": "label-propagation/lpa-v1"
+      },
+      "seed": 42
+    },
+    {
+      "algorithm": "k-core-peeling",
+      "algorithmVersion": "kcore-v1",
+      "approximation": null,
+      "deterministic": true,
+      "limitations": [
+        "Edge weights are ignored; multi-edges collapse to one edge."
+      ],
+      "parameters": {
+        "maxRounds": "100"
+      },
+      "seed": null
+    },
+    {
+      "algorithm": "bounded-bfs",
+      "algorithmVersion": "bfs-v1",
+      "approximation": null,
+      "deterministic": true,
+      "limitations": [
+        "Paths longer than maxHops are not searched."
+      ],
+      "parameters": {
+        "maxHops": "6",
+        "tieBreak": "lexicographically-smallest-node-sequence"
+      },
+      "seed": null
+    }
+  ],
+  "codeVersion": "git-0123abc",
+  "configDigest": "sha256:768490c8d1c8cb150aae2263efa9d1b1e1890dc7d56512a6078777613388f189",
+  "counts": {
+    "COAUTHOR_EDGES": 340,
+    "COMPONENTS": 17,
+    "DROPPED_SELF_PAIRS": 2
+  },
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "inputs": [
+    {
+      "identityPolicyVersion": null,
+      "name": "pair-candidate",
+      "producerRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "recordCount": 12,
+      "snapshot": {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "source": "DBLP"
+      },
+      "uri": "s3://scholarchain-curated/export/v1/pair-candidate/dataset=dblp/snapshot=2026-10-01"
+    },
+    {
+      "identityPolicyVersion": "er-researcher-v1",
+      "name": "cluster-assignment",
+      "producerRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "recordCount": 28,
+      "snapshot": {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "source": "DBLP"
+      },
+      "uri": "s3://scholarchain-curated/er/v1/cluster-assignment/dataset=dblp/snapshot=2026-10-01"
+    }
+  ],
+  "invariantFailures": [
+    {
+      "count": 1,
+      "description": "An authorship references a researcher absent from the researcher table",
+      "examples": [
+        "mnt:d8ee2597d9a70f25874c41bbc124d9c219748c713df7f5e11b53191abd38d04e"
+      ],
+      "invariant": "AUTHORSHIP_POINTS_TO_MISSING_RESEARCHER"
+    }
+  ],
+  "outputs": [
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 4,
+      "recordCount": 120,
+      "table": "NODES",
+      "uri": "s3://scholarchain-curated/analytics/v1/node/graph=graph-v1/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": null
+    },
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 4,
+      "recordCount": 340,
+      "table": "EDGES",
+      "uri": "s3://scholarchain-curated/analytics/v1/edge/graph=graph-v1/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": null
+    },
+    {
+      "format": "PARQUET",
+      "partitionColumns": [
+        "windowId"
+      ],
+      "partitionCount": 2,
+      "recordCount": 90,
+      "table": "RESEARCHER_METRICS",
+      "uri": "s3://scholarchain-curated/analytics/v1/researcher-metrics/graph=graph-v1/window=range-2024-2025/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": "range-2024-2025"
+    },
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 1,
+      "recordCount": 35,
+      "table": "SEMANTIC_SUMMARIES",
+      "uri": "s3://scholarchain-curated/analytics/v1/semantic-summary/graph=graph-v1/window=range-2024-2025/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": "range-2024-2025"
+    }
+  ],
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "reproducibilityKey": "sha256:a34ec4a17335ece03dd3e033867c6333f70c2cc1cd01bbae4b779ddc246f187e",
+  "runId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "schemaVersion": 1,
+  "seed": 42,
+  "status": "COMPLETED_WITH_INVARIANT_FAILURES",
+  "windows": [
+    {
+      "endYear": 2024,
+      "inclusionRule": "year-in-closed-range-undated-excluded-v1",
+      "kind": "YEARLY_SNAPSHOT",
+      "label": "year-2024",
+      "startYear": 2024
+    },
+    {
+      "endYear": 2025,
+      "inclusionRule": "year-in-closed-range-undated-excluded-v1",
+      "kind": "FIXED_RANGE",
+      "label": "2024-2025",
+      "startYear": 2024
+    }
+  ]
+}

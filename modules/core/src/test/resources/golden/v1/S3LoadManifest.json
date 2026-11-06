@@ -1,0 +1,71 @@
+{
+  "bucketName": "scholarchain-curated",
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "keyPrefix": "analytics/v1/",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "tables": [
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 4,
+      "recordCount": 120,
+      "table": "NODES",
+      "uri": "s3://scholarchain-curated/analytics/v1/node/graph=graph-v1/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": null
+    },
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 4,
+      "recordCount": 340,
+      "table": "EDGES",
+      "uri": "s3://scholarchain-curated/analytics/v1/edge/graph=graph-v1/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": null
+    },
+    {
+      "format": "PARQUET",
+      "partitionColumns": [
+        "windowId"
+      ],
+      "partitionCount": 2,
+      "recordCount": 90,
+      "table": "RESEARCHER_METRICS",
+      "uri": "s3://scholarchain-curated/analytics/v1/researcher-metrics/graph=graph-v1/window=range-2024-2025/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": "range-2024-2025"
+    },
+    {
+      "format": "PARQUET",
+      "partitionColumns": [],
+      "partitionCount": 1,
+      "recordCount": 35,
+      "table": "SEMANTIC_SUMMARIES",
+      "uri": "s3://scholarchain-curated/analytics/v1/semantic-summary/graph=graph-v1/window=range-2024-2025/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "windowId": "range-2024-2025"
+    }
+  ],
+  "windowIds": [
+    "range-2024-2025"
+  ]
+}

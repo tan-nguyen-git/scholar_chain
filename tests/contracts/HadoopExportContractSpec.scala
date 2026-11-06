@@ -3,11 +3,10 @@ package scholarchain.contracts
 import java.io.{BufferedReader, InputStreamReader}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.{Files, Path as NioPath}
-import java.util.zip.GZIPInputStream
+import java.util.zip.{GZIPInputStream, GZIPOutputStream}
 
 import scala.jdk.CollectionConverters.*
 
-import org.apache.spark.SparkConf
 import org.apache.spark.sql.SparkSession
 import org.scalatest.BeforeAndAfterAll
 import org.scalatest.funsuite.AnyFunSuite
@@ -17,7 +16,7 @@ import scholarchain.core.ids.CanonicalPair
 import scholarchain.core.json.{Json, Utf8Order}
 import scholarchain.core.model.*
 import scholarchain.hadoop.testkit.Fx
-import scholarchain.spark.{CoauthorGraphBuilder, GraphBuildConfig}
+import scholarchain.spark.{AnalyticsRun, DecodedInput, ExportLocation, ExportReader, RecordKind}
 import upickle.default.ReadWriter
 
 /**
@@ -49,7 +48,10 @@ final class HadoopExportContractSpec extends AnyFunSuite with BeforeAndAfterAll 
     new Chain(tmp.resolve("syn"), dblpFile(tmp, "syn.xml", body), C).run()
   }
 
-  override protected def afterAll(): Unit = { deleteTree(tmp); super.afterAll() }
+  override protected def afterAll(): Unit = {
+    try if (sparkStarted) spark.stop()
+    finally { deleteTree(tmp); super.afterAll() }
+  }
 
   private def gzCount(p: NioPath): Long = {
     val r = new BufferedReader(
@@ -347,54 +349,194 @@ final class HadoopExportContractSpec extends AnyFunSuite with BeforeAndAfterAll 
     assert(manifest(ch, ExportFamily.Work).provenance.pipelineRunId == other.runId)
   }
 
-  test(
-    "Spark consumer: J09 team lines wrapped as S05 envelopes give Spark the same pair-occurrence count as J08"
-  ) {
-    val spark = SparkSession
-      .builder()
-      .config(
-        new SparkConf(false)
-          .setMaster("local[2]")
-          .setAppName("scholarchain-hadoop-export-contract")
-          .set("spark.ui.enabled", "false")
-          .set("spark.driver.host", "127.0.0.1")
-          .set("spark.driver.bindAddress", "127.0.0.1")
-      )
-      .getOrCreate()
-    try {
-      spark.sparkContext.setLogLevel("ERROR")
-      for ((n, c) <- chains) {
-        val lines = partLines(c, ExportFamily.Team).flatten.map(l =>
-          """{"type":"publication-team","record":""" + l + "}"
-        )
-        val teams = decoded[PublicationTeam](c, ExportFamily.Team)
-        val graph = CoauthorGraphBuilder.fromJsonLines(
-          spark.sparkContext.parallelize(lines, 2),
-          GraphBuildConfig(1900, 2100, "exact-v1", RunId, Some("contract-test"))
-        )
-        try {
-          assert(graph.counts.rejectedLines == 0L, n)
-          assert(graph.counts.publications == teams.size.toLong, n)
-          val j08 = c.pairRecords.size.toLong
-          assert(graph.counts.publicationPairOccurrences == j08, n)
-          assert(
-            graph.counts.publicationPairOccurrences == teams
-              .map(t => t.teamSize.toLong * (t.teamSize - 1) / 2)
-              .sum,
-            n
-          )
-          assert(graph.counts.authorIds == teams.flatMap(_.researcherIds).distinct.size.toLong, n)
-          assert(
-            graph.counts.coauthorEdges == c.pairRecords
-              .map(p => (p.researcherA, p.researcherB))
-              .distinct
-              .size
-              .toLong,
-            n
-          )
-        } finally graph.release()
+  // ---- Spark consumer side (Phase 6): bare J09 export -> ExportReader / AnalyticsRun ----------------
+
+  private var sparkStarted = false
+  private lazy val spark: SparkSession = {
+    sparkStarted = true
+    SparkConsumerSupport.newSession("scholarchain-j09-contract")
+  }
+
+  private def loc(chain: Chain): ExportLocation =
+    ExportLocation(chain.exportOut.toString, "dblp", "2026-11-01", RunId)
+
+  private def read(chain: Chain, f: ExportFamily): DecodedInput =
+    ExportReader.readFamily(
+      spark,
+      loc(chain),
+      f,
+      ExportReader.Families.collectFirst { case (`f`, k) => k }.get
+    )
+
+  /** Copies a whole J09 export tree so a test can damage the copy and leave the producer output. */
+  private def copyTree(from: NioPath, to: NioPath): Unit = {
+    val s = Files.walk(from)
+    try
+      s.iterator().asScala.toVector.foreach { p =>
+        val t = to.resolve(from.relativize(p).toString)
+        if (Files.isDirectory(p)) Files.createDirectories(t)
+        // Hadoop's local filesystem keeps a .<name>.crc beside each file; a copy that is then
+        // edited must not carry the stale checksum, or the read fails before the reader's checks.
+        else if (!p.getFileName.toString.endsWith(".crc")) Files.copy(p, t)
       }
-    } finally spark.stop()
+    finally s.close()
+  }
+
+  private def writeGz(p: NioPath, lines: Seq[String]): Unit = {
+    val o = new GZIPOutputStream(Files.newOutputStream(p))
+    try o.write(lines.map(_ + "\n").mkString.getBytes(UTF_8))
+    finally o.close()
+  }
+
+  private def part(root: NioPath, chain: Chain, f: ExportFamily, i: Int): NioPath =
+    exportDir(root, chain.c, f).resolve(SparkExport.partFileName(i, ExportCompression.Gzip))
+
+  private def damaged(name: String, chain: Chain): NioPath = {
+    val root = tmp.resolve(s"damaged-$name-${System.nanoTime()}")
+    copyTree(chain.exportOut, root)
+    root
+  }
+
+  private def damagedLoc(root: NioPath): ExportLocation =
+    ExportLocation(root.toString, "dblp", "2026-11-01", RunId)
+
+  private def readAt(root: NioPath, f: ExportFamily): DecodedInput =
+    ExportReader.readFamily(
+      spark,
+      damagedLoc(root),
+      f,
+      ExportReader.Families.collectFirst { case (`f`, k) => k }.get
+    )
+
+  test(
+    "Spark ExportReader: every J09 family of the real producer output verifies against its manifest and decodes with 0 rejects"
+  ) {
+    for ((n, c) <- chains; f <- ExportFamily.values) {
+      val m = manifest(c, f)
+      val in = read(c, f)
+      try {
+        assert(in.rejected == 0L, s"$n ${f.wire}: ${in.rejectExamples}")
+        assert(in.rawLines == m.recordCount && in.valid == m.recordCount, s"$n ${f.wire}")
+        assert(in.manifest.contains(m), s"$n ${f.wire}: reader manifest differs from core decode")
+      } finally in.release()
+    }
+  }
+
+  test(
+    "Spark AnalyticsRun over the real J09 export: pair occurrences equal Hadoop J08, nothing unmapped, edges equal distinct pairs, COMPLETED"
+  ) {
+    for ((n, c) <- chains) {
+      val dir = Files.createTempDirectory(tmp, "analytics-")
+      val mentions = decoded[AuthorMention](c, ExportFamily.AuthorMention)
+      val assignments = dir.resolve("er/cluster-assignments.jsonl")
+      assert(SparkConsumerSupport.writeNameAssignments(mentions, assignments) == mentions.size)
+      val cfg = SparkConsumerSupport.config(
+        loc(c),
+        assignments,
+        dir.resolve("out"),
+        Vector(TimeWindow.range(1900, 2100, "all-years"))
+      )
+      val r = AnalyticsRun.run(spark, cfg)
+      spark.catalog.clearCache()
+      val k = r.manifest.counts
+      val j08 = c.pairRecords
+      assert(
+        r.manifest.status == SparkRunStatus.Completed,
+        s"$n ${AnalyticsRun.describe(r.manifest.invariantFailures)}"
+      )
+      assert(k("PAIR_OCCURRENCES_RAW") == j08.size.toLong, n)
+      assert(k("PAIR_UNMAPPED") == 0L && k("PAIR_SELF_DROPPED") == 0L, n)
+      assert(
+        k("COAUTHOR_EDGES") == j08.map(p => (p.researcherA, p.researcherB)).distinct.size.toLong,
+        n
+      )
+      assert(
+        k("INPUT_RECORDS_" + ExportFamily.Team.wire) == decoded[PublicationTeam](
+          c,
+          ExportFamily.Team
+        ).size.toLong,
+        n
+      )
+      assert(k("INPUT_RECORDS_CLUSTER_ASSIGNMENT") == mentions.size.toLong, n)
+      assert(r.manifest.identityPolicyVersion == SparkConsumerSupport.ErPolicy, n)
+      assert(r.manifest.inputs.nonEmpty && r.manifest.provenance.sources.nonEmpty, n)
+    }
+  }
+
+  test("Spark ExportReader refuses a family directory without _manifest.json (incomplete export)") {
+    val root = damaged("nomanifest", sample)
+    Files.delete(exportDir(root, C, ExportFamily.Team).resolve(SparkExport.ManifestFileName))
+    val e = intercept[IllegalStateException](readAt(root, ExportFamily.Team))
+    assert(e.getMessage.contains("incomplete export"), e.getMessage)
+  }
+
+  test("Spark ExportReader refuses a manifest whose part file is missing") {
+    val root = damaged("nopart", sample)
+    Files.delete(part(root, sample, ExportFamily.Work, 1))
+    val e = intercept[IllegalStateException](readAt(root, ExportFamily.Work))
+    assert(e.getMessage.contains("absent"), e.getMessage)
+  }
+
+  test("Spark ExportReader refuses a part that lost a line (manifest count mismatch)") {
+    val root = damaged("lostline", sample)
+    val target = (0 until Parts)
+      .map(part(root, sample, ExportFamily.PairCandidate, _))
+      .find(p => Fx.gzLines(p).nonEmpty)
+      .get
+    writeGz(target, Fx.gzLines(target).dropRight(1))
+    val e = intercept[IllegalStateException](readAt(root, ExportFamily.PairCandidate))
+    assert(e.getMessage.contains("record count mismatch"), e.getMessage)
+  }
+
+  test("Spark ExportReader refuses a manifest that names another family") {
+    val root = damaged("wrongfamily", sample)
+    Files.copy(
+      exportDir(root, C, ExportFamily.Work).resolve(SparkExport.ManifestFileName),
+      exportDir(root, C, ExportFamily.Team).resolve(SparkExport.ManifestFileName),
+      java.nio.file.StandardCopyOption.REPLACE_EXISTING
+    )
+    val e = intercept[IllegalStateException](readAt(root, ExportFamily.Team))
+    assert(e.getMessage.contains("expected TEAM"), e.getMessage)
+  }
+
+  test("Spark ExportReader refuses an export requested under another dataset version") {
+    val other = loc(sample).copy(datasetVersion = "2099-01-01")
+    intercept[IllegalStateException](
+      ExportReader.readFamily(spark, other, ExportFamily.Team, RecordKind.Team)
+    )
+  }
+
+  test(
+    "Spark ExportReader counts, never silently drops, a corrupted line whose count still matches the manifest"
+  ) {
+    val root = damaged("corrupt", sample)
+    val target = (0 until Parts)
+      .map(part(root, sample, ExportFamily.Team, _))
+      .find(p => Fx.gzLines(p).nonEmpty)
+      .get
+    val lines = Fx.gzLines(target)
+    writeGz(target, "{not json}" +: lines.tail)
+    val in = readAt(root, ExportFamily.Team)
+    try {
+      assert(in.rejected == 1L && in.rawLines == manifest(sample, ExportFamily.Team).recordCount)
+      assert(in.valid == in.rawLines - 1L && in.rejectExamples.size == 1)
+    } finally in.release()
+  }
+
+  test("Spark AnalyticsRun refuses assignments produced under another identity policy") {
+    val dir = Files.createTempDirectory(tmp, "policy-")
+    val mentions = decoded[AuthorMention](sample, ExportFamily.AuthorMention)
+    val assignments = dir.resolve("er/cluster-assignments.jsonl")
+    SparkConsumerSupport.writeNameAssignments(mentions, assignments)
+    val cfg = SparkConsumerSupport.config(
+      loc(sample),
+      assignments,
+      dir.resolve("out"),
+      Vector(TimeWindow.range(1900, 2100, "all-years")),
+      policy = "er-researcher-v2"
+    )
+    val e = intercept[IllegalStateException](AnalyticsRun.run(spark, cfg))
+    assert(e.getMessage.contains("identity policy"), e.getMessage)
   }
 
   test(
@@ -428,35 +570,25 @@ final class HadoopExportContractSpec extends AnyFunSuite with BeforeAndAfterAll 
     assert(ids.nonEmpty && ids.distinct.size == ids.size)
     assert(manifest(chain, ExportFamily.Work).recordCount == ids.size.toLong)
   }
-
-  test("OBSERVED interface gap: Spark's builder reads S05 envelopes, not bare J09 export lines") {
-    val spark = SparkSession
-      .builder()
-      .config(
-        new SparkConf(false)
-          .setMaster("local[1]")
-          .setAppName("scholarchain-bare-line")
-          .set("spark.ui.enabled", "false")
-          .set("spark.driver.host", "127.0.0.1")
-          .set("spark.driver.bindAddress", "127.0.0.1")
-      )
-      .getOrCreate()
+  test(
+    "the S05 envelope format is rejected: team lines wrapped as {type, record} under a matching manifest are all counted as rejects"
+  ) {
+    val teams = decoded[PublicationTeam](sample, ExportFamily.Team)
+    assert(teams.nonEmpty)
+    val envelope = (l: String) => """{"type":"publication-team","record":""" + l + "}"
+    assert(
+      RecordKind.Team.decode(envelope(partLines(sample, ExportFamily.Team).flatten.head)).isLeft
+    )
+    val root = damaged("envelope", sample)
+    (0 until Parts).foreach { i =>
+      val p = part(root, sample, ExportFamily.Team, i)
+      writeGz(p, Fx.gzLines(p).map(envelope))
+    }
+    // line counts are unchanged, so manifest verification passes and the codec is what refuses
+    val in = readAt(root, ExportFamily.Team)
     try {
-      val lines = partLines(sample, ExportFamily.Team).flatten
-      val graph = CoauthorGraphBuilder.fromJsonLines(
-        spark.sparkContext.parallelize(lines, 1),
-        GraphBuildConfig(1900, 2100, "exact-v1", RunId, Some("contract-test"))
-      )
-      try {
-        println(
-          s"OBSERVED bare export lines into Spark builder: input=${graph.counts.inputLines} rejected=${graph.counts.rejectedLines}"
-        )
-        // Not an assertion about correctness: rejected lines are counted, never dropped silently.
-        assert(graph.counts.inputLines == lines.size.toLong)
-        assert(
-          graph.counts.rejectedLines + graph.counts.publications + graph.counts.outsideWindowTeams == lines.size.toLong
-        )
-      } finally graph.release()
-    } finally spark.stop()
+      assert(in.rawLines == teams.size.toLong)
+      assert(in.rejected == teams.size.toLong && in.valid == 0L)
+    } finally in.release()
   }
 }

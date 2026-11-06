@@ -1,0 +1,51 @@
+{
+  "algorithm": {
+    "algorithm": "sampled-bfs",
+    "algorithmVersion": "sbfs-v1",
+    "approximation": "BFS from sampled sources only; no all-pairs computation",
+    "deterministic": true,
+    "limitations": [
+      "Estimates only; maxObservedDistance is a lower bound of the diameter."
+    ],
+    "parameters": {
+      "percentile": "0.9",
+      "sources": "2"
+    },
+    "seed": 42
+  },
+  "averagePathLength": 1.75,
+  "componentId": "cc:925008b67ef34bf2be5786990c4745bd190dd0f74050de15c2373d3aa70907b0",
+  "componentSize": 5,
+  "effectiveDiameter": 2,
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "maxObservedDistance": 3,
+  "percentile": 0.9,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "sampledPairs": 8,
+  "sampledSources": 2,
+  "schemaVersion": 1,
+  "windowEndYear": 2025,
+  "windowId": "range-2024-2025",
+  "windowStartYear": 2024
+}

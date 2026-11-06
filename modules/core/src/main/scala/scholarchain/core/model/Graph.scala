@@ -344,11 +344,21 @@ object GraphNode {
  * logical edge is one. Self-loops are rejected.
  *
  * COAUTHORED_WITH edges must carry the properties `coauthorEdgeId`, `jointPublicationCount`,
- * `firstCollaborationYear`, and `lastCollaborationYear`; their supporting record IDs are the work
- * IDs (or a stable pointer).
+ * `firstCollaborationYear`, `lastCollaborationYear`, `windowStartYear` and `windowEndYear`; their
+ * supporting record IDs are the work IDs (or a stable pointer).
+ *
+ * Breaking change within schemaVersion 1, deliberate and made before any load: the COAUTHORED_WITH
+ * edge ID formula now includes the window, and `windowStartYear` and `windowEndYear` became
+ * required properties. Nothing had been persisted or loaded; any earlier output with old-formula
+ * IDs (or without the window properties) must be regenerated and now fails validation. Consumers,
+ * in particular the Phase 7 loaders, must treat COAUTHORED_WITH edge IDs as window-scoped (one edge
+ * per window). The human approved this in session ("all recommended").
  *
  * @param edgeId
- *   `StableIds.graphEdgeId(edgeType, fromId, toId, policyVersion, supportingRecordIds)`
+ *   `StableIds.graphEdgeId(edgeType, fromId, toId, policyVersion, supportingRecordIds, window)`.
+ *   COAUTHORED_WITH edges are one per window: the ID includes the `windowStartYear` and
+ *   `windowEndYear` properties (required), so one pair has a different ID in every window table.
+ *   Other edge types have no window and no window in their ID.
  * @param supportingRecordIds
  *   source evidence of the edge; distinct and sorted by unsigned UTF-8 byte order
  */
@@ -372,8 +382,22 @@ object GraphEdge {
       "coauthorEdgeId",
       "jointPublicationCount",
       "firstCollaborationYear",
-      "lastCollaborationYear"
+      "lastCollaborationYear",
+      "windowStartYear",
+      "windowEndYear"
     )
+
+  /**
+   * The window of a windowed edge from its `windowStartYear` and `windowEndYear` properties; absent
+   * for edge types that are not windowed or when the properties are not integers.
+   */
+  def windowOf(edgeType: EdgeType, props: Map[String, String]): Option[(Int, Int)] =
+    if (edgeType == null || !edgeType.windowed || props == null) None
+    else
+      for {
+        s <- props.get("windowStartYear").flatMap(_.toIntOption)
+        e <- props.get("windowEndYear").flatMap(_.toIntOption)
+      } yield (s, e)
 
   private def coauthorProperties(props: Map[String, String]): Errors = {
     val missing = CoauthorProperties.filterNot(props.contains)
@@ -389,6 +413,8 @@ object GraphEdge {
       val joint = props("jointPublicationCount").toLongOption
       val first = props("firstCollaborationYear").toIntOption
       val last = props("lastCollaborationYear").toIntOption
+      val winStart = props("windowStartYear").toIntOption
+      val winEnd = props("windowEndYear").toIntOption
       id(props("coauthorEdgeId"), IdKind.CoauthorEdge, "properties.coauthorEdgeId") ++
         check(
           joint.exists(_ >= 1L),
@@ -402,8 +428,29 @@ object GraphEdge {
           ErrorCode.Invariant,
           "collaboration years must be integers"
         ) ++
+        check(
+          winStart.isDefined && winEnd.isDefined,
+          "properties",
+          ErrorCode.Invariant,
+          "windowStartYear and windowEndYear must be integers"
+        ) ++
+        ((winStart, winEnd) match {
+          case (Some(s), Some(e)) => window(s, e, "properties.window")
+          case _ => ok
+        }) ++
         ((first, last) match {
-          case (Some(f), Some(l)) => window(f, l, "properties.collaborationYears")
+          case (Some(f), Some(l)) =>
+            window(f, l, "properties.collaborationYears") ++
+              ((winStart, winEnd) match {
+                case (Some(s), Some(e)) =>
+                  check(
+                    f >= s && l <= e,
+                    "properties.collaborationYears",
+                    ErrorCode.TimeWindow,
+                    s"collaboration years $f-$l must lie inside the window $s-$e"
+                  )
+                case _ => ok
+              })
           case _ => ok
         })
     }
@@ -460,7 +507,14 @@ object GraphEdge {
     else
       derived(
         e.edgeId,
-        StableIds.graphEdgeId(e.edgeType, e.fromId, e.toId, e.policyVersion, support),
+        StableIds.graphEdgeId(
+          e.edgeType,
+          e.fromId,
+          e.toId,
+          e.policyVersion,
+          support,
+          windowOf(e.edgeType, e.properties)
+        ),
         "edgeId"
       )
   }
@@ -483,7 +537,8 @@ object GraphEdge {
       ) (toId, fromId)
       else (fromId, toId)
     val support = supportingRecordIds.distinct.sorted(using Utf8Order.ordering)
-    withId(StableIds.graphEdgeId(edgeType, f, t, policyVersion, support), "edgeId") { eid =>
+    val win = windowOf(edgeType, properties)
+    withId(StableIds.graphEdgeId(edgeType, f, t, policyVersion, support, win), "edgeId") { eid =>
       GraphEdge(family.current, eid, edgeType, f, t, policyVersion, support, properties, provenance)
     }
   }

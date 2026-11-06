@@ -1,0 +1,49 @@
+{
+  "algorithm": {
+    "algorithm": "k-core-peeling",
+    "algorithmVersion": "kcore-v1",
+    "approximation": null,
+    "deterministic": true,
+    "limitations": [
+      "Edge weights are ignored; multi-edges collapse to one edge."
+    ],
+    "parameters": {
+      "maxRounds": "100"
+    },
+    "seed": null
+  },
+  "coreSizes": {
+    "0": 1,
+    "1": 2,
+    "2": 3
+  },
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "maxCoreness": 2,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "researcherCount": 6,
+  "schemaVersion": 1,
+  "windowEndYear": 2025,
+  "windowId": "range-2024-2025",
+  "windowStartYear": 2024
+}

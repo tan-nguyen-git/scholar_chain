@@ -1,0 +1,48 @@
+{
+  "averageCoauthorsPerPaperDelta": 0.5,
+  "communityOverlap": 0.4,
+  "componentOverlap": 0.5,
+  "componentSizeNext": 5,
+  "componentSizePrevious": 4,
+  "crossCommunityDegreeDelta": 1,
+  "distinctCoauthorsDelta": 2,
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "inclusionRule": "year-in-closed-range-undated-excluded-v1",
+  "limitations": [
+    "Community overlap compares member sets; communities are not tracked across windows by ID.",
+    "A delta compares two windows only; it does not show what happened in between."
+  ],
+  "maxCoauthorsPerPaperDelta": -1,
+  "nextWindowEndYear": 2024,
+  "nextWindowId": "yearly-2024",
+  "nextWindowStartYear": 2024,
+  "participationCoefficientDelta": 0.25,
+  "presence": "BOTH",
+  "previousWindowEndYear": 2023,
+  "previousWindowId": "yearly-2023",
+  "previousWindowStartYear": 2023,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "researcherId": "orcid:0000-0002-1825-0097",
+  "schemaVersion": 1
+}

@@ -541,6 +541,33 @@ class ValidationSpec extends AnyFunSuite with Matchers {
   }
 
   test("graph edges: COAUTHORED_WITH requires its collaboration properties") {
+    // an ID computed before windows were part of it (v1 formula) is rejected
+    codesOf(
+      graphEdge.copy(
+        edgeId = "ge:54a7a5df6d7b2e9063ac60ab08be89946a513189244af3c1267e6ba8f6374542"
+      )
+    ) should contain(ErrorCode.IdMismatch)
+    // the window properties are required and decide the ID
+    codesOf(graphEdge.copy(properties = graphEdge.properties - "windowStartYear")) should
+      contain(ErrorCode.Missing)
+    codesOf(graphEdge.copy(properties = graphEdge.properties - "windowEndYear")) should
+      contain(ErrorCode.Missing)
+    codesOf(
+      graphEdge.copy(properties = graphEdge.properties.updated("windowEndYear", "2030"))
+    ) should
+      contain(ErrorCode.IdMismatch)
+    codesOf(
+      graphEdge.copy(properties = graphEdge.properties.updated("windowStartYear", "x"))
+    ) should
+      contain(ErrorCode.Invariant)
+    codesOf(
+      graphEdge.copy(properties = graphEdge.properties.updated("windowStartYear", "2026"))
+    ) should
+      contain(ErrorCode.TimeWindow)
+    codesOf(
+      graphEdge.copy(properties = graphEdge.properties.updated("windowEndYear", "2024"))
+    ) should
+      contain(ErrorCode.TimeWindow)
     codesOf(graphEdge.copy(properties = Map.empty)) should contain(ErrorCode.Missing)
     codesOf(
       graphEdge.copy(properties = graphEdge.properties.updated("jointPublicationCount", "0"))

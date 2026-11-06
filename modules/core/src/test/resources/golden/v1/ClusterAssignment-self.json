@@ -1,0 +1,31 @@
+{
+  "assignmentId": "asg:ceef7ed4727ae0e526c87c35723071df89702fa06a441372957619d7757c4b40",
+  "clusterSize": 1,
+  "confidence": 1,
+  "decisionId": null,
+  "identityPolicyVersion": "er-researcher-v1",
+  "mentionId": "mnt:d8ee2597d9a70f25874c41bbc124d9c219748c713df7f5e11b53191abd38d04e",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "hadoop.candidate-join",
+    "transformationVersion": "1.0.0"
+  },
+  "researcherId": "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b",
+  "schemaVersion": 1
+}

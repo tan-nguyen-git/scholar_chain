@@ -43,6 +43,24 @@ enum SchemaFamily(val wire: String, val current: Int, val supported: Set[Int]) {
   case AdjudicationRequestV extends SchemaFamily("AdjudicationRequest", 1, Set(1))
   case AdjudicationModelOutputV extends SchemaFamily("AdjudicationModelOutput", 1, Set(1))
   case AdjudicationResponseV extends SchemaFamily("AdjudicationResponse", 1, Set(1))
+  case ClusterAssignmentV extends SchemaFamily("ClusterAssignment", 1, Set(1))
+  case ConnectedComponentV extends SchemaFamily("ConnectedComponent", 1, Set(1))
+  case ComponentSummaryV extends SchemaFamily("ComponentSummary", 1, Set(1))
+  case CommunityMembershipV extends SchemaFamily("CommunityMembership", 1, Set(1))
+  case CommunitySummaryV extends SchemaFamily("CommunitySummary", 1, Set(1))
+  case CrossCommunityEdgeV extends SchemaFamily("CrossCommunityEdge", 1, Set(1))
+  case PathEvidenceV extends SchemaFamily("PathEvidence", 1, Set(1))
+  case PathLengthEstimateV extends SchemaFamily("PathLengthEstimate", 1, Set(1))
+  case KCoreSummaryV extends SchemaFamily("KCoreSummary", 1, Set(1))
+  case BridgeMeasureV extends SchemaFamily("BridgeMeasure", 1, Set(1))
+  case SemanticSummaryV extends SchemaFamily("SemanticSummary", 1, Set(1))
+  case SparkRunManifestV extends SchemaFamily("SparkRunManifest", 1, Set(1))
+  case NeptuneLoadManifestV extends SchemaFamily("NeptuneLoadManifest", 1, Set(1))
+  case DynamoDbLoadManifestV extends SchemaFamily("DynamoDbLoadManifest", 1, Set(1))
+  case S3VectorsLoadManifestV extends SchemaFamily("S3VectorsLoadManifest", 1, Set(1))
+  case S3LoadManifestV extends SchemaFamily("S3LoadManifest", 1, Set(1))
+  case WindowDeltaV extends SchemaFamily("WindowDelta", 1, Set(1))
+  case WindowPairSummaryV extends SchemaFamily("WindowPairSummary", 1, Set(1))
 }
 
 /** Origin of a source record. Wire name equals the case's `wire` value. */
@@ -281,6 +299,12 @@ enum EdgeType(
         NodeType.values.toSet - NodeType.TextChunk,
         Set(NodeType.TextChunk)
       )
+
+  /**
+   * True when one logical edge exists per time window, so its ID includes the window's start and
+   * end year (COAUTHORED_WITH). The other types are not windowed and keep a window-free ID.
+   */
+  def windowed: Boolean = this == CoauthoredWith
 }
 
 /** Venue kind. */

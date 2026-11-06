@@ -1,0 +1,51 @@
+{
+  "algorithm": {
+    "algorithm": "label-propagation",
+    "algorithmVersion": "lpa-v1",
+    "approximation": null,
+    "deterministic": false,
+    "limitations": [
+      "Result depends on partitioning and iteration order even with a fixed seed.",
+      "Communities are not guaranteed to be connected; the resolution of small groups is poor."
+    ],
+    "parameters": {
+      "maxIterations": "20",
+      "tieBreak": "smallest-label"
+    },
+    "seed": 42
+  },
+  "communityId": "cm:35a4687af869bd979a7898b7121eea35eaeecb221e55ffc04bc3700258270fd0",
+  "crossCommunityEdgeCount": 1,
+  "crossCommunityWeight": 1,
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "internalEdgeCount": 1,
+  "internalWeight": 2,
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "size": 2,
+  "smallestMemberId": "orcid:0000-0002-1825-0097",
+  "windowEndYear": 2025,
+  "windowId": "range-2024-2025",
+  "windowStartYear": 2024
+}
