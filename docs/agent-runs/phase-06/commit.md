@@ -2,11 +2,11 @@
 
 Owner: human architect. Prepared by the orchestrator at the human's request on 2026-11-06, following the Phase 5 commit record outline.
 
-**Commit outline only. No Git commit has been created.** The human approved the Phase 6 work and findings in chat (“approved everything”). The current instruction is to prepare this record, not to run `git commit` or push.
+The human approved the Phase 6 work and findings in chat (“approved everything”) and explicitly authorized the commit on 2026-11-06. The implementation commit was created on 2026-11-06; no push was requested.
 
 | Field | Value |
 |---|---|
-| Commit hash | ____________________ |
+| Commit hash | `106dfe4` |
 | Commit message | `phase-06: temporal coauthorship graph and Spark analytics` |
 | Branch | `main` |
 | Base | `ac129cb` (`phase-05: record commit hash`) |
@@ -48,11 +48,11 @@ Confirm this list against `git status --short` at commit time. The current tree 
 - `sbt -batch check`: passed on the tree prepared for this commit, exit 0 (1288 seconds).
 - `git status --short`: review each path and stage only the approved Phase 6 paths.
 - Independent review: follow-up verdicts are **APPROVE WITH FINDINGS**; human acceptance is recorded above and in the decision record/chat. Preserve the findings and limitations in the commit message/body.
-- Commit hash and date: fill these after the human separately requests an actual commit.
+- Commit hash and date: `106dfe4`, created 2026-11-06.
 - Push: do not push unless separately requested.
 
-## After a future commit
+## Follow-up record
 
-- Record the commit hash in a follow-up update to this file, following the Phase 5 practice.
+- This file records the implementation commit in a follow-up commit, following the Phase 5 practice.
 - Use the resulting commit SHA (or a reproducible source/artifact digest) for any future run's `code=` value. Do not treat the historical `working-tree-on-ac129cb-review3` label as a code identity.
 - Phase 7 storage adapters and loading remain outside this Phase 6 commit.
