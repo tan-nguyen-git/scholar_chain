@@ -1,0 +1,32 @@
+{
+  "evidenceBundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+  "expiresAtEpochSeconds": 1796000000,
+  "operations": [
+    "DIRECT_COLLABORATION",
+    "COAUTHOR_BREADTH"
+  ],
+  "plannerVersion": "planner-v1",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "question": "Who has collaborated with Josiah Carberry since 2024?",
+  "questionHash": "sha256:ad3e0dc6d33e591c421171ea24f7358594bec78f62e9d7795f0ba6b51b2e5b13",
+  "revision": 2,
+  "schemaVersion": 1,
+  "startedAt": "2026-11-08T12:20:00Z",
+  "status": "ANSWERED",
+  "updatedAt": "2026-11-08T12:20:30Z"
+}

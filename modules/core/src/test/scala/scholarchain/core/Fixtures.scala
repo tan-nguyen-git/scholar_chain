@@ -1065,4 +1065,182 @@ object Fixtures {
     Vector(nodesRef, edgesRef, metricsRef, summariesRef),
     sparkProv
   )
+
+  // ---- Phase 7: storage ports, operational tables, vectors and load reports ----------------------
+
+  /** The loader's own run, distinct from the Spark run whose output it loads. */
+  val LoadRunId = "run-2c5f39cb-4b7e-4f2a-9c1d-8e3a7b6d5c4f"
+
+  val loadProv: Provenance = ok(
+    Provenance.create(
+      Vector(dblpSource),
+      LoadRunId,
+      "storage.load-neptune",
+      "1.0.0",
+      Some("git-0123abc")
+    )
+  )
+
+  val runLedger: RunLedger = RunLedger(
+    RunLedger.family.current,
+    RunId,
+    "spark.analyze-graph",
+    RunLedgerStatus.Succeeded,
+    "2026-11-08T12:00:00Z",
+    Some("2026-11-08T12:05:00Z"),
+    Map("NODES_WRITTEN" -> 2614L, "EDGES_WRITTEN" -> 2402L),
+    0L,
+    1L,
+    sparkProv
+  )
+
+  val entityLinkCache: EntityLinkCache = EntityLinkCache(
+    EntityLinkCache.family.current,
+    LinkKind.MentionToResearcher,
+    mention1.mentionId,
+    Some(ResearcherA),
+    MatchOutcome.Accepted,
+    MatchMethod.ExactIdentifier,
+    0.99,
+    "er-v1",
+    Some(decision.decisionId),
+    "2026-11-08T12:10:00Z",
+    Some(1796000000L),
+    prov
+  )
+
+  val SessionQuestion = "Who has collaborated with Josiah Carberry since 2024?"
+
+  val querySession: QuerySession = QuerySession(
+    QuerySession.family.current,
+    QueryId,
+    QuerySessionStatus.Answered,
+    SessionQuestion,
+    StableIds.textHash(SessionQuestion),
+    Vector(QueryOperation.DirectCollaboration, QueryOperation.CoauthorBreadth),
+    "planner-v1",
+    Some(bundle.bundleId),
+    "2026-11-08T12:20:00Z",
+    "2026-11-08T12:20:30Z",
+    Some(1796000000L),
+    2L,
+    queryProv
+  )
+
+  val ArtifactKey =
+    "analytics/v1/_load/graph=graph-v1/run=" + RunId + "/neptune-load-manifest.json"
+
+  val artifactRegistry: ArtifactRegistry = ArtifactRegistry(
+    ArtifactRegistry.family.current,
+    ArtifactKind.LoadManifest,
+    "scholarchain-curated",
+    ArtifactKey,
+    StableIds.textHash("neptune-load-manifest-bytes"),
+    Some("3cE2mLq1"),
+    4096L,
+    Some("NeptuneLoadManifest"),
+    Some(1L),
+    RunId,
+    "2026-11-08T12:30:00Z",
+    sparkProv
+  )
+
+  /** A key design for the run ledger: partition by run, sort by stage. */
+  val runLedgerKeyDesign: KeySpec =
+    KeySpec(OperationalTable.RunLedger, Vector("runId"), Vector("stageId"))
+
+  val textPointer: ObjectPointer =
+    ObjectPointer(
+      "scholarchain-rag",
+      "profiles/researcher/v1/carberry-2024-2025.json",
+      semanticSummary.textHash
+    )
+
+  val vectorMetadata: VectorMetadata = VectorMetadata(
+    VectorDocumentType.ResearcherProfile,
+    ResearcherA,
+    Some(ResearcherA),
+    None,
+    None,
+    None,
+    None,
+    None,
+    None,
+    Some(SourceType.Dblp),
+    Some(2024),
+    Some(2025),
+    None,
+    IdentityPolicy,
+    GraphPolicy,
+    RunId,
+    Map("venueType" -> "CONFERENCE")
+  )
+
+  val vectorRecord: VectorRecord = VectorRecord(
+    VectorRecord.family.current,
+    semanticSummary.summaryId,
+    VectorIndexName.ResearcherProfileV1,
+    vectorMetadata,
+    textPointer,
+    Some(Vector(0.125, -0.25, 0.5)),
+    Some("embed-v1"),
+    sparkProv
+  )
+
+  val vectorIndexSpec: VectorIndexSpec = VectorIndexSpec(
+    VectorIndexSpec.family.current,
+    VectorIndexName.ResearcherProfileV1,
+    "test-vector-bucket",
+    3,
+    DistanceMetric.Cosine,
+    VectorIndexName.ResearcherProfileV1.filterFields,
+    Some("embed-v1"),
+    sparkProv
+  )
+
+  /** Nodes were written: 119 of 120 rows inserted, one row refused. */
+  val nodeLoadResult: TableLoadResult = TableLoadResult(
+    OutputTable.Nodes,
+    None,
+    LoadTarget.Neptune,
+    "scholarchain-graph",
+    120L,
+    119L,
+    1L,
+    IdempotencyCounts(119L, 0L, 0L)
+  )
+
+  /** Edges were already present: a no-op load. */
+  val edgeLoadResult: TableLoadResult = TableLoadResult(
+    OutputTable.Edges,
+    Some(WinRangeId),
+    LoadTarget.Neptune,
+    "scholarchain-graph",
+    340L,
+    0L,
+    0L,
+    IdempotencyCounts(0L, 340L, 0L)
+  )
+
+  val loadRejection: LoadRejection = LoadRejection(
+    7L,
+    Some(graphEdge.edgeId),
+    LoadRejectionReason.ValidationFailure,
+    "edgeType COAUTHORED_WITH needs windowStartYear and windowEndYear properties"
+  )
+
+  val loadReport: LoadReport = LoadReport(
+    LoadReport.family.current,
+    LoadRunId,
+    RunId,
+    LoadTarget.Neptune,
+    Vector("scholarchain-graph"),
+    IdentityPolicy,
+    GraphPolicy,
+    "2026-11-08T13:00:00Z",
+    "2026-11-08T13:02:00Z",
+    Vector(nodeLoadResult, edgeLoadResult),
+    Vector(loadRejection),
+    loadProv
+  )
 }

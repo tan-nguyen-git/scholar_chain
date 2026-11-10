@@ -36,9 +36,15 @@ class ConfigSpec extends AnyFunSuite with Matchers {
 
   test("the versioned HOCON file loads into a typed configuration") {
     val c = ok(load())
-    c.configVersion shouldBe 1
+    c.configVersion shouldBe 2
     c.storage.rawBucket shouldBe "test-raw-bucket"
+    c.neptune.graphName shouldBe "scholarchain-graph"
     c.neptune.port shouldBe 8182
+    c.dynamodb.runLedgerTable shouldBe "test-run-ledger"
+    c.dynamodb.entityLinkCacheTable shouldBe "test-entity-link-cache"
+    c.dynamodb.querySessionTable shouldBe "test-query-session"
+    c.dynamodb.evidenceBundleTable shouldBe "test-evidence-bundle"
+    c.dynamodb.artifactRegistryTable shouldBe "test-artifact-registry"
     c.entityResolution.acceptThreshold shouldBe 0.9
     c.s3Vectors.indexes.topicInstitutions shouldBe "topic-institution-summary-v1"
     c.graph.windowStartYear shouldBe 2015
@@ -106,11 +112,27 @@ class ConfigSpec extends AnyFunSuite with Matchers {
     missing.size shouldBe ScholarChainConfig.KeyNames.size - 3
   }
 
-  test("unsupported configVersion is rejected") {
-    val r = load(fileEnv + (envName("configVersion") -> "2"))
-    codes(r) shouldBe Set(ErrorCode.UnsupportedSchemaVersion)
-    ScholarChainConfig.CurrentVersion shouldBe 1
-    ScholarChainConfig.SupportedVersions shouldBe Set(1)
+  test("unsupported configVersion is rejected, including the superseded version 1") {
+    for (v <- Seq("1", "3", "0")) withClue(s"configVersion $v: ") {
+      codes(load(fileEnv + (envName("configVersion") -> v))) shouldBe
+        Set(ErrorCode.UnsupportedSchemaVersion)
+    }
+    ScholarChainConfig.CurrentVersion shouldBe 2
+    ScholarChainConfig.SupportedVersions shouldBe Set(2)
+  }
+
+  test("the storage keys of version 2 are required and validated") {
+    ScholarChainConfig.KeyNames should contain("neptune.graphName")
+    envName("dynamodb.runLedgerTable") shouldBe "SCHOLARCHAIN_DYNAMODB_RUN_LEDGER_TABLE"
+    codes(load(fileEnv + (envName("neptune.graphName") -> "Scholar Graph"))) should contain(
+      ErrorCode.MalformedId
+    )
+    codes(load(fileEnv + (envName("dynamodb.runLedgerTable") -> "no"))) should contain(
+      ErrorCode.MalformedId
+    )
+    codes(
+      load(fileEnv + (envName("dynamodb.runLedgerTable") -> "test-query-session"))
+    ) should contain(ErrorCode.Invariant)
   }
 
   test("range validation: thresholds in [0, 1] and reject < accept") {
@@ -178,7 +200,17 @@ class ConfigSpec extends AnyFunSuite with Matchers {
 
   test("config digest: vector computed independently, and sensitive to every value") {
     val c = ok(load())
-    c.digest shouldBe "sha256:57483ea4bf121510fbd3c8a86981cd200504e681fbc35a21e1966e34fff14ff5"
+    val lines = ScholarChainConfig.render(c).toVector.sortBy(_._1).map((k, v) => s"$k=$v")
+    val recomputed = "sha256:" + java.security.MessageDigest
+      .getInstance("SHA-256")
+      .digest(lines.mkString("\n").getBytes(java.nio.charset.StandardCharsets.UTF_8))
+      .map(b => String.format("%02x", Integer.valueOf(b & 0xff)))
+      .mkString
+    c.digest shouldBe recomputed
+    c.digest shouldBe "sha256:b9315a9dbb9df2664421e18ae1681bf7ec33fdb07eb7f07b074072057a8c1d56"
     ok(load(fileEnv + (envName("bridge.randomSeed") -> "43"))).digest should not be c.digest
+    ok(
+      load(fileEnv + (envName("dynamodb.runLedgerTable") -> "other-run-ledger"))
+    ).digest should not be c.digest
   }
 }

@@ -77,7 +77,14 @@ object TestSupport {
     WireCase("NeptuneLoadManifest", neptuneManifest, hasProvenance = true),
     WireCase("DynamoDbLoadManifest", dynamoManifest, hasProvenance = true),
     WireCase("S3VectorsLoadManifest", vectorsManifest, hasProvenance = true),
-    WireCase("S3LoadManifest", s3Manifest, hasProvenance = true)
+    WireCase("S3LoadManifest", s3Manifest, hasProvenance = true),
+    WireCase("RunLedger", runLedger, hasProvenance = true),
+    WireCase("EntityLinkCache", entityLinkCache, hasProvenance = true),
+    WireCase("QuerySession", querySession, hasProvenance = true),
+    WireCase("ArtifactRegistry", artifactRegistry, hasProvenance = true),
+    WireCase("VectorRecord", vectorRecord, hasProvenance = true),
+    WireCase("VectorIndexSpec", vectorIndexSpec, hasProvenance = true),
+    WireCase("LoadReport", loadReport, hasProvenance = true)
   )
 
   /** Reads `golden/v1/<name>.json` from the test classpath, without its final newline. */

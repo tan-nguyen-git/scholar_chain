@@ -1,0 +1,58 @@
+{
+  "embedding": [
+    0.125,
+    -0.25,
+    0.5
+  ],
+  "embeddingModelId": "embed-v1",
+  "indexName": "researcher-profile-v1",
+  "metadata": {
+    "attributes": {
+      "venueType": "CONFERENCE"
+    },
+    "coResearcherId": null,
+    "communityId": null,
+    "documentType": "researcher-profile",
+    "graphPolicyVersion": "graph-v1",
+    "identityPolicyVersion": "er-researcher-v1",
+    "institutionId": null,
+    "pathLength": null,
+    "researcherId": "orcid:0000-0002-1825-0097",
+    "runId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "source": "DBLP",
+    "subjectId": "orcid:0000-0002-1825-0097",
+    "topicId": null,
+    "venueId": null,
+    "windowEndYear": 2025,
+    "windowStartYear": 2024,
+    "workId": null
+  },
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "textPointer": {
+    "bucket": "scholarchain-rag",
+    "contentHash": "sha256:fcffc8337c29818c3b2719b3c602d6df6291b87a8a034da6f90516d4c70bbbee",
+    "objectKey": "profiles/researcher/v1/carberry-2024-2025.json"
+  },
+  "vectorKey": "prf:553d808b21caadb27de656673881022e613dc32a1810e3e33e91485cb13561ae"
+}

@@ -1,0 +1,34 @@
+{
+  "artifactKind": "LOAD_MANIFEST",
+  "bucket": "scholarchain-curated",
+  "contentHash": "sha256:dee091f8fa96ff74e1c33c7146749207dbf806782b5beb7d2e685c4b5474b8fa",
+  "objectKey": "analytics/v1/_load/graph=graph-v1/run=run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b/neptune-load-manifest.json",
+  "objectVersionId": "3cE2mLq1",
+  "producedByRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "recordCount": 1,
+  "recordType": "NeptuneLoadManifest",
+  "registeredAt": "2026-11-08T12:30:00Z",
+  "schemaVersion": 1,
+  "sizeBytes": 4096
+}

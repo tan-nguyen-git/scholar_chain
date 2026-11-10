@@ -409,14 +409,57 @@ class CommunityBridgePathSpec extends AnyFunSuite with Matchers {
     nep.identityPolicyVersion shouldBe Fixture.ErPolicy
   }
 
+  test("S3 Vectors manifest declares only filterable metadata some vector index can filter on") {
+    val cfg = r1.manifest
+    val p = SparkOutput
+      .loadManifestPath(
+        r1.manifestPath.split("/analytics/").head,
+        LoadTarget.S3Vectors,
+        cfg.graphPolicyVersion,
+        cfg.runId
+      )
+      .toOption
+      .get
+    val vec = Json
+      .decode[S3VectorsLoadManifest](Files.readString(java.nio.file.Paths.get(p)))
+      .fold(e => throw new AssertionError(e.message), identity)
+    // human decision 12: the two policy versions are no longer declared filterable
+    vec.filterableMetadata shouldBe Vector("kind")
+    vec.filterableMetadata shouldBe GraphExport.VectorFilterableMetadata
+    vec.filterableMetadata should contain noneOf ("identityPolicyVersion", "graphPolicyVersion")
+    // no declared name may be a VectorFilterField wire name that no index lists in filterFields
+    val honoured = VectorIndexName.values.toVector.flatMap(_.filterFields).map(_.wire).toSet
+    val unhonoured = VectorFilterField.values.toVector.map(_.wire).toSet -- honoured
+    unhonoured should contain allOf ("identityPolicyVersion", "graphPolicyVersion")
+    vec.filterableMetadata.toSet.intersect(unhonoured) shouldBe empty
+    // the policy versions stay on the manifest and on every summary as plain fields
+    vec.identityPolicyVersion shouldBe Fixture.ErPolicy
+    vec.graphPolicyVersion shouldBe cfg.graphPolicyVersion
+    val summaries =
+      tableAt[SemanticSummary](r1, OutputTable.SemanticSummaries, Some(wid)) ++
+        tableAt[SemanticSummary](r1, OutputTable.SemanticSummaries, None)
+    summaries should not be empty
+    summaries.foreach { s =>
+      s.identityPolicyVersion shouldBe Fixture.ErPolicy
+      s.graphPolicyVersion shouldBe cfg.graphPolicyVersion
+    }
+  }
+
   test(
     "semantic summaries: counts, text only from computed facts, policy and unvalidated statement"
   ) {
     val c = r1.manifest.counts
     c("SEMANTIC_SUMMARIES_RESEARCHER_PROFILE") shouldBe 10L // top 10 of 16 by distinct coauthors
     c("SEMANTIC_SUMMARIES_COMMUNITY") shouldBe c("COMMUNITIES")
-    c("SEMANTIC_SUMMARIES_COLLABORATION_PATH") shouldBe 4L
+    // 4 path-evidence rows: 2 FOUND emitted, NO_PATH_WITHIN_BOUND and DIFFERENT_COMPONENTS dropped
+    c(SemanticSummaries.PathCandidates) shouldBe 4L
+    c("SEMANTIC_SUMMARIES_COLLABORATION_PATH") shouldBe 2L
+    c(SemanticSummaries.PathDroppedNotFound) shouldBe 2L
     c("SEMANTIC_SUMMARIES_WORK") shouldBe 9L
+    c(SemanticSummaries.WorkCandidates) shouldBe 9L
+    c(SemanticSummaries.WorkDroppedNoYear) shouldBe 0L
+    c("CHECK_SEMANTIC_COMMUNITY_AND_PATH_COUNT_VIOLATIONS") shouldBe 0L
+    c("CHECK_SEMANTIC_WORK_COUNT_VIOLATIONS") shouldBe 0L
     c("SEMANTIC_TOPIC_SUMMARIES") shouldBe 0L
     val ws = tableAt[SemanticSummary](r1, OutputTable.SemanticSummaries, Some(wid))
     val all = ws ++ tableAt[SemanticSummary](r1, OutputTable.SemanticSummaries, None)
@@ -444,10 +487,16 @@ class CommunityBridgePathSpec extends AnyFunSuite with Matchers {
     a4.window.map(_.label) shouldBe Some("year-2020")
     a4.sourceRecordIds should contain(id("A4"))
     val path = ws.filter(_.kind == SummaryKind.CollaborationPath)
-    path.size shouldBe 4
-    path.exists(_.text.contains("3 hop(s)")) shouldBe true
-    path.exists(_.text.contains("different connected components")) shouldBe true
-    path.exists(_.text.contains("a longer path may exist")) shouldBe true
+    path.size shouldBe 2
+    path.map(p => (p.facts("researcherA"), p.facts("researcherB"))).toSet shouldBe
+      Set(canon("A1", "B4"), canon("P1", "P4"))
+    path.foreach { p =>
+      p.facts("status") shouldBe "FOUND"
+      p.facts("hopCount") shouldBe "3"
+      p.text should include("3 hop(s)")
+    }
+    path.exists(_.text.contains("different connected components")) shouldBe false
+    path.exists(_.text.contains("a longer path may exist")) shouldBe false
     val k1 = all.find(s => s.kind == SummaryKind.Work && s.subjectId == "dblp:conf/t/K1").get
     k1.facts("authorMentions") shouldBe "4"
     k1.window shouldBe None

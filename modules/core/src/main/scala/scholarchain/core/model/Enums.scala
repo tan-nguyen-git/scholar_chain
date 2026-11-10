@@ -61,6 +61,13 @@ enum SchemaFamily(val wire: String, val current: Int, val supported: Set[Int]) {
   case S3LoadManifestV extends SchemaFamily("S3LoadManifest", 1, Set(1))
   case WindowDeltaV extends SchemaFamily("WindowDelta", 1, Set(1))
   case WindowPairSummaryV extends SchemaFamily("WindowPairSummary", 1, Set(1))
+  case RunLedgerV extends SchemaFamily("RunLedger", 1, Set(1))
+  case EntityLinkCacheV extends SchemaFamily("EntityLinkCache", 1, Set(1))
+  case QuerySessionV extends SchemaFamily("QuerySession", 1, Set(1))
+  case ArtifactRegistryV extends SchemaFamily("ArtifactRegistry", 1, Set(1))
+  case VectorRecordV extends SchemaFamily("VectorRecord", 1, Set(1))
+  case VectorIndexSpecV extends SchemaFamily("VectorIndexSpec", 1, Set(1))
+  case LoadReportV extends SchemaFamily("LoadReport", 1, Set(1))
 }
 
 /** Origin of a source record. Wire name equals the case's `wire` value. */

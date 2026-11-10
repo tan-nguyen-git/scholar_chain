@@ -60,6 +60,15 @@ object GraphExport {
   val EdgeTransformation = "spark.graph-edge"
   val ManifestTransformation = "spark.load-manifest"
 
+  /**
+   * The SemanticSummary fields the S3 Vectors load manifest declares filterable. Only `kind` is
+   * declared (human decision 12, Phase 7): no vector index's `filterFields` contains
+   * `identityPolicyVersion` or `graphPolicyVersion`, so a filter on either would be refused at
+   * query time. Both policy versions are still written on every summary as plain, non-filterable
+   * fields.
+   */
+  val VectorFilterableMetadata: Vector[String] = Vector("kind")
+
   private def fail(e: Throwable): Left[String, ujson.Value] =
     Left(Option(e.getMessage).getOrElse(e.toString))
 
@@ -82,6 +91,10 @@ object GraphExport {
         "Researcher profile summaries cover only the top researchers by distinct coauthors per " +
           "window, work summaries only the works with most author mentions; topics are empty in " +
           "the DBLP cohort and no topic summary exists.",
+        "A work summary is not emitted for a picked work with no publication year, and a " +
+          "collaboration-path summary is not emitted for a path whose status is not FOUND; core " +
+          "has no valid representation for either. Both are counted " +
+          s"(${SemanticSummaries.WorkDroppedNoYear}, ${SemanticSummaries.PathDroppedNotFound}).",
         "Summaries and graph rows are conditional on the unvalidated identity policy " +
           cfg.identityPolicyVersion + ".",
         "Temporal deltas compare consecutive yearly snapshots only and are written per window pair."
@@ -313,7 +326,7 @@ object GraphExport {
             names.embeddingDimension,
             DistanceMetric.Cosine,
             None,
-            Vector("kind", "identityPolicyVersion", "graphPolicyVersion"),
+            VectorFilterableMetadata,
             idPolicy,
             graph,
             windowIds,

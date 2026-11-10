@@ -22,7 +22,32 @@ final case class StorageConfig(
     graphBucket: String,
     ragBucket: String
 )
-final case class NeptuneConfig(endpoint: String, port: Int, queryTimeoutMs: Int)
+
+/**
+ * Graph store. `graphName` is the LOGICAL graph name the core ports use
+ * ([[scholarchain.core.ports.GraphStorePort.graphName]]) and the load manifests carry; `endpoint`
+ * and `port` are deployment values that never leave the adapter.
+ */
+final case class NeptuneConfig(
+    graphName: String,
+    endpoint: String,
+    port: Int,
+    queryTimeoutMs: Int
+)
+
+/**
+ * Logical names of the five operational tables the spec requires. Each name is the value of the
+ * configuration key that [[scholarchain.core.model.OperationalTable.configKey]] names, so a port
+ * cannot invent a table that configuration does not carry. The optional ResearcherMetricCache table
+ * of the spec is deliberately absent: it is added only when a measured access pattern justifies it.
+ */
+final case class DynamoDbConfig(
+    runLedgerTable: String,
+    entityLinkCacheTable: String,
+    querySessionTable: String,
+    evidenceBundleTable: String,
+    artifactRegistryTable: String
+)
 final case class VectorIndexes(
     researchers: String,
     communities: String,
@@ -79,6 +104,7 @@ final case class ScholarChainConfig(
     application: ApplicationConfig,
     storage: StorageConfig,
     neptune: NeptuneConfig,
+    dynamodb: DynamoDbConfig,
     s3Vectors: S3VectorsConfig,
     entityResolution: EntityResolutionConfig,
     retrieval: RetrievalConfig,
@@ -100,9 +126,17 @@ final case class ScholarChainConfig(
 
 object ScholarChainConfig {
 
-  /** Current configuration schema version, and the versions this loader accepts. */
-  val CurrentVersion = 1
-  val SupportedVersions: Set[Int] = Set(1)
+  /**
+   * Current configuration schema version, and the versions this loader accepts.
+   *
+   * Version 2 (Phase 7) adds the REQUIRED keys `neptune.graphName` and the five `dynamodb.*` table
+   * names. Because every key is required and there are no built-in defaults, a version 1 file
+   * cannot satisfy version 2: the addition is breaking, not additive, and the version is raised so
+   * that an old file is refused with "configuration version 1 is not supported" instead of a list
+   * of missing keys. Version 1 is therefore NOT in the supported set.
+   */
+  val CurrentVersion = 2
+  val SupportedVersions: Set[Int] = Set(2)
 
   enum KeyType {
     case Str, IntK, LongK, DoubleK
@@ -119,9 +153,15 @@ object ScholarChainConfig {
       "storage.curatedBucket" -> Str,
       "storage.graphBucket" -> Str,
       "storage.ragBucket" -> Str,
+      "neptune.graphName" -> Str,
       "neptune.endpoint" -> Str,
       "neptune.port" -> IntK,
       "neptune.queryTimeoutMs" -> IntK,
+      "dynamodb.runLedgerTable" -> Str,
+      "dynamodb.entityLinkCacheTable" -> Str,
+      "dynamodb.querySessionTable" -> Str,
+      "dynamodb.evidenceBundleTable" -> Str,
+      "dynamodb.artifactRegistryTable" -> Str,
       "s3Vectors.vectorBucket" -> Str,
       "s3Vectors.indexes.researchers" -> Str,
       "s3Vectors.indexes.communities" -> Str,
@@ -179,9 +219,15 @@ object ScholarChainConfig {
     "storage.curatedBucket" -> c.storage.curatedBucket,
     "storage.graphBucket" -> c.storage.graphBucket,
     "storage.ragBucket" -> c.storage.ragBucket,
+    "neptune.graphName" -> c.neptune.graphName,
     "neptune.endpoint" -> c.neptune.endpoint,
     "neptune.port" -> c.neptune.port.toString,
     "neptune.queryTimeoutMs" -> c.neptune.queryTimeoutMs.toString,
+    "dynamodb.runLedgerTable" -> c.dynamodb.runLedgerTable,
+    "dynamodb.entityLinkCacheTable" -> c.dynamodb.entityLinkCacheTable,
+    "dynamodb.querySessionTable" -> c.dynamodb.querySessionTable,
+    "dynamodb.evidenceBundleTable" -> c.dynamodb.evidenceBundleTable,
+    "dynamodb.artifactRegistryTable" -> c.dynamodb.artifactRegistryTable,
     "s3Vectors.vectorBucket" -> c.s3Vectors.vectorBucket,
     "s3Vectors.indexes.researchers" -> c.s3Vectors.indexes.researchers,
     "s3Vectors.indexes.communities" -> c.s3Vectors.indexes.communities,
@@ -237,6 +283,12 @@ object ScholarChainConfigLoader {
   private val Region = "[a-z]{2}(-[a-z]+)+-[0-9]+".r
   private val BucketOrIndex = "[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]".r
   private val Host = "[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?".r
+
+  /** Logical resource name, the same shape the load manifests accept. */
+  private val LogicalName = "[a-z0-9][a-z0-9._-]{0,127}".r
+
+  /** Operational table name: 3 to 255 characters of letters, digits, '.', '_' and '-'. */
+  private val TableName = "[A-Za-z0-9][A-Za-z0-9._-]{2,254}".r
 
   /** Loads from the real process environment and system properties. */
   def loadFromProcess(): Either[ValidationErrors, ScholarChainConfig] =
@@ -385,8 +437,19 @@ object ScholarChainConfigLoader {
         s("storage.graphBucket"),
         s("storage.ragBucket")
       ),
-      neptune =
-        NeptuneConfig(s("neptune.endpoint"), i("neptune.port"), i("neptune.queryTimeoutMs")),
+      neptune = NeptuneConfig(
+        s("neptune.graphName"),
+        s("neptune.endpoint"),
+        i("neptune.port"),
+        i("neptune.queryTimeoutMs")
+      ),
+      dynamodb = DynamoDbConfig(
+        s("dynamodb.runLedgerTable"),
+        s("dynamodb.entityLinkCacheTable"),
+        s("dynamodb.querySessionTable"),
+        s("dynamodb.evidenceBundleTable"),
+        s("dynamodb.artifactRegistryTable")
+      ),
       s3Vectors = S3VectorsConfig(
         s("s3Vectors.vectorBucket"),
         VectorIndexes(
@@ -445,6 +508,19 @@ object ScholarChainConfigLoader {
     val er = c.entityResolution
     def pos(v: Int, k: String) = positive(v.toLong, k)
     def bucket(v: String, k: String) = matches(v, BucketOrIndex, "S3 bucket or index name", k)
+    def table(v: String, k: String) = matches(v, TableName, "operational table name", k)
+
+    /** Two tables must not share a name: one table per record family. */
+    def distinctValues(entries: Vector[(String, String)]) = {
+      val names = entries.map(_._2)
+      check(
+        names.distinct.size == names.size,
+        entries.head._1,
+        ErrorCode.Invariant,
+        "every operational table needs its own name: " +
+          entries.map((k, v) => s"$k=$v").mkString(", ")
+      )
+    }
     check(
       SupportedVersions.contains(c.configVersion),
       "configVersion",
@@ -458,6 +534,7 @@ object ScholarChainConfigLoader {
       bucket(c.storage.curatedBucket, "storage.curatedBucket") ++
       bucket(c.storage.graphBucket, "storage.graphBucket") ++
       bucket(c.storage.ragBucket, "storage.ragBucket") ++
+      matches(c.neptune.graphName, LogicalName, "logical graph name", "neptune.graphName") ++
       matches(c.neptune.endpoint, Host, "host name without scheme or port", "neptune.endpoint") ++
       check(
         c.neptune.port >= 1 && c.neptune.port <= 65535,
@@ -466,6 +543,20 @@ object ScholarChainConfigLoader {
         s"must be in [1, 65535], got ${c.neptune.port}"
       ) ++
       pos(c.neptune.queryTimeoutMs, "neptune.queryTimeoutMs") ++
+      table(c.dynamodb.runLedgerTable, "dynamodb.runLedgerTable") ++
+      table(c.dynamodb.entityLinkCacheTable, "dynamodb.entityLinkCacheTable") ++
+      table(c.dynamodb.querySessionTable, "dynamodb.querySessionTable") ++
+      table(c.dynamodb.evidenceBundleTable, "dynamodb.evidenceBundleTable") ++
+      distinctValues(
+        Vector(
+          "dynamodb.runLedgerTable" -> c.dynamodb.runLedgerTable,
+          "dynamodb.entityLinkCacheTable" -> c.dynamodb.entityLinkCacheTable,
+          "dynamodb.querySessionTable" -> c.dynamodb.querySessionTable,
+          "dynamodb.evidenceBundleTable" -> c.dynamodb.evidenceBundleTable,
+          "dynamodb.artifactRegistryTable" -> c.dynamodb.artifactRegistryTable
+        )
+      ) ++
+      table(c.dynamodb.artifactRegistryTable, "dynamodb.artifactRegistryTable") ++
       bucket(c.s3Vectors.vectorBucket, "s3Vectors.vectorBucket") ++
       bucket(c.s3Vectors.indexes.researchers, "s3Vectors.indexes.researchers") ++
       bucket(c.s3Vectors.indexes.communities, "s3Vectors.indexes.communities") ++

@@ -159,6 +159,29 @@ object Rules {
   def versionLabel(value: String, path: String): Errors =
     matches(value, VersionLabel, "version label", path)
 
+  /** Shape of an ISO-8601 UTC instant such as `2026-11-08T12:00:00Z`. */
+  val UtcInstant = "[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,9})?Z".r
+
+  /** True for a well-shaped, parseable ISO-8601 UTC instant. */
+  def isUtcInstant(value: String): Boolean =
+    value != null && UtcInstant.matches(value) &&
+      scala.util.Try(java.time.Instant.parse(value)).isSuccess
+
+  def utcInstant(value: String, path: String): Errors =
+    nonBlank(value, path) match {
+      case e if e.nonEmpty => e
+      case _ =>
+        check(
+          isUtcInstant(value),
+          path,
+          ErrorCode.Invariant,
+          s"must be an ISO-8601 UTC instant, got '$value'"
+        )
+    }
+
+  def optUtcInstant(value: Option[String], path: String): Errors =
+    present(value, path) ++ Option(value).flatten.toVector.flatMap(utcInstant(_, path))
+
   def optVersionLabel(value: Option[String], path: String): Errors =
     present(value, path) ++ Option(value).flatten.toVector.flatMap(versionLabel(_, path))
 

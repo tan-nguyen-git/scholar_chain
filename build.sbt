@@ -144,6 +144,35 @@ lazy val hadoopProvided = Seq(
   )
 )
 
+// Exclusion and version floors for the storage layer's AWS SDK and Parquet dependencies.
+// sbt scopes `excludeDependencies` and `dependencyOverrides` per project: they are NOT inherited
+// through `dependsOn`. Observed on 2026-11-09 with these settings declared only in `storage`:
+//   services/Runtime/fullClasspath        netty-nio-client 2.57.11 + netty-* 4.1.138.Final,
+//                                         snappy-java 1.1.10.7, aircompressor 2.0.2
+//   crossModuleTests/Test/fullClasspath   netty-nio-client 2.57.11 on a netty-* 4.2.7.Final
+//                                         classpath, snappy-java 1.1.10.8, aircompressor 2.0.2
+// So every project that inherits these artifacts repeats the settings. This corrects the
+// expectation in reports/dependencies/phase-07-storage-aws-parquet.md section 2.4, which assumed
+// the exclusion in `storage` alone would clear the other two classpaths.
+lazy val storageDependencyPolicy = Seq(
+  // The storage adapters are synchronous only, so the SDK's async implementation is never loaded.
+  // Excluding it drops the Netty 4.1.138.Final stack that netty-nio-client pins, which would
+  // otherwise meet Spark 4.1.1's 4.2.7.Final on the crossModuleTests classpath, and it keeps
+  // netty-nio-client itself off a classpath carrying a Netty it was not built against.
+  // Reconsider only together with a Netty alignment decision, never silently.
+  excludeDependencies += ExclusionRule("software.amazon.awssdk", "netty-nio-client"),
+  dependencyOverrides ++= Seq(
+    // Security floors, not feature changes: parquet-hadoop's transitive snappy-java 1.1.10.7
+    // (Spark's 1.1.10.8) and aircompressor 2.0.2 are inside the affected range of the advisories
+    // in report section 5, and this code feeds object-storage bytes into those decompressors.
+    "org.xerial.snappy" % "snappy-java" % L.value("snappy.java.version"),
+    "io.airlift" % "aircompressor" % L.value("aircompressor.version"),
+    // The SDK manages slf4j-api 1.7.36 and Parquet 1.7.33. Make the ledger value the decided one
+    // rather than relying on sbt's latest-revision ordering (report section 2.3).
+    "org.slf4j" % "slf4j-api" % L.value("slf4j.version")
+  )
+)
+
 def jobAssembly(jarName: String) = Seq(
   assembly / assemblyJarName := jarName,
   assembly / assemblyMergeStrategy := {
@@ -153,6 +182,17 @@ def jobAssembly(jarName: String) = Seq(
         case "module-info.class" => MergeStrategy.discard
         case p if p.startsWith("META-INF/versions/") && p.endsWith("module-info.class") =>
           MergeStrategy.discard
+        // Third-party license and notice files bundled by shading jars. sbt-assembly 2.5.0 renames
+        // the names its Assembly.isLicenseFile recognises, but not decorated ones such as
+        // META-INF/FastDoubleParser-LICENSE, which both org.apache.parquet:parquet-jackson 1.16.0
+        // and software.amazon.awssdk:third-party-jackson-core 2.57.11 ship with different
+        // contents. Observed on 2026-11-09: `services/assembly` failed with "Deduplicate found
+        // different file contents ... entry target = META-INF/FastDoubleParser-LICENSE". Rename
+        // keeps every notice, each tagged with its source jar, so no attribution is dropped.
+        case p
+            if p.startsWith("META-INF/") &&
+              Seq("LICENSE", "NOTICE").exists(p.split('/').last.toUpperCase.contains) =>
+          MergeStrategy.rename
         case other => previous(other)
       }
   }
@@ -214,10 +254,39 @@ lazy val sparkAnalytics = project
     )
   )
 
+// Storage adapters for S3, Neptune, DynamoDB, and S3 Vectors, plus a standalone Parquet reader for
+// Spark output. Every artifact, scope, exclusion, and override below comes from
+// reports/dependencies/phase-07-storage-aws-parquet.md section 6 (reasoning in 2.3, 2.4, 3.3, 5).
 lazy val storage = project
   .in(file("modules/storage"))
   .dependsOn(core % "compile->compile;test->test")
-  .settings(commonSettings, libraryDependencies += slf4jApi.value)
+  .settings(
+    commonSettings,
+    libraryDependencies ++= Seq(
+      slf4jApi.value,
+      // AWS SDK v2 low-level service clients, synchronous only. Deliberately NOT dynamodb-enhanced:
+      // DynamoDB access is hand-written AttributeValue maps with explicit conditional writes.
+      // No sync HTTP client artifact is declared either, because the awssdk "services" parent POM
+      // already supplies apache5-client at Runtime scope (report section 2.4).
+      "software.amazon.awssdk" % "s3" % L.value("awssdk.version"),
+      "software.amazon.awssdk" % "dynamodb" % L.value("awssdk.version"),
+      "software.amazon.awssdk" % "neptunedata" % L.value("awssdk.version"),
+      "software.amazon.awssdk" % "s3vectors" % L.value("awssdk.version"),
+      // Reads Spark's Parquet output directly, so storage needs no dependency on sparkAnalytics
+      // (which the module boundaries in CLAUDE.md forbid). Pinned to the Parquet version the
+      // ledger's Spark actually writes, so the pinned reader can read those files.
+      "org.apache.parquet" % "parquet-hadoop" % L.value("parquet.version"),
+      // parquet-hadoop declares its own Hadoop dependencies Provided, so it supplies none. Unlike
+      // the hadoop and sparkAnalytics modules, storage is consumed by services, which runs in the
+      // packaging/Dockerfile container, and nothing there supplies Hadoop. Provided would compile
+      // and then fail at runtime on org.apache.hadoop.conf.Configuration (report section 3.3).
+      "org.apache.hadoop" % "hadoop-client-api" % L.value("hadoop.version"),
+      // The shaded third-party implementation half. Test extends Runtime, so storage's own
+      // Parquet-reading tests see it with no second Test declaration (report section 3.3).
+      "org.apache.hadoop" % "hadoop-client-runtime" % L.value("hadoop.version") % Runtime
+    ),
+    storageDependencyPolicy
+  )
 
 lazy val rag = project
   .in(file("modules/rag"))
@@ -235,8 +304,17 @@ lazy val services = project
     commonSettings,
     libraryDependencies ++= Seq(
       slf4jApi.value,
-      "ch.qos.logback" % "logback-classic" % L.value("logback.version") % Runtime
+      "ch.qos.logback" % "logback-classic" % L.value("logback.version") % Runtime,
+      // storage declares this Runtime, and a Runtime-scope library dependency does NOT travel over
+      // a `compile->compile` project dependency: observed on 2026-11-09 that
+      // services/Runtime/fullClasspath held hadoop-client-api 3.4.2 but no hadoop-client-runtime.
+      // services is the deployable, and the packaging/Dockerfile container supplies no Hadoop, so
+      // without this line the fat jar ships Hadoop's API half with none of its implementation.
+      "org.apache.hadoop" % "hadoop-client-runtime" % L.value("hadoop.version") % Runtime
     ),
+    // Inherited from storage's Compile dependencies, so this project needs the same exclusion and
+    // the same security floors; see storageDependencyPolicy for the observed reason.
+    storageDependencyPolicy,
     jobAssembly("scholarchain-services.jar")
   )
 
@@ -261,6 +339,11 @@ lazy val crossModuleTests = project
         .cross(CrossVersion.for3Use2_13)
     ),
     excludeDependencies += ExclusionRule("org.scala-lang.modules", "scala-xml_3"),
+    // This project inherits storage's AWS SDK and Parquet artifacts and also reads Parquet in its
+    // own tests, and it is the one classpath where Spark's Netty 4.2.7.Final meets them. Without
+    // these settings here it resolved snappy-java 1.1.10.8 and aircompressor 2.0.2, both
+    // vulnerable, and kept netty-nio-client 2.57.11 against a Netty it was not built against.
+    storageDependencyPolicy,
     Compile / unmanagedSourceDirectories := Nil,
     Compile / unmanagedResourceDirectories := Nil,
     Test / unmanagedSourceDirectories := Seq(

@@ -1,0 +1,354 @@
+# Storage adapters and loaders reference (stage S07, Phase 7)
+
+Status: DRAFT for the Phase 7 human approval gate. Written 2026-11-10 on branch `main`, base commit `ebf885d`. The Phase 7 work is UNCOMMITTED (`modules/storage/` is entirely untracked), so every statement below describes the working tree, not a commit. Re-date this file when Phase 7 is committed.
+
+Author: documentation-engineer (S19, step g), updated 2026-11-10 after the code review (report 06) and human decisions 10 to 15. The author did NOT run `sbt`, any test, or any load. Every figure below is quoted from a Phase 7 report and cited. Behavioural statements in sections 6, 6.1, 6.2, 8.1 and 12 were additionally checked by reading the current Scala source (file and line given); the author did not execute it. Statements elsewhere are the reporting agent's statement about code.
+
+**Verification gap, stated plainly.** A full `sbt check` now covers the storage repairs: EXIT=0, 2026-11-10 14:57:38, 1,779 tests, 0 failed, 4 canceled (the 4 AWS integration tests, disabled by default), quoted from [command-output.md](agent-runs/phase-07/command-output.md). The author did not run it. The earlier gap (the 13:44:58 green run pre-dated the 14:13 to 14:22 edits to `load/`) is closed by that run. A fresh review verdict is in [report 08](agent-runs/phase-07/reports/08-code-re-review.md): APPROVE WITH FINDINGS. Gates are not ticked here; the human ticks them. Statements in section 8.1 and the other source-read sections remain read from source, not executed by the author.
+
+| Mark | Meaning |
+|---|---|
+| REPORT-01 to REPORT-05 | quoted from `docs/agent-runs/phase-07/reports/0N-*.md`, with the section number. Agent-reported, not replayed by the author |
+| ORCH-OBSERVED | the orchestrator observed the output; recorded in [`command-output.md`](agent-runs/phase-07/command-output.md) |
+| UNSOURCED | a module contract chosen by the implementer, not read from any AWS documentation |
+| UNVERIFIED | never checked against a real service |
+
+Sources: [01 storage adapters](agent-runs/phase-07/reports/01-storage-adapters.md), [03 fresh-export load](agent-runs/phase-07/reports/03-storage-fresh-export-load.md), [04 cross-module contract tests](agent-runs/phase-07/reports/04-cross-module-contract-tests.md), [05 storage repair](agent-runs/phase-07/reports/05-storage-repair.md), [handoff state](agent-runs/phase-07/STATE.md), [human decisions](agent-runs/phase-07/human-decision.md). Related: [Spark jobs](spark-jobs.md) (the producer of the files loaded here), [Entity resolution](entity-resolution.md), [Hadoop jobs](hadoop-jobs.md), [agent system rules](agents.md).
+
+## 0. Read this first
+
+1. **No AWS service was contacted at any point in Phase 7.** All adapters were exercised against in-memory fakes of the AWS SDK client interfaces. Nothing is evidenced about real service behaviour (REPORT-01 section 15, REPORT-03 section 7).
+2. **Every service limit in this document is an UNSOURCED module contract.** See section 9. None is an AWS service limit. Do not copy any of these numbers into an infrastructure design, a quota request or a cost estimate as if AWS stated it.
+3. **The S3 Vectors filter operators (`$in`, `$gte`, `$lte`, `$and`) are UNVERIFIED.** A cloud load must not proceed on them as written (section 9.2).
+4. **Throughput figures come from in-memory fakes on one laptop.** They measure adapter and codec code, not AWS (section 11).
+5. The carried conditions in section 2 qualify every count.
+
+## 1. What this module is
+
+`modules/storage` implements the ports that `modules/core` defines, over four AWS SDK v2 low-level clients (S3, DynamoDB, Neptune data, S3 Vectors) and a Parquet reader (REPORT-01 section 1). It has no dependency on Spark or Hadoop code: a test asserts that `AnalyticsRun` and `SparkSession` throw `ClassNotFoundException` on the storage test classpath (REPORT-01 section 14). It consumes the Phase 6 output as files and the four `_load` manifests, as [spark-jobs.md](spark-jobs.md) describes.
+
+Human decisions that shape it (`prompt.md` section 4, summarised in [STATE.md](agent-runs/phase-07/STATE.md)): real SDK v2 low-level clients with no `dynamodb-enhanced`; `parquet-hadoop` behind a format-agnostic row-source port; in-memory fakes only, AWS integration tests disabled by default; a fresh bounded local Spark run as load input; both a Neptune bulk-CSV generator and a `neptunedata` adapter.
+
+### 1.1 Decision 7: the implemented `SparkOutput` layout is kept
+
+The human architect decided (human-decision.md, decision 7, 2026-11-08) to keep the implemented core `SparkOutput` layout and to document the deviation from the specification's recommended `nodes/type=.../run_id=...` layout, rather than reshape Phase 6 output. The reader therefore adapts to what Spark wrote: it lists the directory and takes `*.parquet` entries that do not start with `.` or `_`, in name order, because the observed output is `part-<index>-<uuid>-c000.snappy.parquet` next to `_SUCCESS` and `.crc` files, not the `part-00000.parquet` of the convention (REPORT-01 section 16). The manifest reader selects each of the four manifests by its exact expected name, so the `.crc` dotfiles beside them are excluded by construction (REPORT-03 section 6).
+
+### 1.2 Decision 6: OpenSearch skipped
+
+The optional OpenSearch tier is not implemented, by human decision 6, "not justified by a measured need". It is recorded as a decision, not a gap (REPORT-01 section 16).
+
+## 2. Carried conditions (bind every number below)
+
+- `er-researcher-v1` is UNTUNED and has no human gold labels. Nothing loaded or readable through these adapters is validated identity truth. Phase 5 finding F-C is still open (STATE.md). The counts say what was moved, not that the identities are right (REPORT-03 section 7).
+- `j09-export:<hadoop run id>` is snapshot-level provenance and is NOT a resolvable source record. `ProvenanceDepth` classifies it `SNAPSHOT` and `resolvableSourceRecordIds` excludes it, so no adapter writes it under a name meaning "source record". On the fresh export, all four manifests have an empty `resolvableSourceRecordIds` (REPORT-03 section 2).
+- No output row carries the entity-resolution run id. `LoadContext` deliberately has no `entityResolutionRunId` field; the run manifest is the only link (REPORT-01 section 15).
+- These statements travel into the generated bulk-load manifest as `carriedConditions` so a count cannot be separated from its qualifier (REPORT-01 section 15).
+- Phase 6 runs 0003 to 0009 carry stale `COAUTHORED_WITH` edge ids and must never be loaded (STATE.md).
+- The approved-script and approved-environment registry ([agents.md](agents.md) section 8) is EMPTY. No cloud run has happened or may happen.
+- No AWS service was contacted.
+
+## 3. Schemas
+
+### 3.1 Ordinary object storage (S3)
+
+Six key prefixes, each reading its logical bucket from configuration: `raw` uses `storage.rawBucket`, `curated` uses `storage.curatedBucket`, `graph` uses `storage.graphBucket`, `semantic-context` uses `storage.ragBucket`, and `reports` and `logs` use `storage.curatedBucket` (REPORT-01 section 4). Keys:
+
+- `raw/v1/<datasetId>/<datasetVersion>/<relative path>`
+- `curated/v1/<table dir>/graph=<policy>/[window=<id>/]run=<runId>/part-<NNNNN>.jsonl`
+- `graph/v1/opencypher/graph=<policy>/run=<runId>/<nodes|edges>/<label>-part-<NNNNN>.csv` and `.../bulk-load-manifest.json`
+- `graph/v1/vector-index/<index name>/index-spec.json`
+- `semantic-context/v1/<documentType>/<subject>/<content hash hex>.txt` (content addressed)
+- `reports/v1/load/<target>/run=<loadRunId>/<target>-load-report.json`
+- `logs/v1/run=<runId>/<name>`
+
+An identifier outside the key alphabet (`A-Za-z0-9._=/-`) becomes `<sanitized>.<16 hex of sha256(original)>`, so two identifiers differing only in a forbidden character cannot collapse onto one key.
+
+Object metadata is a closed set of five fields: `sc-content-hash` (`sha256:<hex>`), `sc-provenance-b64`, `sc-pipeline-run-id`, `sc-transformation-id`, `sc-provenance-depth` (`RECORD` or `SNAPSHOT`). A put also sends the SHA-256 as the object checksum; a get recomputes the hash and refuses an object whose recorded hash disagrees with the bytes read (REPORT-01 section 4).
+
+### 3.2 Graph (Neptune)
+
+Node labels and relationship types are the closed core enums `NodeType` and `EdgeType`. Reserved node properties: `nodeId`, `nodeLabel`, `contentHash`, `sourceRunId`, `loadRunId`, `transformationId`, `provenanceDepth`, `sourceRecordIds`. Reserved edge properties: `edgeId`, `edgeType`, `policyVersion`, `contentHash`, `supportingRecordIds`, `evidencePointer`, `windowId`, `windowStartYear`, `windowEndYear`, and for coauthor edges `jointPublicationCount`, `firstCollaborationYear`, `lastCollaborationYear`, `coauthorEdgeId`, plus the same four provenance properties. A record's own `properties` map is stored under the prefix `p_` so it cannot shadow a reserved name. Supporting work ids are stored as one space-delimited string rather than a list property, so no list-property behaviour of the engine is relied on (REPORT-01 section 4).
+
+The openCypher statement text is UNVERIFIED against a real Neptune; it is exercised only by a disabled integration test (REPORT-01 section 17, assumptions).
+
+### 3.3 Operational items (DynamoDB)
+
+Uniform shape across the five operational tables: `pk` (S), `sk` (S, only where the design has a sort key), `record` (M, the core record written from its canonical JSON), `contentHash` (S), `revision` (N), `recordType` (S), `sourceRunId` (S), `provenanceDepth` (S), and `expiresAt` (N) only where a time-to-live is permitted (REPORT-01 section 4).
+
+### 3.4 Analytics serving items (DynamoDB)
+
+`recordKey` (S), `windowId` (S), `outputTable` (S), `recordType` (S), `record` (M), `contentHash` (S), `identityPolicyVersion`, `graphPolicyVersion`, `sourceRunId`, `loadRunId`, `provenanceDepth` (REPORT-01 section 4).
+
+## 4. Partition and sort keys per table
+
+Core fixes the identity fields; which field becomes which key half was storage-engineer's decision. A test asserts that partition plus sort equals exactly the table's identity fields for every table (REPORT-01 section 5).
+
+| Table | Partition key fields | Sort key fields | Access pattern served |
+|---|---|---|---|
+| RUN_LEDGER | `runId` | `stageId` | one stage of one run (get); the stages of one run in order (query) |
+| ENTITY_LINK_CACHE | `linkKind`, `sourceRecordId` | `policyVersion` | the cached decision for a source record under the policy in force (point read); every policy version of one record (query) |
+| QUERY_SESSION | `queryId` | none | read and update one session |
+| EVIDENCE_BUNDLE | `bundleId` | none | read one bundle by its content-derived identifier |
+| ARTIFACT_REGISTRY | `bucket`, `objectKey` | `contentHash` | is this content registered and which run wrote it (get); every registered version of one key (query) |
+
+Stored attribute names are uniformly `pk` and `sk`. Composite values join with `#`; a key part containing `#` is refused (REPORT-01 section 5).
+
+**Analytics serving table `scholarchain-analytics`.** Partition key `recordKey = <table wire name>#<identity values>`, sort key `windowId` (the row's own `windowId`, else the manifest reference's window, else `all`). Both attribute names come from the Phase 6 manifest. The loader refuses a manifest whose partition key differs, and, after the step (f) repair, one whose sort key differs (section 8, defect 4). Identity fields per analytic table: CANONICAL_RESEARCHERS `researcherId`; COAUTHOR_EDGES `edgeId`; RESEARCHER_METRICS `researcherId`; COMPONENTS `componentId`; COMPONENT_SUMMARIES whole table (one row per window); COMMUNITY_MEMBERSHIPS `researcherId`; COMMUNITY_SUMMARIES `communityId`; CROSS_COMMUNITY_EDGES `communityA` plus `communityB`; BRIDGE_MEASURES `researcherId`; K_CORE_SUMMARIES whole table; PATH_EVIDENCE `pathId`; PATH_LENGTH_ESTIMATES `componentId` (REPORT-01 section 5).
+
+**Time to live.** `expiresAt` is written only for ENTITY_LINK_CACHE and QUERY_SESSION, the two rebuildable tables whose `OperationalTable.ttlField` is defined. The three audit tables (run ledger, evidence bundles, artifact registry) carry none, and a value on them is refused. The serving table has none (REPORT-01 section 5).
+
+Observed key behaviour on real data: 12,810 serving items stored for 12,810 rows read, with no key collisions across 254 table references (REPORT-03 section 2). That is against in-memory fakes.
+
+## 5. Vector index names
+
+The five required `VectorIndexName`s, asserted in order by test: `researcher-profile-v1`, `collaboration-community-v1`, `paper-abstract-v1`, `collaboration-path-v1`, `topic-institution-summary-v1` (REPORT-01 section 6).
+
+- `createIndex` is idempotent. An index of the same name with a different dimension, metric or filterable configuration is a `ConditionFailed`, with nothing changed.
+- The service holds no provenance for an index, so `createIndex` also stores the `VectorIndexSpec` as an object under `graph/v1/vector-index/<name>/index-spec.json`, and `describeIndex` cross-checks the service against it.
+- **The embedding dimension is unset.** No embedding was generated and no dimension was invented (human decision 8); `VectorRecord.embedding` stays `None` after `prepare`, and the store refuses an unembedded record naming "stage S08". The integration probe uses dimension 8 and says it is a probe value (REPORT-01 section 16).
+- The fresh-export load asserted dimension 1024 and COSINE on the manifest and `embeddingModelId = null` (REPORT-03 section 2). That is what the manifest declares, not a project decision on the dimension.
+- **`topic-institution-summary-v1` has no producer.** `SummaryKind.Topic` exists and the consumer maps it, but the Spark run emits only four kinds (COLLABORATION_PATH, COMMUNITY, RESEARCHER_PROFILE, WORK), so this index would be empty after S09. The human accepted this as a recorded gap carried into S08 and S09 (decision 11 per STATE.md; REPORT-04 section 9 item 3).
+- On the fresh export, the vector **index** load wrote nothing: 120 `researcher-profile-v1` records offered, 0 written, 120 refused, every rejection detail naming "stage S08" (REPORT-03 section 4). That is the correct outcome while no embedding exists.
+
+## 6. Metadata fields (vectors)
+
+**Filterable vocabulary**, the 16 `VectorFilterField` wire names the codec can write (REPORT-01 section 7): `documentType`, `subjectId`, `researcherId`, `coResearcherId`, `communityId`, `workId`, `venueId`, `topicId`, `institutionId`, `source`, `windowStartYear`, `windowEndYear`, `pathLength`, `identityPolicyVersion`, `graphPolicyVersion`, `runId`. Range-capable fields are written as numbers. Compact `a_<key>` attributes are also written.
+
+**Which of these a query may filter on is set per index, not by this list.** Each `VectorIndexName` carries its own `filterFields` (`modules/core/.../model/Vectors.scala:93-175`). Reading those five lists, neither `identityPolicyVersion` nor `graphPolicyVersion` appears in any index's `filterFields`. A manifest may therefore not declare either as filterable (section 6.1, human decision 12).
+
+**Declared non-filterable** to the index: `textBucket`, `textKey`, `textHash`, `schemaVersion`, `indexName`, `embeddingModelId`, `sourceRunId`, `transformationId`, `provenanceDepth`. `AllowedKeys` is a closed set and `encodeJson` refuses any key outside it.
+
+**Long text is not stored in vector metadata** (spec gate 1). The text lives in ordinary object storage under the content-addressed `semantic-context/v1/...` key; the vector metadata holds only a three-value pointer (`textBucket`, `textKey`, `textHash`). `VectorRecord` has no `text` field. The longest `SemanticSummary.text` in the earlier Phase 6 run-0021 export is 1,254 characters, against the 128-character filterable cap (REPORT-01 section 14, gate 1).
+
+Bounds (UNSOURCED module contracts, section 9): a filterable value or attribute is capped at 128 characters; the three text-pointer keys are capped at 1024; the whole encoded record at `MaxTotalChars + 1024 + 512`; the core caps (8 attribute entries, 1024 total characters) are enforced in the adapter (REPORT-01 section 7).
+
+### 6.1 The `filterableMetadata` translation table (human decision 9, report 05 defect 7)
+
+The Spark producer declares `filterableMetadata` using `SemanticSummary` field names; the storage consumer writes `VectorFilterField` names. Nothing translated, so `kind` was filterable in name only and a filter on it selected nothing (REPORT-04 section 6). The human decided that the consumer translates and enforces; `modules/core` and the producer are unchanged (REPORT-05 defect 7). `VectorMetadataCodec.producerFilterNames`:
+
+| Producer name | Codec fields written |
+|---|---|
+| `kind` | `DocumentType` |
+| `windowId` | `WindowStartYear` and `WindowEndYear` |
+| `subjectId` | `SubjectId` |
+| `runId` | `RunId` |
+
+- A name that already equals a `VectorFilterField` wire name translates to itself (`VectorMetadataCodec.scala:137-143`). `identityPolicyVersion` and `graphPolicyVersion` translate that way, but see the next bullet.
+- **Translating is not enough; every routed index must be able to filter on it** (human decision 12, review finding H1). `checkDeclaredFilterable` (`VectorMetadataCodec.scala:170-222`) refuses a manifest in three cases: no routed index is given; a declared name translates to nothing; or a declared name translates to a field that is outside the `filterFields` of any routed index, naming the name, its translated fields and the index. `isHonouredBy` (`VectorMetadataCodec.scala:150-151`) is the per-index test.
+- The routed indexes are the index of every `SummaryKind`, because a summary manifest's rows may be of any kind (`S3VectorsLoader.routedIndexes`, `Loaders.scala:468`). That set includes `topic-institution-summary-v1`.
+- `S3VectorsLoader.prepare` calls `checkDeclaredFilterable` before any record is prepared, and now keeps the translated field list in `Prepared.filterFields` (`Loaders.scala:262-266, 278`; the case class at `Loaders.scala:245`) instead of discarding it. It runs after `RunScope.checkManifest` and before any text write.
+- The encoder's closed key set and caps are unchanged; honouring a translated name does not widen what is written (`isWritableKey` is the encoder's gate, `isAllowedKey` the manifest check).
+
+What is still not shown: the contract test for this defect asserted name acceptance, not that a filter term selects records (review finding F1, [report 06](agent-runs/phase-07/reports/06-code-review.md)). The author did not re-read `tests/**` and cannot say whether it was replaced. See section 12, item 1.
+
+### 6.2 What the Spark producer declares and drops (human decisions 10 and 12)
+
+Verified in `modules/spark/src/main/scala/scholarchain/spark/`:
+
+- **Filterable declaration.** The S3 Vectors manifest declares `filterableMetadata = Vector("kind")` only (`GraphExport.scala:64-70`, used at `GraphExport.scala:329`). `identityPolicyVersion` and `graphPolicyVersion` are still written on every summary, as plain non-filterable fields (stated in the `GraphExport.scala:64-70` comment; the author did not separately trace where the summary writes them).
+- **A WORK summary with no publication year is not emitted.** `keepCounted(ctx, picked, col("year").isNotNull, WorkCandidates, WorkDroppedNoYear)` (`SemanticSummaries.scala:330`).
+- **A COLLABORATION_PATH summary whose status is not FOUND is not emitted.** `keepCounted(... col("status") === lit(PathStatus.Found.wire), PathCandidates, PathDroppedNotFound)` (`SemanticSummaries.scala:261-267`).
+- **The drops are visible as four Spark counters** (`SemanticSummaries.scala:52-61`):
+
+| Counter | Meaning |
+|---|---|
+| `SEMANTIC_WORK_SUMMARY_CANDIDATES` | works picked by the top-N author-mention ranking |
+| `SEMANTIC_WORK_SUMMARIES_DROPPED_NO_YEAR` | picked works not emitted because they have no year |
+| `SEMANTIC_PATH_SUMMARY_CANDIDATES` | path-evidence rows (with both researcher names) considered |
+| `SEMANTIC_PATH_SUMMARIES_DROPPED_NOT_FOUND` | path candidates not emitted because the status is not FOUND |
+
+- **Mechanism.** `keepCounted` (`SemanticSummaries.scala:76-90`) takes two `count()` actions, `in.count()` and `in.filter(keep).count()`, records the candidates and `n - k` as the dropped count through `ctx.count`, and returns the filtered frame. It takes no `.head()`, `.collect()` or other driver-bound row action; each `count()` returns one Long. A row where `keep` evaluates to null is counted as dropped, because the dropped count is `candidates - kept` over the same filter. The scaladoc records that a Spark accumulator was rejected because it is not exact under stage retry or repeated evaluation; that is the author's reading of a comment, not a tested claim.
+- **Books balance, checked in the run.** `AnalyticsRun.scala:529-556` registers two checks: `SEMANTIC_COMMUNITY_AND_PATH_COUNT` (path emitted + dropped = candidates, and candidates = `PATH_EVIDENCE`) and `SEMANTIC_WORK_COUNT` (work emitted + dropped = candidates, and candidates = `min(summaryWorks, WORKS)`).
+- **Observed result of the change.** The orchestrator observed `sbt check` EXIT=0 at 13:44:58 with sparkAnalytics 66 tests and crossModuleTests 306, total 1,749 tests, 0 failed, 4 canceled ([command-output.md](agent-runs/phase-07/command-output.md)). The author has NOT seen the counter values of any export run made after this change; no report records one. The earlier expectation of "no count change on the 1k cohort" (STATE.md) is an expectation, not an observation.
+- **Not claimed.** The fresh-export figures in section 11 were taken before this change. This document does not say what the new counters read on that cohort.
+- Core's invariants are not relaxed (human decision 10). The load-time refuse-and-count in storage stays as a backstop.
+
+## 7. Batch sizes, retry policy and idempotency
+
+### 7.1 Batch sizes
+
+All are UNSOURCED module contracts (section 9); REPORT-01 section 8 states "Every one of these is a module contract chosen here, not a transcribed service limit".
+
+| Operation | Bound |
+|---|---|
+| Graph upsert | `GraphStorePort.MaxUpsertBatch` = 500 per call. A larger batch is an invalid request and nothing is sent |
+| Vector upsert | `S3VectorsStore.MaxBatchRecords` = `VectorRecord.MaxBatchRecords` = 500 |
+| Object listing | `ObjectStorePort.MaxKeysPerPage` = 1000 per page |
+| Operational partition read | `OperationalStorePort.MaxQueryLimit` = 1000 |
+| Bulk-load CSV | at most `OpenCypherCsv.MaxRowsPerFile` = 50,000 rows per file and never more than `ObjectContent.MaxBytes` = 16 MiB |
+| Curated JSONL copy | `S3CuratedLoader.maxRowsPerObject` = 5,000 rows per object |
+
+### 7.2 Retry policy
+
+`RetryPolicy(maxAttempts = 4, baseBackoffMillis = 50, maxBackoffMillis = 2000)` is the default on every adapter. Exponential backoff with full jitter: attempt n waits a random duration in `[0, min(2000, 50 * 2^(n-2))]`, so the ceiling schedule for a four-attempt call is 50, 100, 200 ms. This is asserted with the sleep recorded and not taken. A retry happens exactly when `StorageErrorKind.retryable` is true, which is true for `TRANSIENT` and `LIMIT_EXCEEDED` and false for the other four. Classification uses the SDK's own error metadata and the exception class name, never a message match. Operator-facing details carry no endpoint, host-with-port, ARN or access material (asserted) (REPORT-01 section 9).
+
+The retry schedule is the module's own choice. It was observed only against fakes that inject failures; no real throttling was observed.
+
+### 7.3 Idempotency strategy
+
+Four mechanisms, one per store, all keyed on identifiers the upstream already computed (REPORT-01 section 10).
+
+1. **Objects.** Compare content hashes, never lengths: absent is `Inserted`; present with the same hash is `Unchanged` and not written; present with another hash and `ifAbsentOnly` is `Conflict`, stored object untouched.
+2. **Graph.** Classify, then create. One existence read per label returns stored content hashes for the batch. Same hash is `Unchanged` and not sent; another hash is `Conflict`, reported, stored element left alone; only absent ids are sent with `MERGE ... ON CREATE SET`. The content hash excludes `provenance.pipelineRunId` and `codeVersion`, so the same node exported by a later Spark run reloads as `Unchanged`.
+3. **Operational and serving items.** Every write is conditional. `IfAbsent` sends `attribute_not_exists(pk)`; `IfRevisionMatches(r)` sends `revision = :expected` and requires the offered item to carry `r + 1`. On a refusal the adapter reads the stored item and answers `Unchanged` if its content hash matches, else `Conflict`. The content hash excludes `revision` only.
+4. **Vectors.** `GetVectors` for the batch's keys, then compare embedding and metadata: absent `Inserted`; equal `Unchanged`, not sent; different `Conflict`, counted and left untouched.
+
+A conflict is counted once, in `outcomes.conflict`. `rejected` holds elements refused before comparison with the store. `LoadReport.isNoOp` is true exactly when every table load wrote nothing, refused nothing and found every row unchanged.
+
+**Observed on the fresh export (fakes):** second pass of every loader was a no-op: NEPTUNE 7,177 unchanged, DYNAMODB 12,810 unchanged, S3 curated 27,988 unchanged, S3 semantic text 1,062 unchanged, all with 0 inserted, 0 conflict, 0 rejected, and the fakes held identical contents after both passes (REPORT-03 section 3). That evidences the logic. It does not evidence behaviour of real DynamoDB conditional writes or real Neptune `MERGE`.
+
+## 8. The seven defects found by cross-module tests, and their repairs
+
+Step (f) tests ran the real Hadoop, entity-resolution and Spark producers into the real storage loaders over fakes. They found 7 defects (REPORT-04 section 1); storage-engineer repaired all 7 (REPORT-05). Orchestrator-observed result after the repair: `sbt check` EXIT=0, 2026-11-10 08:06:26, storage 156 succeeded with 4 canceled, `crossModuleTests` 306 succeeded with 0 failed and 0 ignored, 1,741 tests in total with 0 failed ([command-output.md section 7](agent-runs/phase-07/command-output.md)). The author did not re-run it.
+
+| # | Defect | Repair |
+|---|---|---|
+| 1 | Serving loader accepted a row whose identifier did not match its content (the shape of the stale ids of runs 0003 to 0009) | `AnalyticRows.validate` decodes every row through the core codec before an item is built |
+| 2 | Serving loader accepted a row with no provenance and stamped it with the load's own | the same validation refuses a row with none |
+| 3 | Curated copy validated nothing; `rowsRejected` was always 0 | each row is validated; refusals are counted and not written or registered |
+| 4 | Manifest `sortKey` never checked | the loader returns an invalid-request error if the manifest sort key differs from the adapter's |
+| 5 | No check that a table reference belongs to the run its manifest names | `RunScope` refuses a reference whose `run=` path segment differs, or that has none, and a manifest produced by another run (section 8.1) |
+| 6 | Venue sentinel `"none"` refused the whole paper summary | consumer-side: `identifierFact` treats only the sentinel `"none"` as absent and refuses any other malformed id (section 8.1) |
+| 7 | `filterableMetadata` vocabulary mismatch | the translation table in section 6.1, plus the per-index check added after review (section 6.1) |
+
+### 8.1 Behaviour after the code review (report 06) and human decisions 12 to 14
+
+The code reviewer found the repairs partial on defects 5 and 7 and raised findings H1, M1 to M4 and F2, F3 ([report 06](agent-runs/phase-07/reports/06-code-review.md)). The source now contains the changes below. Each was read in the current files; none was executed by the author; the full `sbt check` of 2026-11-10 14:57:38 covers them (see the verification gap at the top). Paths are under `modules/storage/src/main/scala/scholarchain/storage/`.
+
+| Topic | Behaviour in the current code | Where |
+|---|---|---|
+| Declared filter names | Translated, and refused unless every routed index can filter on the translated fields (human decision 12; review H1) | `vectors/VectorMetadataCodec.scala:137-222`; `load/Loaders.scala:262-266, 468` |
+| Table reference with no `run=` segment | Refused (human decision 14; review F2). The error says the reference "names no producing run" | `load/AnalyticRows.scala:148-168` |
+| Table reference naming another run | Refused | `load/AnalyticRows.scala:148-177` |
+| Manifest produced by another run | Refused when `manifest.provenance.pipelineRunId` differs from `LoadContext.sourceRunId` (review L5) | `load/AnalyticRows.scala:188-200` |
+| Which loaders run `RunScope.checkManifest` | DynamoDB serving, S3 Vectors `prepare`, curated S3, Neptune `load`, and the Neptune bulk writer `generateAndStore` (review M2) | `load/Loaders.scala:89, 256, 699`; `load/NeptuneLoader.scala:66, 213` |
+| Vector `index` step | Checks the manifest's run only (`checkManifestRun`); it takes no table references | `load/Loaders.scala:399-407` |
+| `rowsRejected` | The true count. `TableLoadResult` count is passed by `addCounted(... rowsRejected, rejectionSample)`; callers pass `rowsRead` minus decoded rows, not the sample size. A sample longer than the claimed count is refused as a counting error. The rejection sample is capped at `LoadReport.MaxRejectionSamples = 50` (review M1) | `load/LoadContext.scala:140-175`; `load/Loaders.scala:301-309, 386`; `load/NeptuneLoader.scala:128-131, 162-170, 373-381`; `modules/core/.../model/Storage.scala:323` |
+| DynamoDB serving item attributes | `sourceRunId` is the record's own `provenance.pipelineRunId`; `loadRunId` is the load run. A record with no readable `provenance.pipelineRunId` is refused (review M3) | `dynamodb/DynamoServingTable.scala:51-87, 246-262` |
+| Curated loader and a Conflict | No registration after a Conflict: `register` returns `None` and the tally counts it as skipped (review M4) | `load/Loaders.scala:864-870`, `RegistrationTally` at `load/Loaders.scala:974-988` |
+| Curated loader reports registry outcomes | `CuratedLoad(report, registrations, registrationsSkipped, unwrittenTables)`: registry INSERTED and UNCHANGED counts, objects skipped, and tables with no object written | `load/Loaders.scala:938-955` |
+| Curated table whose every row was refused | No object is written and none registered; the table goes into `unwrittenTables` and is reported with its rejections (review L4) | `load/Loaders.scala:770-774` |
+| `identifierFact` | Only the producer's sentinel `"none"` is treated as absent. A valid id is kept. Any other value is refused with a message naming the fact, which becomes the summary's rejection in the load report (human decision 13; review F3) | `load/Loaders.scala:471-501` |
+
+Registry rerun (review M4, finding I6), read in code and test: `sameRegistration` (`load/Loaders.scala:963-971`) compares kind, bucket, object key, content hash, size, record type, record count and producing run, and excludes `registeredAt`, the object version and the registering load's provenance (doc comment `Loaders.scala:957-962`). `register` returns `Unchanged` without a put when the stored entry matches (`Loaders.scala:876-877`), and refuses with a disagreement otherwise (`:878`). The test "M4: a curated rerun is a true no-op, the artifact registry included" (`LoaderReviewRepairSpec.scala:630-651`) asserts registrations `IdempotencyCounts(0L, 2L, 0L)` on the rerun, no new registry put, and registry items identical to the first run including `registeredAt`. The author read these lines; the test result is covered by the 14:57:38 `sbt check`, not by an author run. The curated loader counts through `LoadAccumulator.add`, which uses the full rejection list's size as the count (`load/LoadContext.scala:120-135`), so its count is not the capped sample.
+
+Defects 1 to 3 share one root cause: `DynamoDbAnalyticsLoader` and `S3CuratedLoader` never decoded rows through the core codec although their scaladocs said they did (REPORT-04 section 6, REPORT-05). This is stated here because a reader trusting a scaladoc would have been misled.
+
+Two further disclosures from REPORT-05: the report could not use `git diff` because `modules/storage/` is untracked, so "what changed" is inferred from comments and test names; and the author of REPORT-05 did not verify that the Neptune loader calls `RunScope` (REPORT-05 defect 5). Defect 2: REPORT-05 did not verify whether the row's own validated provenance is retained when the item is built with the load's provenance argument.
+
+Earlier, an over-strict mapping in `S3VectorsLoader.recordOf` refused 56 of 1,062 summaries on the first fresh-export load (36 COLLABORATION_PATH read under the wrong fact name `pathLength` instead of `hopCount`, and 20 WORK summaries with no `window`). It was fixed and re-measured at 1,062 of 1,062 mapping cleanly (REPORT-03 section 5). That was storage's own defect, not the producer's.
+
+## 9. Service limits: UNSOURCED
+
+**No service limit is quoted anywhere in this module or this document.** The storage-engineer read no current AWS service documentation. Both attempts to fetch the S3 Vectors limitations page and the DynamoDB quotas page were refused by the dangerous-command guard, and neither was bypassed (REPORT-01 section 11). Observed refusal text:
+
+```text
+BLOCKED by guard-dangerous [S1-secret-read]: the request references a .env file, key,
+credential store, Terraform state, or secret directory
+```
+
+Consequently every number below is a module contract chosen by the implementer, not an AWS limit:
+
+| Bound | Value | Where it appears |
+|---|---|---|
+| Graph upsert batch | 500 | section 7.1 |
+| Vector batch | 500 | section 7.1 |
+| Listing page | 1000 keys | section 7.1 |
+| Operational partition read | 1000 items | section 7.1 |
+| Object provenance metadata | 1536 characters (`S3ObjectStore.MaxProvenanceMetadataChars`) | REPORT-01 section 2, 11 |
+| Vector metadata | 128 per value; 1024 total; encoded cap `MaxTotalChars + 1024 + 512` | section 6 |
+| CSV part | 50,000 rows, 16 MiB | section 7.1 |
+| JSONL object | 5,000 rows | section 7.1 |
+
+Three bounds (vector batch, vector metadata, object metadata) carry a code comment saying the current service limit was not read and must be confirmed before any cloud load, and that a smaller service limit replaces the module value (REPORT-01 section 11).
+
+**A correction recorded in the source report.** An earlier scaladoc on `MaxProvenanceMetadataChars` claimed "the documented service limit ... is 2 KB (Amazon S3 User Guide ... read 2026-11-09)". That page was not read. The citation was fabricated and was removed; the value 1536 is unchanged (REPORT-01 section 2). Do not reintroduce a 2 KB figure from this history.
+
+What was verified offline is the SDK API surface only: the four 2.57.11 service jars were inspected with `javap` (REPORT-01 section 11). That is API shape, not a quota.
+
+**MANUAL ACTION REQUIRED before any cloud load** (REPORT-01 section 11): confirm from current documentation (a) the maximum vectors per `PutVectors` request; (b) the maximum total and filterable metadata size per vector; (c) the permitted dimension range; (d) the maximum user-metadata size per S3 object; (e) the DynamoDB item-size limit against the largest `record` attribute written. Owner: infra-engineer or the human architect. Where a confirmed limit is smaller than the module value, the module value changes.
+
+### 9.1 Other unverified assumptions
+
+Stated as assumptions in REPORT-01 (assumptions paragraph): that the service accepts `cosine` and `euclidean` as metric names and `float32` as the data type, and that Neptune accepts the openCypher statements in `NeptuneStatements` as written. Each is exercised only by a disabled integration test.
+
+### 9.2 The S3 Vectors filter wire form: UNVERIFIED
+
+`VectorMetadataCodec.encodeFilter` renders an equality term as `{field: {"$in": [...]}}`, a range as `{field: {"$gte": .., "$lte": ..}}`, and several fields under `$and`. The operator names `$in`, `$gte`, `$lte` and `$and` are from the implementer's memory and are not confirmed (REPORT-01 section 11). The module promises the core semantics `VectorFilter.matches`; the fake decodes the wire filter back and applies it, so tests of the fake test the contract, not the wire form. The wire rendering is exercised only by the disabled integration test "the vector filter wire form is the one the service understands". **A cloud load must not proceed on these operators as written.** REPORT-01 calls this the single highest-risk unverified assumption in the module (section 17 item 4).
+
+## 10. Cleanup procedures
+
+There are none inside this module, by design (REPORT-01 section 12).
+
+- No port or adapter offers delete, truncate, drop, remove or purge. `Phase7GateSpec` reflects over the method names of the five core ports and four adapters and asserts none contains those words.
+- Rows leave a table only through its own time-to-live, which exists for the two rebuildable tables and is refused on the three audit tables.
+- A conflicting element is reported and left alone, never replaced.
+- The bulk-load generator writes files and a manifest and starts no loader job.
+- The integration tests delete nothing. Everything they write is run scoped under a prefix naming that test run, bounded to at most 4 objects, 4 vectors and 4 graph elements, so a rerun is idempotent.
+
+**The cleanup procedure for a test run, a stale load or a bucket is a lifecycle rule or a Terraform change.** infra-engineer authors it and the human architect applies it ([agents.md](agents.md) section 7, data destruction). No such change exists yet. This document does not invent one.
+
+## 11. Observed results
+
+### 11.1 Throughput: in-memory fakes on one laptop, not AWS
+
+Caveat that governs every figure in this table: a `local[4]` Spark export of the bounded DBLP 1k cohort, loaded into in-memory fakes of the SDK client interfaces on one laptop. It measures the Parquet reader, core codecs, key derivation, hashing and idempotency comparison. It measures no AWS service, no network and no throttling, and it is NOT a capacity estimate for any service (REPORT-03 section 4).
+
+Export `run-7c0f1e2d-0101-4000-8000-000000000101`. **Throughput caveat (human decision 15, 2026-11-10):** these figures were measured before per-row codec validation was added to the serving and curated loaders. They were NOT re-measured; the human decided to close the phase on correctness with this caveat. They are not the speed of the code as it now is.
+
+| Target | Rows | Pass 1 | Pass 2 | Rejections |
+|---|---|---|---|---|
+| NEPTUNE | 7,177 | 1,034 ms, 6,941 rows/s | 325 ms, 22,083 rows/s | 0 |
+| DYNAMODB | 12,810 | 1,363 ms, 9,398 rows/s | 1,435 ms, 8,927 rows/s | 0 |
+| S3 curated | 27,988 | 1,329 ms, 21,059 rows/s | 1,195 ms, 23,421 rows/s | 0 |
+| S3 semantic text | 1,062 | 229 ms, 4,638 rows/s | 166 ms, 6,398 rows/s | 0 |
+| Neptune bulk CSV | 7,177 | 311 ms, 23,077 rows/s | none | 0 |
+
+Total 49,037 rows across the four targets with 0 errors and 0 rejections, as reported by REPORT-03 section 4. Per-table counts: 2,614 nodes, 4,563 relationships (2,402 AUTHORED, 2,161 COAUTHORED_WITH), 12,810 serving items, 349 curated objects with 349 registered artifacts, 1,062 text objects and 1,062 prepared vector records with no embedding, and 4 bulk-load CSV files (REPORT-03 section 2).
+
+### 11.2 Gate evidence
+
+Report 01 section 14 maps each of the eight spec gate items to a test. Gate 7, reviewer approval of schema and failure handling, is not the implementer's to claim. code-reviewer's verdict is "APPROVE WITH FINDINGS, with conditions" and states gate item 7 is not to be ticked until conditions C1 to C4 close and a fresh reviewer verifies the repair ([report 06](agent-runs/phase-07/reports/06-code-review.md)). It is not ticked here; the human ticks gates. Gate 8 `sbt check` is cited in section 8 above, from the orchestrator's observation.
+
+REPORT-01 section 14, gate 8, quotes an earlier check ("1,700 tests"). That is superseded by the orchestrator-observed 1,741 (08:06:26) and then by 1,749 at 13:44:58 (1,749 tests, 0 failed, 0 ignored, 4 canceled, [command-output.md](agent-runs/phase-07/command-output.md)). The 1,749 run predates the storage edits noted at the top of this file.
+
+### 11.3 The integration-test property
+
+The bounded AWS integration tests (4 tests, one per adapter) run only when the system property **`-Dscholarchain-storage.integration=true`** is set and the environment names an approved environment through `SCHOLARCHAIN_CONFIG_FILE`. Otherwise they cancel, which is why `sbt check` reports "canceled 4" for storage. The name avoids the `scholarchain.` prefix because `ScholarChainConfigLoader` treats an unknown system property under that prefix as a validation error. A test asserts the exact name (REPORT-01 section 3). No environment is approved, so these tests have never run against AWS.
+
+## 12. Known limitations
+
+These began as report 05's open findings 1 to 3. Items 1 to 4 are restated below as they stand against the current code after the code review (report 06) and human decisions 10 to 14. Nothing here marks a gate item as passed.
+
+1. **Filter selection is still not shown by a test the author has seen.** The review (F1) found the defect 7 contract test asserted only `isAllowedKey && isFilterableKey` (`tests/contracts/SparkExportToStorageLoadContractSpec.scala:482-489`, per report 06), so it showed name acceptance and not that a filter term on `kind` selects records. Report 06 asks test-engineer to replace it with a real filter query. The author did not read `tests/**` and cannot say whether that was done. What the code now does is stricter than at review time: `checkDeclaredFilterable` refuses a name no routed index can filter on, and the translated field list is kept in `Prepared.filterFields` (section 6.1). The index spec's filterable set still comes from `indexName.filterFields`, not from the manifest's declaration (`load/Loaders.scala:628`).
+2. **A reference with no `run=` segment is refused** (human decision 14), as is a reference naming another run and a manifest produced by another run, on the DynamoDB, vector `prepare`, curated, Neptune and bulk-writer paths (section 8.1). The protection assumes the Spark layout: only run-scoped Spark output loads. A layout that does not put `run=<runId>` in a path segment is refused and cannot be loaded, by design.
+3. **`identifierFact` refuses a malformed id other than the sentinel** (human decision 13). Only `"none"` is treated as absent. The refusal becomes the summary's rejection in the load report (`load/Loaders.scala:471-501`). A test refuses a non-sentinel malformed `institutionId`: `identifierFact(Map("institutionId" -> "NONE"), "institutionId", IdKind.Institution)` returns a refusal that includes `institutionId` (`LoaderReviewRepairSpec.scala:768-772`), alongside the `venueId` case at `:760-767`. The author read these lines.
+4. **Two summaries with no valid core representation are no longer emitted by the producer** (human decision 10): a WORK summary with no publication year and a COLLABORATION_PATH summary whose status is not FOUND. The drops are counted by four Spark counters (section 6.2). The load-time refuse-and-count in storage stays as a backstop. No export run after this change is recorded, so no counter value is quoted. The gap that `topic-institution-summary-v1` has no producer is recorded in section 5 (human decision 11) and carried into S08 and S09.
+5. **The `parquet-hadoop` 1.16.0 local-file vectored-read defect** (`EOFException: Read past End of File`) is worked around with `parquet.hadoop.vectored.io.enabled = false`. It did not appear in the Spark path. Any module reading these local exports with this version will hit it (REPORT-01 section 17 item 1).
+6. **Runtime image and scanner.** STATE.md lists, as open human items, no approved vulnerability scanner and an EMR runtime image carrying vulnerable compression libraries that no ledger pin can fix. They are not storage-module items and are cited only as context.
+7. **No diff for review.** `modules/storage/` is untracked, so review needs whole files (REPORT-05 finding 5).
+8. **Stale test comments.** Report 06 (F4) found seven "LEFT FAILING ON PURPOSE" comments in `tests/**`, not one: `AdversarialStorageLoadSpec.scala:110, 143, 173, 247, 272, 597` and `SparkExportToStorageLoadContractSpec.scala:465`. The tests pass. The files are owned by test-engineer. STATE.md lists the refresh as outstanding; the author did not check whether it was done.
+
+## 13. `ResearcherMetricCache`: a recommendation awaiting the human's decision
+
+This is storage-engineer's analysis and recommendation. It is NOT a decision. The decision is outstanding (STATE.md, open items). The table was not created, and `DynamoDbConfig` in core carries only the five tables, so adding it later is a core change with a reviewed diff (REPORT-01 section 13).
+
+- **The access pattern:** collaboration metrics of researcher X in window W, as a bounded point read inside `operations.synchronousDeadlineMs`.
+- **What already answers it.** (1) The serving table: `recordKey = RESEARCHER_METRICS#<researcherId>`, sort key `windowId`, one point read of a row Spark precomputed. A test demonstrates the read returning a `ResearcherMetrics` equal to the input. (2) The graph query `GraphQueryName.ResearcherMetricsById`, which aggregates at query time: strictly more expensive, useful as a cross-check.
+- **Size, from the run-0021 manifests:** RESEARCHER_METRICS is 2,282 rows across 23 windows. The whole serving load for that run is 12,810 rows across 254 references. The fresh run reproduces 12,810 rows (REPORT-03 section 2).
+- **Analysis.** A separate cache table would hold the same row under the same key for the same single access pattern. At 2,282 rows the serving table holds the entire population, so a subset cache reduces neither reads nor size. All metrics are precomputed for every window, so a write-through cache has nothing to add. Costs: a sixth table to create and secure, a second loader path, a second place a reload can leave a stale number, and a second source of truth for a figure already conditional on an untuned identity policy.
+- **Recommendation to accept or reject:** do not add `ResearcherMetricCache` now. Revisit only on a measured latency failure of the serving-table read, or if S10 computes metrics at query time.
+- **Limit of the evidence.** No latency was measured against DynamoDB. The 9,398 rows/s figure in REPORT-03 is for fakes and is no basis for a latency budget. REPORT-03 says it reinforces the recommendation; this document notes that the reinforcement is about key design, not latency.
+
+Whatever is decided, every metric row is conditional on the untuned `er-researcher-v1` (section 2).
+
+## 14. Link check
+
+Run by the author on 2026-11-10 after the update: every relative Markdown link target in this file was tested for existence with a shell `-e` check. All 12 distinct targets exist: `agent-runs/phase-07/STATE.md`, `command-output.md`, `human-decision.md`, reports `01`, `03`, `04`, `05`, `06`, `agents.md`, `entity-resolution.md`, `hadoop-jobs.md`, `spark-jobs.md`. No broken link. Section anchors were not used. No link-check tool exists in the repository tooling that the author found; the shell check is the method. Command replay: none. This document has no reproduction commands, and `sbt` was not run; the `sbt check` results are cited from `command-output.md`.
+
+## 15. Contradictions and gaps in the sources
+
+- REPORT-01 section 15 says step (e) "has not run" and no fresh-export load exists. That is superseded by REPORT-03, which loaded the fresh export. This document uses REPORT-03 figures.
+- REPORT-01 gate 8 quotes 1,700 tests; the latest orchestrator-observed total is 1,749 (section 11.2).
+- REPORT-01 sections 2 and 11 correctly describe the service limits as unsourced, but REPORT-03 describes "dimension 1024" as asserted on the manifest. No source records who chose 1024 or on what basis. Human decision 8 left the dimension unset until Phase 8.
+- The seven defects of report 04 and the 7-ignored-test history: report 04 section 3 describes an earlier green with 7 ignored tests. That is historical and is not used here.

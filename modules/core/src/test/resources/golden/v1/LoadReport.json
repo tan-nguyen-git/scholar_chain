@@ -1,0 +1,66 @@
+{
+  "finishedAt": "2026-11-08T13:02:00Z",
+  "graphPolicyVersion": "graph-v1",
+  "identityPolicyVersion": "er-researcher-v1",
+  "loadRunId": "run-2c5f39cb-4b7e-4f2a-9c1d-8e3a7b6d5c4f",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-2c5f39cb-4b7e-4f2a-9c1d-8e3a7b6d5c4f",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "storage.load-neptune",
+    "transformationVersion": "1.0.0"
+  },
+  "rejections": [
+    {
+      "detail": "edgeType COAUTHORED_WITH needs windowStartYear and windowEndYear properties",
+      "reason": "VALIDATION_FAILURE",
+      "recordId": "ge:31572940ad9b274da17b3f038dc3ffea6ace326a1b860aef73370cf811ba5068",
+      "rowIndex": 7
+    }
+  ],
+  "resourceNames": [
+    "scholarchain-graph"
+  ],
+  "results": [
+    {
+      "outcomes": {
+        "conflict": 0,
+        "inserted": 119,
+        "unchanged": 0
+      },
+      "resourceName": "scholarchain-graph",
+      "rowsRead": 120,
+      "rowsRejected": 1,
+      "rowsWritten": 119,
+      "table": "NODES",
+      "target": "NEPTUNE",
+      "windowId": null
+    },
+    {
+      "outcomes": {
+        "conflict": 0,
+        "inserted": 0,
+        "unchanged": 340
+      },
+      "resourceName": "scholarchain-graph",
+      "rowsRead": 340,
+      "rowsRejected": 0,
+      "rowsWritten": 0,
+      "table": "EDGES",
+      "target": "NEPTUNE",
+      "windowId": "range-2024-2025"
+    }
+  ],
+  "schemaVersion": 1,
+  "sourceRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "startedAt": "2026-11-08T13:00:00Z",
+  "target": "NEPTUNE"
+}

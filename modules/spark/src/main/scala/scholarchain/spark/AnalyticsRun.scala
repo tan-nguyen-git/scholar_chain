@@ -526,13 +526,32 @@ object AnalyticsRun {
         math.abs(ctx.counter("SEMANTIC_SUMMARIES_RESEARCHER_PROFILE") - expectedProfiles),
         Seq.empty
       )
+      // The books balance: every path-evidence row is a path candidate, and every candidate is
+      // either emitted or dropped as not FOUND. Likewise every picked work is emitted or dropped as
+      // undated, and the picked works are min(summaryWorks, WORKS).
+      val pathEmitted = ctx.counter("SEMANTIC_SUMMARIES_COLLABORATION_PATH")
+      val pathCandidates = ctx.counter(SemanticSummaries.PathCandidates)
       ctx.check(
         "SEMANTIC_COMMUNITY_AND_PATH_COUNT",
-        "community or path summaries differ from the communities or path evidence rows",
+        "community summaries differ from the communities, or path summaries emitted plus dropped " +
+          "(not FOUND) differ from the path candidates, or the candidates from the path evidence rows",
         math.abs(ctx.counter("SEMANTIC_SUMMARIES_COMMUNITY") - ctx.counter("COMMUNITIES")) +
           math.abs(
-            ctx.counter("SEMANTIC_SUMMARIES_COLLABORATION_PATH") - ctx.counter("PATH_EVIDENCE")
-          ),
+            pathEmitted + ctx.counter(SemanticSummaries.PathDroppedNotFound) - pathCandidates
+          ) +
+          math.abs(pathCandidates - ctx.counter("PATH_EVIDENCE")),
+        Seq.empty
+      )
+      val workCandidates = ctx.counter(SemanticSummaries.WorkCandidates)
+      ctx.check(
+        "SEMANTIC_WORK_COUNT",
+        "work summaries emitted plus dropped (no year) differ from the work candidates, or the " +
+          "candidates from min(summaryWorks, WORKS)",
+        math.abs(
+          ctx.counter("SEMANTIC_SUMMARIES_WORK") +
+            ctx.counter(SemanticSummaries.WorkDroppedNoYear) - workCandidates
+        ) +
+          math.abs(workCandidates - math.min(cfg.summaryWorks.toLong, ctx.counter("WORKS"))),
         Seq.empty
       )
       val nodeCount = nodeRows.valid.count()

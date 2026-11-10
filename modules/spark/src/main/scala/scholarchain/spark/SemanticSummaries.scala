@@ -7,7 +7,7 @@ import org.apache.spark.sql.expressions.Window
 import org.apache.spark.sql.functions.*
 
 import scholarchain.core.ids.StableIds
-import scholarchain.core.model.{SemanticSummary, SourceRef, SummaryKind, TimeWindow}
+import scholarchain.core.model.{PathStatus, SemanticSummary, SourceRef, SummaryKind, TimeWindow}
 import upickle.default.writeJs
 
 /**
@@ -25,8 +25,15 @@ import upickle.default.writeJs
  *     distinct coauthors C (ties by researcher id). A cap, not a sample: the other researchers have
  *     no summary.
  *   - COMMUNITY: ALL communities of all windows.
- *   - COLLABORATION_PATH: ALL path-evidence rows.
+ *   - COLLABORATION_PATH: the path-evidence rows whose status is FOUND. A path that is not FOUND
+ *     (`DIFFERENT_COMPONENTS`, `NO_PATH_WITHIN_BOUND`) has no length, and core requires a positive
+ *     path length for every collaboration-path record, so it is not emitted. Candidates and drops
+ *     are counted ([[PathCandidates]], [[PathDroppedNotFound]]); emitted + dropped = candidates.
  *   - WORK: the `summaryWorks` works with the most author mentions (ties by work id); not windowed.
+ *     A picked work with no publication year is not emitted, because core requires a window for
+ *     every paper record and a missing year is never guessed. The ranking is NOT refilled from
+ *     lower-ranked works: candidates and drops are counted ([[WorkCandidates]],
+ *     [[WorkDroppedNoYear]]); emitted + dropped = candidates.
  *   - TOPIC: none. The DBLP cohort has no topics (topic export empty), so no topic summary exists;
  *     this is counted as `SEMANTIC_TOPIC_SUMMARIES = 0`, not invented.
  *
@@ -38,6 +45,48 @@ import upickle.default.writeJs
 object SemanticSummaries {
   val GeneratorVersion = "semantic-v1"
   val TransformationId = "spark.semantic-summary"
+
+  /**
+   * Path-evidence rows (with both researcher names) considered for a COLLABORATION_PATH summary.
+   */
+  val PathCandidates = "SEMANTIC_PATH_SUMMARY_CANDIDATES"
+
+  /** Path candidates not emitted because their status is not FOUND (no positive path length). */
+  val PathDroppedNotFound = "SEMANTIC_PATH_SUMMARIES_DROPPED_NOT_FOUND"
+
+  /** Works picked by the top-N author-mention ranking, considered for a WORK summary. */
+  val WorkCandidates = "SEMANTIC_WORK_SUMMARY_CANDIDATES"
+
+  /** Work candidates not emitted because the work has no publication year (no window). */
+  val WorkDroppedNoYear = "SEMANTIC_WORK_SUMMARIES_DROPPED_NO_YEAR"
+
+  /**
+   * Records the candidates and the rows `keep` rejects as counters, and returns only the kept rows.
+   * A drop is a deliberate non-emission, not a validation rejection.
+   *
+   * Mechanism: two `count()` actions, the run's standard counter mechanism (see [[RunContext]]).
+   * Each returns one Long to the driver and no row, so no driver-bound row action is taken. A Spark
+   * accumulator was rejected: it would be incremented lazily inside a later write, and it is
+   * re-incremented when a stage is retried or a frame is evaluated more than once (the valid and
+   * rejected halves of a built table are separate actions), so its value would not be exact. The
+   * dropped count is `candidates - kept`, where `kept` is `in.filter(keep)`, the same filter that
+   * is returned; a row where `keep` is null is therefore counted as dropped, matching the filter,
+   * so emitted + dropped = candidates holds by construction.
+   */
+  private[spark] def keepCounted(
+      ctx: RunContext,
+      in: DataFrame,
+      keep: org.apache.spark.sql.Column,
+      candidates: String,
+      dropped: String
+  ): DataFrame = {
+    val kept = in.filter(keep)
+    val n = in.count()
+    val k = kept.count()
+    ctx.count(candidates, n)
+    ctx.count(dropped, n - k)
+    kept
+  }
 
   def unvalidated(identity: String): String =
     s"The researcher identities come from entity-resolution policy $identity, which has not been " +
@@ -203,10 +252,19 @@ object SemanticSummaries {
       col("researcherId").as("researcherB"),
       col("displayName").as("nameB")
     )
-    val pathIn = paths
+    val pathCandidates = paths
       .join(nameA, "researcherA")
       .join(nameB, "researcherB")
       .withColumnRenamed(JsonRows.WindowCol, "wid")
+    // Only a FOUND path has a positive length; any other status has no valid core representation
+    // as a collaboration-path record, so it is counted as dropped and not emitted.
+    val pathIn = keepCounted(
+      ctx,
+      pathCandidates,
+      col("status") === lit(PathStatus.Found.wire),
+      PathCandidates,
+      PathDroppedNotFound
+    )
     val pathRows = build(spark, ctx, pathIn, Some("wid"), sources) { row =>
       val w = label(row.getAs[String]("wid"))
       val id = row.getAs[String]("pathId")
@@ -215,6 +273,12 @@ object SemanticSummaries {
       val status = row.getAs[String]("status")
       val maxHops = row.getAs[Int]("maxHops")
       val hops = row.getSeq[Row](row.fieldIndex("hops"))
+      // Defensive: the filter above admits FOUND only, and a FOUND path always has hops. A row that
+      // breaks either is a validation rejection (counted by SEMANTIC_SUMMARY_INVALID), never text.
+      require(
+        status == PathStatus.Found.wire && hops.nonEmpty,
+        s"collaboration-path summary $id needs status FOUND and at least one hop (status $status)"
+      )
       val facts = Map(
         "pathId" -> id,
         "window" -> w,
@@ -223,22 +287,16 @@ object SemanticSummaries {
         "nameA" -> row.getAs[String]("nameA"),
         "nameB" -> row.getAs[String]("nameB"),
         "status" -> status,
-        "maxHops" -> maxHops.toString
-      ) ++ (if (hops.nonEmpty) Map("hopCount" -> hops.size.toString) else Map.empty)
+        "maxHops" -> maxHops.toString,
+        "hopCount" -> hops.size.toString
+      )
       val subject = s"${facts("nameA")} ($a) and ${facts("nameB")} ($b)"
-      val body = status match {
-        case "FOUND" =>
-          val steps = hops.map { h =>
-            s"${h.getString(0)} and ${h.getString(1)} share ${h.getLong(3)} joint publication(s) " +
-              s"(edge ${h.getString(2)}, works ${h.getSeq[String](4).mkString(", ")})"
-          }
-          s"a shortest coauthorship path of ${hops.size} hop(s) was found (search bound " +
-            s"$maxHops hops): ${steps.mkString("; ")}."
-        case "DIFFERENT_COMPONENTS" =>
-          "the two researchers are in different connected components of the window's coauthor graph."
-        case _ =>
-          s"no path of at most $maxHops hops was found; a longer path may exist."
+      val steps = hops.map { h =>
+        s"${h.getString(0)} and ${h.getString(1)} share ${h.getLong(3)} joint publication(s) " +
+          s"(edge ${h.getString(2)}, works ${h.getSeq[String](4).mkString(", ")})"
       }
+      val body = s"a shortest coauthorship path of ${hops.size} hop(s) was found (search bound " +
+        s"$maxHops hops): ${steps.mkString("; ")}."
       val text = s"In window $w, between $subject: $body $statement"
       val nodeIds = row.getSeq[String](row.fieldIndex("nodeIds"))
       val ids = Vector(id, a, b) ++ nodeIds ++ hops.map(_.getString(2)) ++
@@ -267,10 +325,16 @@ object SemanticSummaries {
         row_number().over(Window.orderBy(col("nAuthors").desc, col("workId")))
       )
       .filter(col("rk") <= cfg.summaryWorks)
-    build(spark, ctx, picked, None, sources) { row =>
+    // A work with no publication year has no window, and core requires one for every paper record;
+    // the year is never guessed, so the work is counted as dropped and not emitted.
+    val dated = keepCounted(ctx, picked, col("year").isNotNull, WorkCandidates, WorkDroppedNoYear)
+    build(spark, ctx, dated, None, sources) { row =>
       val id = row.getAs[String]("workId")
       val yearIdx = row.fieldIndex("year")
-      val year = if (row.isNullAt(yearIdx)) "no year" else row.getInt(yearIdx).toString
+      // Defensive: the filter above admits dated works only. A null here is a validation
+      // rejection (counted by SEMANTIC_WORK_SUMMARY_INVALID), never a rendered sentinel.
+      require(!row.isNullAt(yearIdx), s"work summary $id needs a publication year")
+      val year = row.getInt(yearIdx).toString
       val venueIdx = row.fieldIndex("venueId")
       val venue = if (row.isNullAt(venueIdx)) "none" else row.getString(venueIdx)
       val title = row.getAs[String]("title")

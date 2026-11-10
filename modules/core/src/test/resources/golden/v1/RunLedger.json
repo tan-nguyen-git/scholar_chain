@@ -1,0 +1,35 @@
+{
+  "counters": {
+    "EDGES_WRITTEN": 2402,
+    "NODES_WRITTEN": 2614
+  },
+  "finishedAt": "2026-11-08T12:05:00Z",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.analyze-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "rejectedCount": 0,
+  "revision": 1,
+  "runId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+  "schemaVersion": 1,
+  "stageId": "spark.analyze-graph",
+  "startedAt": "2026-11-08T12:00:00Z",
+  "status": "SUCCEEDED"
+}
