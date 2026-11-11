@@ -1,6 +1,6 @@
 # Runtime collaboration-analysis agents reference (Phase 9, stage S10 with core, storage and test support)
 
-Status: DRAFT for the Phase 9 human gate (gate-status sections updated 2026-11-11 for review #4 and the full `sbt check`). Written 2026-11-11 on branch `main`, base commit `286d3f5`. The Phase 9 work is UNCOMMITTED: the new core, storage, rag, `prompts/` and `tests/` files are untracked or modified in the working tree. This file describes the working tree, not a commit. Re-date it when Phase 9 is committed.
+Status: FINAL for Phase 9, dated 2026-11-11, branch `main`. Phase 9 is committed as `4038ed1` (`phase-09: runtime collaboration-analysis agents`, base `286d3f5`); its hash record is `a53f965`; the follow-up commit `d6c66b3` (`phase-09: record human approval of the benchmark suites`) records the human approval (AUTHOR, `git log --oneline -5`; [commit.md](agent-runs/phase-09/commit.md)). Nothing was pushed (commit.md). This file describes the tree at `d6c66b3`.
 
 Author: documentation-engineer (S19, step f). The author did NOT run `sbt`, any test, or any benchmark. Every figure is quoted from a log under `target/phase9-logs/` or from [STATE.md](agent-runs/phase-09/STATE.md) (the orchestrator's evidence ledger), and is cited. Behavioural statements were also checked by reading the Scala source named in each section. Reading source is not executing it.
 
@@ -22,10 +22,10 @@ Related: [Embeddings](embeddings.md) (the vectors semantic retrieval reads), [St
 1. **No language model was used.** Human decision 1 (STATE) chose a core `LlmPort` with deterministic local models and no network, so there is no Bedrock and no hosted endpoint. Every run in the logs uses `LocalRuleModel` (`local-rules`, `v1`, provider kind `LocalDeterministic`). It is keyword rules written in code, not a language model (SRC `modules/rag/src/main/scala/scholarchain/rag/runtime/LocalModels.scala`).
 2. **The semantic numbers do not show real retrieval quality.** The embedder is the Phase 8 feature-hashing test embedder ([embeddings.md](embeddings.md) section 0). The benchmark log says so itself (LOG, section 9).
 3. **All runs are local and in-memory, against fakes.** No AWS resource was touched. The Neptune statement text has never run against real Neptune (section 6.3).
-4. **Gate status (updated 2026-11-11 after review #4 and the full check). The human gate is still open.**
-   - **Full `sbt check`: passed** (LOG `check.log`, observed by the orchestrator per STATE). The last line is `EXIT=0`. Details are in section 14.1.
-   - **Code review #4 (narrow re-review of the B1 delta): APPROVE WITH FINDINGS, no blocking item** (STATE, "Review #4"). Review #3 had been REJECT with the one blocking item B1, which review #4 closed by reading. The reviewer ran nothing, so HIGH-1, HIGH-2 and MEDIUM-3 outside the parts it read remain UNVERIFIED by that review. Non-blocking findings L1 to L5 and I1 are not fixed in Phase 9 and are scheduled (section 11, item 17). **L3 is a deviation that the human is asked to judge** (section 7.6).
-   - **Both benchmark suites are `PENDING_HUMAN_APPROVAL`** (decision 12, STATE; LOG section 9). This file claims no human approval of the benchmarks, the deviations or the phase. `human-decision.md` is human-owned and was not touched.
+4. **Gate status (2026-11-11, after the commit and the follow-up).**
+   - **Human approval: given.** The human approved both benchmark suites and accepted deviation L3 on 2026-11-11 (decision 17, STATE: "Approve both"; [human-decision.md](agent-runs/phase-09/human-decision.md) is human-owned and was not touched). The suite files now read `"approval": "Approved"` (AUTHOR, `grep -n` of `tests/resources/benchmark/v1/known-graph.json` and `dblp-1k.json`, line 6 of each; STATE says the human made the edit). `KnownGraphBenchmarkSpec` (line 31) and `DblpBenchmarkSpec` (line 36) assert `suite.approval shouldBe "Approved"` (AUTHOR, `grep`).
+   - **Latest full `sbt check`: the follow-up run, passed** (LOG `check-followup.log`, quoted in section 14.2): `EXIT=0` at line 3191, 1391 s, same eight `Tests:` counts, 0 failed. The earlier run (`check.log`, 1433 s, 13:09) is history (section 14.1). The two-line test edit behind the follow-up had no separate code review (STATE: the orchestrator read the diff).
+   - **Code review #4 (narrow re-review of the B1 delta): APPROVE WITH FINDINGS, no blocking item** (STATE, "Review #4"). Review #3 had been REJECT with the one blocking item B1, which review #4 closed by reading. The reviewer ran nothing, so HIGH-1, HIGH-2 and MEDIUM-3 outside the parts it read remain UNVERIFIED by that review. Non-blocking findings L1 to L5 and I1 are not fixed in Phase 9 and are scheduled (section 11, item 17). **L3 is accepted by the human** (decision 17; section 7.6).
    - What the green check does not show: nothing ran against real AWS or Neptune (STATE, "Full `sbt check`"), and no language model was used (item 1).
 5. Every identity in this document is conditional on `er-researcher-v1`, which is untuned and has no gold labels (section 11, item 11).
 
@@ -292,7 +292,7 @@ This replaced the earlier word-list and structural text gates, which reviews #1 
 
 ### 7.6 Deviation: VERIFIED but shown WEAKENED
 
-Review #4 recorded this as finding L3 and left it for the human to judge (section 11, item 17). Core permits only `KEPT` for a `VERIFIED` claim. A fully verified claim that is too long to show whole therefore keeps `VERIFIED` and `KEPT` in the persisted report. The answer carries the WEAKENED note, and `ClaimReview.shownAction` and `ClaimRecord.shownAction` record `WEAKENED` **in memory only** (SRC `ClaimVerifier.scala` lines 50 to 59; STATE rag round 5: "agent-reported, accepted by the orchestrator, scheduled"). Recording WEAKENED in the persisted report needs a core change (section 11, item 7).
+Review #4 recorded this as finding L3. The human accepted it on 2026-11-11 (decision 17) until the scheduled core change (section 11, item 17). Core permits only `KEPT` for a `VERIFIED` claim. A fully verified claim that is too long to show whole therefore keeps `VERIFIED` and `KEPT` in the persisted report. The answer carries the WEAKENED note, and `ClaimReview.shownAction` and `ClaimRecord.shownAction` record `WEAKENED` **in memory only** (SRC `ClaimVerifier.scala` lines 50 to 59; STATE rag round 5: "agent-reported, accepted by the orchestrator, scheduled"). Recording WEAKENED in the persisted report needs a core change (section 11, item 7).
 
 ## 8. Abstention behaviour
 
@@ -352,7 +352,7 @@ These sizes are from local fakes. The 1,536 cap is a copy of the storage S3 adap
 
 ## 10. Benchmark results
 
-Decision 5 (STATE): test-engineer owns the questions and labels, the set was reviewed independently, and the human approves it. **Decision 12: both suites stay `PENDING_HUMAN_APPROVAL`.**
+Decision 5 (STATE): test-engineer owns the questions and labels, the set was reviewed independently, and the human approves it. Decision 12 had kept both suites pending. **Decision 17 (2026-11-11): the human approved both, and the suite files now say `"Approved"`** (section 0, item 4).
 
 | Suite | File | Questions | Fixture |
 |---|---|---|---|
@@ -368,7 +368,7 @@ AUTHOR, from the JSON:
 
 ### 10.1 Observed in the final cross-module log
 
-LOG `cross-module-round6.log` lines 633 to 637 (known graph) and 514 to 518 (DBLP), quoted:
+LOG `cross-module-round6.log` lines 633 to 637 (known graph) and 514 to 518 (DBLP), quoted. This log predates the approval, so its `approval=PENDING_HUMAN_APPROVAL` text is history. The follow-up check reran the same eight test counts (section 14.2). The author did not re-quote the benchmark lines from the follow-up log (UNVERIFIED there):
 
 ```
 + SUITE scholarchain-runtime-benchmark-known-graph 1.0.0 approval=PENDING_HUMAN_APPROVAL questions=39
@@ -401,7 +401,7 @@ The DBLP test is titled "report: DBLP deterministic graph results (semantic retr
 
 - `LocalRuleModel` is keyword rules, not a language model. A pass shows that the deterministic pipeline, the gate, the verifier and the renderer work with that stand-in. It does not show what a real model would do.
 - The embedder is the feature-hashing test embedder. STATE calls the semantic recall "trivial": the known-graph corpus has 11 summaries (STATE row d). The precision figure is descriptive only.
-- The labels are hand-derived by test-engineer and still await human approval.
+- The labels are hand-derived by test-engineer. The human approved the suites on 2026-11-11 (decision 17). Approval is not an independent check of the labels.
 - STATE row d records a gap: `FakeNeptunedataClient` has no `SHORTEST_COAUTHOR_PATH`, and the tests use a BFS stand-in. Shortest-path results therefore do not exercise the Neptune statement.
 - LOG line 738: "39 questions: identical outcome, evidence IDs and answer hash" between Neptune over the fake and the local store. The fake answers runtime statements from a read model built from the export tables, not from projection nodes (SRC `FakeNeptunedataClient.scala` lines 42 to 48).
 
@@ -441,6 +441,16 @@ Carried from STATE. None of them is closed by this file.
     - I1 (rag, information): `fmt` prints NaN or Infinity. STATE says this is probably unreachable. Listed as scheduled.
 18. **Rendered-text tests use the production renderer** to rebuild the expected text. They prove "shown = rendering of the passed statements", not that the templates are right. Exact sentences are pinned in a few tests only (STATE round 5).
 
+### 11.1 Handoff to Phase 10
+
+Sources: the [Phase 10 work order](agent-runs/phase-10/prompt.md) (a draft until the human ratifies it), STATE and [commit.md](agent-runs/phase-09/commit.md). The author did not re-verify these beyond the cross-references.
+
+- `modules/services` has no source files (prompt.md section 1, observed by the orchestrator with `find`).
+- `textPointerBuckets` must be set by the services composition root. The default is empty and fails closed (section 11, item 9).
+- The per-claim report and the draft are not persisted (N2, section 9 item 5). An explain endpoint can show only what the persisted audit holds.
+- Scheduled, not done: L1, L2, L4, L5 and I1 (section 11, item 17); prompt 1.2.0 with an evaluation (item 8); F8 (section 6.2); F9 (item 4); the core change for N1, N2 and L3 (items 5 to 7).
+- Details: [docs/agent-runs/phase-10/prompt.md](agent-runs/phase-10/prompt.md).
+
 ## 12. Process notes for the human (STATE, not judged here)
 
 - **Python rewrite.** The rag-engineer reports that it rewrote the body of `ClaimVerifier.review` once with a Python string replacement through Bash, against the Phase 8 lesson "Edit tool only" and rule 16.4. This is not independently verified (STATE, "Rag review-fix").
@@ -469,17 +479,18 @@ Copied from STATE. Option labels are as chosen by the human in the dialog.
 | 14 | 2026-11-11 | D2/D3: "Fail closed on any relation/name (Recommended)" = replace the closed word lists with a structural rule: any claim that names a researcher or relates two must have a matching substantive assertion regardless of wording. (Superseded in effect by decision 16, which removed the text gate.) |
 | 15 | 2026-11-11 | F2 test relaxation by test-engineer: "Accept". |
 | 16 | 2026-11-11 | "Render shown text from assertions (Recommended)" = the answer a user sees is generated deterministically from verified assertions (a template per assertion kind); the model's free text is kept only in the audit and never shown. |
+| 17 | 2026-11-11 | "Approve both" = approves the two benchmark suites (known-graph 39, dblp-1k 14) and accepts deviation L3 until the scheduled core change (N1/N2/L3). |
 
 The note in row 14 is the author's reading: STATE records that rag round 4 deleted the structural gate files under decision 16.
 
 Other recorded deviations:
-- **VERIFIED but shown WEAKENED** (section 7.6). Agent-reported, accepted by the orchestrator, scheduled.
+- **VERIFIED but shown WEAKENED** (section 7.6). Agent-reported, accepted by the orchestrator, accepted by the human (decision 17), scheduled.
 - **`LABELLED` is unused** (section 7.2). Review #3 accepted this.
 - **The model text is persisted by hash only**, although the decision 16 wording says it is "kept only in the audit". In memory and in the report it is kept as text and hash respectively. The persisted audit object holds neither (section 9). Scheduled.
 
 ## 14. How to rerun
 
-These are repository commands (`CLAUDE.md`, [agents.md](agents.md) section 16). **The author replayed none of them.** This work order forbids running sbt, so they are UNVERIFIED by the author. The results below are quoted from logs that the orchestrator read (LOG, by line). The full check is now observed in section 14.1.
+These are repository commands (`CLAUDE.md`, [agents.md](agents.md) section 16). **The author replayed none of them.** This work order forbids running sbt, so they are UNVERIFIED by the author. The results below are quoted from logs that the orchestrator read (LOG, by line). The full check and the follow-up check are observed in sections 14.1 and 14.2.
 
 | Command | Last observed result |
 |---|---|
@@ -487,11 +498,11 @@ These are repository commands (`CLAUDE.md`, [agents.md](agents.md) section 16). 
 | `sbt storage/test` | `storage.log` line 390: "Tests: succeeded 278, failed 0, canceled 4" (AWS integration tests), line 397 `EXIT=0`. This run predates the core D6 change |
 | `sbt rag/test` | `rag-round5.log` line 266: "Tests: succeeded 237, failed 0, canceled 0", line 273 `EXIT=0` |
 | `sbt crossModuleTests/test` | `cross-module-round6.log` line 821: "Tests: succeeded 598, failed 0, canceled 0", line 823 "Total time: 585 s", line 824 `EXIT=0` |
-| `sbt check` | PASSED, `check.log` line 3187 "Total time: 1433 s (0:23:53.0)", last line `EXIT=0`. See section 14.1 |
+| `sbt check` | PASSED. Latest: `check-followup.log` line 3190 "Total time: 1391 s (0:23:11.0)", line 3191 `EXIT=0` (section 14.2). Earlier: `check.log` line 3187 "Total time: 1433 s (0:23:53.0)", last line `EXIT=0` (section 14.1) |
 
 The per-project rows above are the earlier single-project logs. The earlier timestamp check (AUTHOR, `find -newer`, before the full check) found no file under `modules/core`, `modules/storage`, `modules/rag`, `prompts` or `tests` newer than those logs. It was a timestamp check, not a rerun, and it was not repeated after the full check.
 
-### 14.1 Full `sbt check`, observed 2026-11-11
+### 14.1 Full `sbt check`, observed 2026-11-11 (earlier run, kept as history)
 
 LOG `target/phase9-logs/check.log` (AUTHOR re-read the lines named here with a read-only command, and the orchestrator recorded the same in STATE, "Full `sbt check`"). Run by test-engineer, step g.
 
@@ -510,10 +521,28 @@ LOG `target/phase9-logs/check.log` (AUTHOR re-read the lines named here with a r
 - **Inferred, not printed in those lines:** the project names. The `Tests:` lines carry no project name. The mapping follows log order and matches the counts of the earlier single-project logs (core 1151, storage 278 with 4 canceled, rag 237, crossModuleTests 598) and the Phase 8 check counts for hadoop, entityResolution, sparkAnalytics and datasetValidation (STATE, "Observed facts"). It is UNVERIFIED as a label.
 - **Agent-reported (STATE, orchestrator read):** no `[error]` lines; the scalafmt step was incremental (2 sources checked); no sbt JVM was left running; the marker is dated Nov 11 13:09.
 - **Limits:** the check runs on fakes and local stores. Nothing was exercised against real AWS or Neptune (STATE). The 4 canceled storage tests are the disabled AWS integration tests, so the Neptune statement text stays UNVERIFIED (section 11, item 2).
-- The check does not replace the human gate. The benchmark suites stay `PENDING_HUMAN_APPROVAL`, and the L3 deviation awaits the human's judgement.
+### 14.2 Latest full `sbt check`: the follow-up run, observed 2026-11-11
+
+LOG `target/phase9-logs/check-followup.log`, run after the human flipped the two `approval` values and test-engineer changed the two assertions (STATE, "Follow-up"). The author re-read these lines with a read-only `grep -n` in this session.
+
+| `Tests:` line | Result | Project |
+|---|---|---|
+| 1188 | `Tests: succeeded 1151, failed 0, canceled 0, ignored 0, pending 0` | core (inferred) |
+| 1437 | `Tests: succeeded 150, failed 0, canceled 0, ignored 0, pending 0` | hadoop (inferred) |
+| 1557 | `Tests: succeeded 104, failed 0, canceled 0, ignored 0, pending 0` | entityResolution (inferred) |
+| 1687 | `Tests: succeeded 67, failed 0, canceled 0, ignored 0, pending 0` | sparkAnalytics (inferred) |
+| 2060 | `Tests: succeeded 278, failed 0, canceled 4, ignored 0, pending 0` | storage (inferred) |
+| 2318 | `Tests: succeeded 237, failed 0, canceled 0, ignored 0, pending 0` | rag (inferred) |
+| 3135 | `Tests: succeeded 598, failed 0, canceled 0, ignored 0, pending 0` | crossModuleTests (inferred) |
+| 3187 | `Tests: succeeded 43, failed 0, canceled 0, ignored 0, pending 0` | datasetValidation (inferred) |
+
+- Line 3189: `[info] markTestRun: wrote /Users/roserobot456/Projects/scholar_chain/.claude/.last-test-run`
+- Line 3190: `[success] Total time: 1391 s (0:23:11.0), completed Nov 11, 2026, 1:50:17 PM`
+- Line 3191: `EXIT=0`
+- The project mapping stays inferred, because the log carries no project names. The marker time 13:50 is agent-reported (STATE).
 
 Rules for running them: one sbt JVM at a time, through a launch script under `nohup`, logging to `target/phase9-logs/<name>.log` with a final `EXIT=` line ([agents.md](agents.md) section 16, rules 2 and 3).
 
 ## 15. Link check
 
-The relative links and file paths in this file were checked with `ls` after writing. The result is in the author's report and is not repeated here as a standing claim.
+The relative links in this file were checked with a shell loop on 2026-11-11. The result is in the author's report and is not repeated here as a standing claim.
