@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "answer-draft",
+  "version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["claims"],
+  "properties": {
+    "claims": {
+      "type": "array",
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["text", "evidenceIds", "assertions"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1, "maxLength": 600 },
+          "evidenceIds": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^ev:[0-9a-f]{64}$" }
+          },
+          "assertions": {
+            "type": "array",
+            "maxItems": 12,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "evidenceId",
+                "subjectId",
+                "objectId",
+                "field",
+                "value",
+                "text",
+                "windowId"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "RESEARCHER_IDENTITY",
+                    "PUBLICATION_TITLE",
+                    "COAUTHOR_COUNT",
+                    "TEAM_SIZE",
+                    "PATH_HOP",
+                    "COMMUNITY",
+                    "BRIDGE_SCORE",
+                    "TIME_WINDOW",
+                    "NUMERIC_VALUE"
+                  ]
+                },
+                "evidenceId": { "type": "string", "pattern": "^ev:[0-9a-f]{64}$" },
+                "subjectId": { "type": ["string", "null"], "maxLength": 200 },
+                "objectId": { "type": ["string", "null"], "maxLength": 200 },
+                "field": { "type": ["string", "null"], "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$" },
+                "value": { "type": ["number", "null"] },
+                "text": { "type": ["string", "null"], "maxLength": 300 },
+                "windowId": {
+                  "type": ["string", "null"],
+                  "pattern": "^(yearly-[0-9]{4}|range-[0-9]{4}-[0-9]{4})$"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -91,7 +91,12 @@ object TestSupport {
     WireCase("EmbeddingDeadLetter", embeddingDeadLetter, hasProvenance = true),
     WireCase("EmbeddingBatchManifest", embeddingBatch, hasProvenance = true),
     WireCase("EmbeddingBatchOutcome", embeddingOutcome, hasProvenance = true),
-    WireCase("SemanticContext", semanticContext, hasProvenance = true)
+    WireCase("SemanticContext", semanticContext, hasProvenance = true),
+    WireCase("PromptVersionRecord", plannerPrompt, hasProvenance = false),
+    WireCase("ResearcherResolution-ambiguous", resolutionAmbiguous, hasProvenance = true),
+    WireCase("ResearcherResolution-resolved", resolutionResolved, hasProvenance = true),
+    WireCase("VerificationReport", verificationReport, hasProvenance = true),
+    WireCase("QueryAudit", queryAudit, hasProvenance = true)
   )
 
   /** Reads `golden/v1/<name>.json` from the test classpath, without its final newline. */

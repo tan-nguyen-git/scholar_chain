@@ -4,7 +4,9 @@ import java.util.concurrent.atomic.AtomicInteger
 
 import scala.jdk.CollectionConverters.*
 
+import scholarchain.core.ports.{GraphQueryName, GraphValue}
 import scholarchain.storage.neptune.{NeptuneGraphModel, NeptuneStatements}
+import scholarchain.storage.runtime.AnalyticsReadModel
 import scholarchain.storage.vectors.VectorMetadataCodec
 import software.amazon.awssdk.core.document.Document
 import software.amazon.awssdk.services.neptunedata.NeptunedataClient
@@ -36,6 +38,14 @@ final class FakeNeptunedataClient extends NeptunedataClient {
 
   /** Relationships by identifier: type and stored properties. */
   val edges = scala.collection.mutable.LinkedHashMap.empty[String, StoredElement]
+
+  /**
+   * The analytic projection the Phase 9 runtime statements read. The fake does not hold projection
+   * nodes: it answers a runtime statement from this read model, built from the export tables, with
+   * the bound parameters and the bound `$limit`, which is what a projection node set would return.
+   * A runtime statement sent while it is unset makes the test fail.
+   */
+  @volatile var analytics: Option[AnalyticsReadModel] = None
 
   private val remainingFailures = new AtomicInteger(0)
   val calls = scala.collection.mutable.ArrayBuffer.empty[(String, String)]
@@ -141,6 +151,8 @@ final class FakeNeptunedataClient extends NeptunedataClient {
                 .getOrElse(NeptuneGraphModel.ProvenanceDepthProperty, ujson.Str(""))
             )
           )
+      case id if runtimeQueryOf(id).isDefined =>
+        runtimeRows(runtimeQueryOf(id).get, parameters)
       case other =>
         throw new IllegalArgumentException(
           s"the fake does not implement the statement '$other'; add it here and test it"
@@ -153,6 +165,31 @@ final class FakeNeptunedataClient extends NeptunedataClient {
         )
       )
       .build
+  }
+
+  /** The rows of one runtime statement, from [[analytics]], as JSON objects. */
+  private def runtimeRows(
+      query: GraphQueryName,
+      parameters: Map[String, ujson.Value]
+  ): Vector[ujson.Obj] = {
+    val model = analytics.getOrElse(
+      throw new IllegalStateException(
+        s"${query.wire} was sent but the fake holds no analytic projection; set `analytics`"
+      )
+    )
+    val limit = parameters("limit").num.toInt
+    val bound = (parameters - "limit").map { (name, value) =>
+      name -> (value match {
+        case ujson.Str(s) => GraphValue.Text(s)
+        case ujson.Bool(b) => GraphValue.Flag(b)
+        case ujson.Num(n) => GraphValue.Integral(n.toLong)
+        case other => throw new IllegalArgumentException(s"unexpected parameter $name: $other")
+      })
+    }
+    model
+      .select(query, bound, limit)
+      .fold(e => throw new IllegalArgumentException(e), (rows, _) => rows)
+      .map(row => ujson.Obj.from(row.values.toVector.map((k, v) => k -> graphValueJson(v))))
   }
 
   private def existing(
@@ -216,6 +253,17 @@ object FakeNeptunedataClient {
       properties: Map[String, ujson.Value],
       endpoints: Vector[String]
   )
+
+  /** The runtime query a statement identifier names, when it names one. */
+  def runtimeQueryOf(statementId: String): Option[GraphQueryName] =
+    GraphQueryName.RuntimeQueries.find(q => NeptuneStatements.readId(q) == statementId)
+
+  private def graphValueJson(value: GraphValue): ujson.Value = value match {
+    case GraphValue.Text(v) => ujson.Str(v)
+    case GraphValue.Integral(v) => ujson.Num(v.toDouble)
+    case GraphValue.Decimal(v) => ujson.Num(v)
+    case GraphValue.Flag(v) => ujson.Bool(v)
+  }
 
   /** The label a merge or exists statement names, read back from the statement text. */
   def labelOf(statement: String): String = {

@@ -64,17 +64,26 @@ final class NeptuneGraphStore(
     if (request == null) Left(StorageError.invalidRequest(graphName, "the read is missing"))
     else {
       val statement = NeptuneStatements.readStatement(request.query)
+      // A runtime query asks for ONE row more than its bound, so `truncated` is exact: true only
+      // when the store really had more rows, and the extra row is never returned. The Phase 7
+      // queries keep their original rule (a full page counts as truncated).
+      val runtime = request.query.isRuntimeQuery
+      val sentLimit = if (runtime) request.limit + 1 else request.limit
       val parameters = ujson.Obj.from(
         request.parameters.toVector.map((name, value) => name -> graphValueToJson(value)) :+
-          ("limit" -> (ujson.Num(request.limit.toDouble): ujson.Value))
+          ("limit" -> (ujson.Num(sentLimit.toDouble): ujson.Value))
       )
       retry(execute(statement, ujson.write(parameters), NeptuneStatements.readId(request.query)))
         .map { rows =>
-          val expanded =
-            if (request.query == GraphQueryName.WorksSupportingCoauthorEdge)
-              expandSupportingWorks(rows)
-            else rows
-          GraphResult(request.query, expanded, rows.size >= request.limit)
+          if (runtime)
+            GraphResult(request.query, rows.take(request.limit), rows.size > request.limit)
+          else {
+            val expanded =
+              if (request.query == GraphQueryName.WorksSupportingCoauthorEdge)
+                expandSupportingWorks(rows)
+              else rows
+            GraphResult(request.query, expanded, rows.size >= request.limit)
+          }
         }
     }
 

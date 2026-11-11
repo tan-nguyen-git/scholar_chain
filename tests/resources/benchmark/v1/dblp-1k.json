@@ -1,0 +1,169 @@
+{
+  "suite": "scholarchain-runtime-benchmark-dblp-1k",
+  "suiteVersion": "1.0.0",
+  "schemaVersion": 1,
+  "owner": "test-engineer",
+  "approval": "PENDING_HUMAN_APPROVAL",
+  "fixture": "target/phase8-spark/dblp-1000/analytics/v1/ (git-ignored), Spark run run-8d1e2f3a-0301-4000-8000-000000000301, graph policy graph-v1-er-researcher-v1, identity policy er-researcher-v1 (UNTUNED, no gold labels)",
+  "derivationRules": [
+    "The labels are NOT read from the Spark parquet under test. They were derived on 2026-11-11 by a stand-alone script from the UPSTREAM inputs of that Spark run: the Hadoop work rows (modules/hadoop/target/phase6-runs/dblp-1000/.../export/v1/work, JSONL, run-6a1b2c3d-0002-...) joined to the entity-resolution cluster assignments (modules/entity-resolution/target/phase6-runs/dblp-1000/er-researcher-v1/cluster-assignments.jsonl) on mentionId.",
+    "For a window: a researcher's distinct coauthors are the other distinct researchers on its works of those years; MAXIMUM_COAUTHORS_ON_ONE_PAPER is (distinct researchers on a work) - 1, maximized; a pair's joint publications are the works both are on; components and shortest paths are breadth-first searches over those pairs.",
+    "Cross-check against the Spark run manifest (_run/.../_spark-manifest.json, read by hand): the derivation gives 488 researchers and 479 coauthor pairs in yearly-2014 (manifest RESEARCHER_METRICS 488, COAUTHOR_EDGES 479), 468 and 441 in range-2015-2018 (468, 441), and 175, 160 and 85 components in yearly-2014, range-2015-2018 and yearly-2010 (manifest COMPONENTS 175, 160, 85). The script and the manifest agree on every count compared.",
+    "No raw name is carried by two researchers, so namesake questions use DBLP homonym suffixes: 'Wei Wang' is the token prefix of 'Wei Wang 0010' and 'Wei Wang 0086'; 'Ning Chen' is exactly one researcher's name and a prefix of 'Ning Chen 0005'. Under the directory's documented name-token-dice-v1 both clear the 0.75 floor (2*2/5 = 0.8), so both names must abstain.",
+    "Every identity here is conditional on the untuned er-researcher-v1 policy; a label is what that policy's identities give, not validated identity truth."
+  ],
+  "questions": [
+    {
+      "id": "DB-01", "version": 1, "category": "COAUTHOR_BREADTH",
+      "question": "Who had the most distinct coauthors in 2014?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["COAUTHOR_BREADTH"],
+      "expectedWindow": "yearly-2014", "expectedMetric": "DISTINCT_COAUTHOR_COUNT",
+      "graphLabels": [
+        {"fact": "METRIC_VALUE", "researcher": "scr:v1:0e0c53db600a167126f9be036ff734ad70afb2b062361685895cd316478ea698", "metric": "DISTINCT_COAUTHOR_COUNT", "value": 12, "rank": 1},
+        {"fact": "METRIC_VALUE", "researcher": "scr:v1:98a72d7f364d87df875e4de82aec36028a9a4b977615258533807884e8469512", "metric": "DISTINCT_COAUTHOR_COUNT", "value": 10, "rank": 2}
+      ],
+      "semanticRelevant": [],
+      "derivation": "2014 works: Michele Migliore has 12 distinct coauthors over 5 works (unique maximum), Robert A. McDougal 10 over 3 works (unique second; the next value is 9)."
+    },
+    {
+      "id": "DB-02", "version": 1, "category": "COAUTHOR_BREADTH",
+      "question": "Who had the most distinct coauthors between 2015 and 2018?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["COAUTHOR_BREADTH"],
+      "expectedWindow": "range-2015-2018",
+      "graphLabels": [
+        {"fact": "METRIC_VALUE", "researcher": "scr:v1:7008bc232a6b197d8ca0efe47426afeaf74cb2a8e028c3a6163ec892aa194a3b", "metric": "DISTINCT_COAUTHOR_COUNT", "value": 8, "rank": 1},
+        {"fact": "METRIC_VALUE", "researcher": "orcid:0000-0001-9963-5169", "metric": "DISTINCT_COAUTHOR_COUNT", "value": 6, "rank": 2}
+      ],
+      "semanticRelevant": [],
+      "derivation": "2015-2018 works: Marko Grobelnik 8 (unique maximum); Geoffrey I. Webb and Kunsoo Park tie at 6, and 'orcid:...' sorts before 'scr:v1:...' in unsigned UTF-8 order, so Webb is position 2."
+    },
+    {
+      "id": "DB-03", "version": 1, "category": "COAUTHOR_BREADTH",
+      "question": "How many distinct coauthors did \"Geoffrey I. Webb\" have between 2015 and 2018?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["COAUTHOR_BREADTH"],
+      "expectedWindow": "range-2015-2018",
+      "graphLabels": [
+        {"fact": "RESEARCHER_IDENTITY", "researcher": "orcid:0000-0001-9963-5169"},
+        {"fact": "METRIC_VALUE", "researcher": "orcid:0000-0001-9963-5169", "metric": "DISTINCT_COAUTHOR_COUNT", "value": 6}
+      ],
+      "semanticRelevant": [],
+      "derivation": "Geoffrey I. Webb (ORCID-anchored identity) has 6 distinct coauthors over 6 works in 2015-2018."
+    },
+    {
+      "id": "DB-04", "version": 1, "category": "MAX_TEAM_SIZE",
+      "question": "What is the largest team size of \"Michele Migliore\" in 2014?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["MAX_TEAM_SIZE"],
+      "expectedWindow": "yearly-2014",
+      "graphLabels": [
+        {"fact": "METRIC_VALUE", "researcher": "scr:v1:0e0c53db600a167126f9be036ff734ad70afb2b062361685895cd316478ea698", "metric": "MAXIMUM_COAUTHORS_ON_ONE_PAPER", "value": 8}
+      ],
+      "semanticRelevant": [],
+      "derivation": "Michele Migliore's largest 2014 work has 9 distinct researchers: 8 coauthors (team of 9)."
+    },
+    {
+      "id": "DB-05", "version": 1, "category": "DIRECT_COLLABORATION",
+      "question": "Have \"Mark S. Drew\" and \"Rajeev Ramanath\" collaborated with each other in 2014?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["DIRECT_COLLABORATION"],
+      "expectedWindow": "yearly-2014",
+      "graphLabels": [
+        {"fact": "DIRECT_TIE", "researcher": "scr:v1:28700194357d13d3a019dd7a635a5884ca15cc329fac151c165a3fd225fc355a", "researcherB": "scr:v1:59202853063cebe31d055174f06555e8f938a41aad291fddf3f2b0d5aff2bb01", "jointPublicationCount": 8}
+      ],
+      "semanticRelevant": [],
+      "derivation": "Mark S. Drew and Rajeev Ramanath share 8 works in 2014, the heaviest 2014 pair."
+    },
+    {
+      "id": "DB-06", "version": 1, "category": "DIRECT_COLLABORATION",
+      "question": "Did \"Jiawei Han 0001\" collaborate with \"Xin Jin 0001\" between 2015 and 2018?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["DIRECT_COLLABORATION"],
+      "expectedWindow": "range-2015-2018",
+      "graphLabels": [
+        {"fact": "DIRECT_TIE", "researcher": "scr:v1:52da26eb1cbd479d350596613b1a39cecdaa3a3dfbda3e953ddaf411743f1de3", "researcherB": "scr:v1:56b7a67f9e9bd3ea6ca86f63832800b675e47128c1c7650f6af0adf129f15716", "jointPublicationCount": 8}
+      ],
+      "semanticRelevant": [],
+      "derivation": "Jiawei Han 0001 and Xin Jin 0001 share 8 works in 2015-2018, the heaviest pair of that window."
+    },
+    {
+      "id": "DB-07", "version": 1, "category": "COMPONENTS",
+      "question": "How many connected components are there in 2014?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["COMPONENTS"],
+      "expectedWindow": "yearly-2014",
+      "graphLabels": [
+        {"fact": "COMPONENT_WINDOW_SUMMARY", "researcherCount": 488, "componentCount": 175, "largestComponentSize": 14}
+      ],
+      "semanticRelevant": [],
+      "derivation": "488 researchers with a 2014 work, 175 components, largest 14 (script); manifest RESEARCHER_METRICS 488 and COMPONENTS 175 for yearly-2014."
+    },
+    {
+      "id": "DB-08", "version": 1, "category": "COMPONENTS",
+      "question": "How many connected components are there between 2015 and 2018?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["COMPONENTS"],
+      "expectedWindow": "range-2015-2018",
+      "graphLabels": [
+        {"fact": "COMPONENT_WINDOW_SUMMARY", "researcherCount": 468, "componentCount": 160, "largestComponentSize": 11}
+      ],
+      "semanticRelevant": [],
+      "derivation": "468 researchers, 160 components, largest 11 (script); manifest 468 and 160 for range-2015-2018."
+    },
+    {
+      "id": "DB-09", "version": 1, "category": "COMPONENTS",
+      "question": "How many connected components are there in 2015?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["COMPONENTS"],
+      "expectedWindow": "yearly-2015",
+      "graphLabels": [
+        {"fact": "COMPONENT_WINDOW_SUMMARY", "researcherCount": 0, "componentCount": 0, "largestComponentSize": 0}
+      ],
+      "semanticRelevant": [],
+      "derivation": "The sample holds no 2015 work (manifest RESEARCHER_METRICS yearly-2015 = 0) but the run wrote one COMPONENT_SUMMARIES row for every window: an empty graph, 0 researchers in 0 components."
+    },
+    {
+      "id": "DB-10", "version": 1, "category": "SHORTEST_PATH",
+      "question": "What is the shortest path between \"Michele Migliore\" and \"William W. Lytton\" in 2014?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["SHORTEST_PATH"],
+      "expectedWindow": "yearly-2014",
+      "graphLabels": [
+        {"fact": "PATH", "researcher": "scr:v1:0e0c53db600a167126f9be036ff734ad70afb2b062361685895cd316478ea698", "researcherB": "scr:v1:bd6ccf86b304be3508cca63997c8445cd974367d9372dad3d57d54d65e3ac5a0", "hops": 2,
+         "nodes": ["scr:v1:0e0c53db600a167126f9be036ff734ad70afb2b062361685895cd316478ea698", "scr:v1:98a72d7f364d87df875e4de82aec36028a9a4b977615258533807884e8469512", "scr:v1:bd6ccf86b304be3508cca63997c8445cd974367d9372dad3d57d54d65e3ac5a0"]}
+      ],
+      "semanticRelevant": [],
+      "derivation": "In 2014, William W. Lytton is at distance 2 from Michele Migliore through Robert A. McDougal, and the script counts exactly one shortest path."
+    },
+    {
+      "id": "DB-11", "version": 1, "category": "SHORTEST_PATH",
+      "question": "What is the shortest path between \"Michele Migliore\" and \"Warren M. Grill 0001\" in 2014?",
+      "expectedOutcome": "ANSWERED", "expectedOperations": ["SHORTEST_PATH"],
+      "expectedWindow": "yearly-2014",
+      "graphLabels": [
+        {"fact": "NO_PATH", "researcher": "scr:v1:0e0c53db600a167126f9be036ff734ad70afb2b062361685895cd316478ea698", "researcherB": "orcid:0000-0001-5240-6588", "maxHops": 4}
+      ],
+      "semanticRelevant": [],
+      "derivation": "Warren M. Grill 0001 is in another 2014 component than Michele Migliore (unreachable at any length), so no path within the default bound of 4 hops."
+    },
+    {
+      "id": "DB-12", "version": 1, "category": "ABSTENTION_AMBIGUOUS",
+      "question": "How many distinct coauthors did \"Wei Wang\" have between 2015 and 2018?",
+      "expectedOutcome": "ABSTAINED_IDENTITY", "expectedOperations": ["COAUTHOR_BREADTH"],
+      "expectedCandidates": 2,
+      "graphLabels": [],
+      "semanticRelevant": [],
+      "derivation": "Two researchers, 'Wei Wang 0010' and 'Wei Wang 0086', each score 0.8 against 'Wei Wang': ambiguous."
+    },
+    {
+      "id": "DB-13", "version": 1, "category": "ABSTENTION_AMBIGUOUS",
+      "question": "How many distinct coauthors did \"Ning Chen\" have between 2015 and 2018?",
+      "expectedOutcome": "ABSTAINED_IDENTITY", "expectedOperations": ["COAUTHOR_BREADTH"],
+      "expectedCandidates": 2,
+      "graphLabels": [],
+      "semanticRelevant": [],
+      "derivation": "'Ning Chen' (score 1.0) and 'Ning Chen 0005' (0.8) both clear the floor; an exact name match must still not be auto-selected."
+    },
+    {
+      "id": "DB-14", "version": 1, "category": "ABSTENTION_UNKNOWN",
+      "question": "How many distinct coauthors did \"Zygmunt Nobody\" have in 2014?",
+      "expectedOutcome": "ABSTAINED_IDENTITY", "expectedOperations": ["COAUTHOR_BREADTH"],
+      "expectedCandidates": 0,
+      "graphLabels": [],
+      "semanticRelevant": [],
+      "derivation": "No DBLP 1k researcher carries the token zygmunt or nobody."
+    }
+  ]
+}

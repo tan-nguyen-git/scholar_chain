@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "query-plan-draft",
+  "version": "1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "operations",
+    "researcherNames",
+    "communityIds",
+    "yearFrom",
+    "yearTo",
+    "rankingMetric",
+    "bridgeMeasure",
+    "topicTerms",
+    "institutionTerms",
+    "venueTerms",
+    "semanticContext"
+  ],
+  "properties": {
+    "operations": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "COAUTHOR_BREADTH",
+          "MAX_TEAM_SIZE",
+          "DIRECT_COLLABORATION",
+          "SHORTEST_PATH",
+          "COMPONENTS",
+          "COMMUNITIES",
+          "BRIDGE_RESEARCHERS",
+          "TEMPORAL_CHANGE",
+          "TOPICS",
+          "INSTITUTIONS",
+          "EVIDENCE_LOOKUP"
+        ]
+      }
+    },
+    "researcherNames": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+    },
+    "communityIds": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "pattern": "^cm:[0-9a-f]{64}$" }
+    },
+    "yearFrom": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2100 },
+    "yearTo": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2100 },
+    "rankingMetric": {
+      "enum": [
+        null,
+        "PUBLICATION_COUNT",
+        "DISTINCT_COAUTHOR_COUNT",
+        "TOTAL_COAUTHOR_OCCURRENCES",
+        "WEIGHTED_DEGREE",
+        "AVERAGE_COAUTHORS_PER_PAPER",
+        "MAXIMUM_COAUTHORS_ON_ONE_PAPER",
+        "CORENESS"
+      ]
+    },
+    "bridgeMeasure": {
+      "enum": [
+        null,
+        "PARTICIPATION_COEFFICIENT",
+        "CROSS_COMMUNITY_DEGREE",
+        "DISTINCT_COMMUNITIES_CONNECTED",
+        "APPROXIMATE_BETWEENNESS"
+      ]
+    },
+    "topicTerms": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+    },
+    "institutionTerms": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+    },
+    "venueTerms": {
+      "type": "array",
+      "maxItems": 3,
+      "items": { "type": "string", "minLength": 1, "maxLength": 100 }
+    },
+    "semanticContext": { "type": "boolean" }
+  }
+}

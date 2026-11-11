@@ -75,6 +75,10 @@ enum SchemaFamily(val wire: String, val current: Int, val supported: Set[Int]) {
   case EmbeddingBatchManifestV extends SchemaFamily("EmbeddingBatchManifest", 1, Set(1))
   case EmbeddingBatchOutcomeV extends SchemaFamily("EmbeddingBatchOutcome", 1, Set(1))
   case SemanticContextV extends SchemaFamily("SemanticContext", 1, Set(1))
+  case PromptVersionRecordV extends SchemaFamily("PromptVersionRecord", 1, Set(1))
+  case ResearcherResolutionV extends SchemaFamily("ResearcherResolution", 1, Set(1))
+  case VerificationReportV extends SchemaFamily("VerificationReport", 1, Set(1))
+  case QueryAuditV extends SchemaFamily("QueryAudit", 1, Set(1))
 }
 
 /** Origin of a source record. Wire name equals the case's `wire` value. */
@@ -237,6 +241,11 @@ enum VerificationStatus(val wire: String, val description: String) extends WireE
       extends VerificationStatus("PARTIALLY_SUPPORTED", "Only part is supported by the evidence")
   case Unsupported
       extends VerificationStatus("UNSUPPORTED", "The cited evidence does not support it")
+
+  /**
+   * The spec's CONFLICTING. The wire name stays CONTRADICTED (Phase 9 human decision 2, a ratified
+   * naming deviation with no wire change); [[VerificationVocabulary]] maps the two names.
+   */
   case Contradicted extends VerificationStatus("CONTRADICTED", "The cited evidence contradicts it")
   case NotChecked extends VerificationStatus("NOT_CHECKED", "Verification was not performed")
 

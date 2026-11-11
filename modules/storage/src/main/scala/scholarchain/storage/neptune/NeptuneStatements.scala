@@ -1,6 +1,6 @@
 package scholarchain.storage.neptune
 
-import scholarchain.core.ports.GraphQueryName
+import scholarchain.core.ports.{GraphQueries, GraphQueryName}
 
 /**
  * Every openCypher statement this module sends, named and in one place.
@@ -195,6 +195,82 @@ object NeptuneStatements {
            |       count(r) AS distinctCoauthorCount,
            |       sum(r.jointPublicationCount) AS weightedDegree
            |LIMIT $$limit""".stripMargin
+      case runtime => runtimeReadStatement(runtime)
+    }
+  }
+
+  // ---- the Phase 9 runtime read queries ---------------------------------------------------------
+
+  /**
+   * The RETURN clause of a runtime query: every column [[GraphQueries.columns]] declares, read from
+   * the projection node property of the same name, in the declared order. Deriving it from the core
+   * declaration means a statement cannot return a column the decoder does not expect, or miss one.
+   */
+  private def returnDeclared(alias: String, query: GraphQueryName): String =
+    GraphQueries
+      .columns(query)
+      .map(c => s"$alias.${c.name} AS ${c.name}")
+      .mkString("RETURN ", ",\n       ", "")
+
+  /**
+   * The statement of one Phase 9 runtime query. Each one MATCHes one label of the analytic
+   * projection ([[NeptuneGraphModel.RuntimeProjection]]) on bound parameters only, returns the
+   * declared columns, orders as [[GraphQueries]] declares and is bounded by `$limit`.
+   *
+   * An allowlisted metric or measure NAME is a bound parameter compared with a stored property
+   * (`metric: $metric`, `measure: $measure`), because the projection holds one node per value: no
+   * value is interpolated and no per-value statement is needed. Every identifier the stores hold is
+   * ASCII, so the engine's string order and the unsigned UTF-8 order core declares agree for the ID
+   * tie-breaks; the typed decoder refuses rows out of the declared order whatever the engine does.
+   */
+  private def runtimeReadStatement(query: GraphQueryName): String = {
+    val head = marker(readId(query))
+    val p = NeptuneGraphModel.RuntimeProjection
+    def body(matchClause: String, orderBy: Option[String]): String =
+      (Vector(head, matchClause, returnDeclared("x", query)) ++ orderBy.toVector ++
+        Vector("LIMIT $limit")).mkString("\n")
+    query match {
+      case GraphQueryName.RankResearchersByMetric =>
+        body(
+          s"MATCH (x:${p.MetricValueLabel} { windowId: $$windowId, metric: $$metric })",
+          Some("ORDER BY value DESC, researcherId ASC")
+        )
+      case GraphQueryName.CommunityMembers =>
+        body(
+          s"MATCH (x:${p.CommunityMemberLabel} { communityId: $$communityId, windowId: $$windowId })",
+          Some("ORDER BY researcherId ASC")
+        )
+      case GraphQueryName.CommunitySummaryById =>
+        body(
+          s"MATCH (x:${p.CommunitySummaryLabel} { communityId: $$communityId, windowId: $$windowId })",
+          None
+        )
+      case GraphQueryName.CrossCommunityEdgesOfCommunity =>
+        body(
+          s"MATCH (x:${p.CommunityTieLabel} { communityId: $$communityId, windowId: $$windowId })",
+          Some("ORDER BY totalJointPublications DESC, neighbourCommunityId ASC")
+        )
+      case GraphQueryName.BridgeRanking =>
+        body(
+          s"MATCH (x:${p.BridgeMeasureValueLabel} { windowId: $$windowId, measure: $$measure })",
+          Some("ORDER BY value DESC, researcherId ASC")
+        )
+      case GraphQueryName.ComponentOfResearcher =>
+        body(
+          s"MATCH (x:${p.ResearcherComponentLabel} " +
+            "{ researcherId: $researcherId, windowId: $windowId })",
+          None
+        )
+      case GraphQueryName.ComponentSummaryByWindow =>
+        body(s"MATCH (x:${p.ComponentSummaryLabel} { windowId: $$windowId })", None)
+      case GraphQueryName.TemporalMetricComparison =>
+        body(
+          s"MATCH (x:${p.WindowDeltaLabel} { researcherId: $$researcherId, " +
+            "previousWindowId: $previousWindowId, nextWindowId: $nextWindowId })",
+          None
+        )
+      case other =>
+        throw new IllegalArgumentException(s"${other.wire} is not a runtime read query")
     }
   }
 

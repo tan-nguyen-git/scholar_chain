@@ -1,0 +1,15 @@
+{
+  "maxAttempts": 2,
+  "maxOutputTokens": 1024,
+  "outputSchemaHash": "sha256:6402926fa5cd478d7afb934cf0909f17177858aa2e077d5ad88f0f11a514ec1f",
+  "outputSchemaName": "query-plan-output",
+  "outputSchemaVersion": "1.0.0",
+  "promptHash": "sha256:7376e75684ef4f7e50ff96721ffc20357d4643a0aa6b4fea0e2cdcc3135f6431",
+  "promptName": "query-planner",
+  "promptVersion": "1.0.0",
+  "role": "QUERY_PLANNER",
+  "schemaVersion": 1,
+  "untrustedDataFields": [
+    "question"
+  ]
+}

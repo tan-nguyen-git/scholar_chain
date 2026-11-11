@@ -1,0 +1,113 @@
+{
+  "evidenceBundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.verify-claims",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "results": [
+    {
+      "action": "KEPT",
+      "checks": [
+        {
+          "detail": "present in the bundle",
+          "evidenceId": "ev:40c9b3d583ebae646832aef7f9dcac49f7d9aca8054fdcb32078f2f4ceff7e67",
+          "kind": "EVIDENCE_EXISTS",
+          "outcome": "PASSED"
+        },
+        {
+          "detail": "present in the bundle",
+          "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+          "kind": "EVIDENCE_EXISTS",
+          "outcome": "PASSED"
+        },
+        {
+          "detail": "stated 1, evidence 1",
+          "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+          "kind": "COAUTHOR_COUNT",
+          "outcome": "PASSED"
+        }
+      ],
+      "citedEvidenceIds": [
+        "ev:40c9b3d583ebae646832aef7f9dcac49f7d9aca8054fdcb32078f2f4ceff7e67",
+        "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5"
+      ],
+      "claimId": "clm:15b38e646b103d20b7a5ab2326574b6d1541ea10ab4ead7347c0f18f3778cb6b",
+      "claimTextHash": "sha256:d134799b8ad67f29ef867578e1be43848004c3bb8328c8698de69859f35cec12",
+      "missingEvidenceIds": [],
+      "ordinal": 0,
+      "status": "VERIFIED"
+    },
+    {
+      "action": "WEAKENED",
+      "checks": [
+        {
+          "detail": "present in the bundle",
+          "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+          "kind": "EVIDENCE_EXISTS",
+          "outcome": "PASSED"
+        },
+        {
+          "detail": "the collaboration is a hop of the path evidence",
+          "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+          "kind": "PATH_HOP",
+          "outcome": "PASSED"
+        },
+        {
+          "detail": "stated 2025; the path evidence carries no year",
+          "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+          "kind": "TIME_WINDOW",
+          "outcome": "FAILED"
+        }
+      ],
+      "citedEvidenceIds": [
+        "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5"
+      ],
+      "claimId": "clm:e46b6d25149e6b10964a563d7e3bda51c91a841269318fef9564b1c7efa8c4a4",
+      "claimTextHash": "sha256:1da8a08e6720863abe1d9f6298fe35ab161d5859c083470849ae6e8ca608cb64",
+      "missingEvidenceIds": [],
+      "ordinal": 1,
+      "status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "action": "REMOVED",
+      "checks": [
+        {
+          "detail": "not in the bundle",
+          "evidenceId": "ev:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "kind": "EVIDENCE_EXISTS",
+          "outcome": "FAILED"
+        }
+      ],
+      "citedEvidenceIds": [
+        "ev:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "claimId": "clm:4e72be1327cb20d1dc37875f08546fb5ffc4ec45ff5261644cb467fc40e3dd27",
+      "claimTextHash": "sha256:960fc184343c0cdc67af823435135579d4f741b79e23b249b674a4f392a93350",
+      "missingEvidenceIds": [
+        "ev:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "ordinal": 2,
+      "status": "UNSUPPORTED"
+    }
+  ],
+  "schemaVersion": 1,
+  "verifierVersion": "verifier-v1"
+}

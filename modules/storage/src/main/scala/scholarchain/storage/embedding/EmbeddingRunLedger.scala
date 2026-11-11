@@ -31,7 +31,8 @@ import scholarchain.core.validation.Validation
  * ([[aggregate]]); the other counters add up the rounds (ITEMS_RETRIED is the number of retry
  * decisions, so one item retried twice counts twice there).
  *
- * RERUNS. The ledger row of a run id is written once (revision 1).
+ * RERUNS. The ledger row of a run id is first written at revision 1. Whether a later attempt may
+ * supersede it depends on its status:
  *   - A SUCCEEDED row is IMMUTABLE: any later write for that run id is UNCHANGED, so its counters
  *     are those of the attempt that succeeded, not of the latest attempt.
  *   - A FAILED row is replaced (optimistic revision rule) by a later attempt's row, so it shows the

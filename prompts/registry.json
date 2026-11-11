@@ -1,0 +1,45 @@
+{
+  "registryVersion": "1",
+  "description": "Runtime prompts and output JSON schemas of the ScholarChain collaboration-analysis workflow (Phase 9, owner rag-engineer). The texts are compiled into scholarchain.rag.runtime.PromptTexts; PromptRegistrySpec checks every file here byte for byte against the compiled text and every hash against PromptRegistry.Pinned. A changed text needs a new version directory, a new pinned hash and a report of the evaluation effect. Retired versions keep their files unchanged and are listed under retiredPrompts with their hashes.",
+  "hashAlgorithm": "sha256 of the exact UTF-8 bytes, written sha256:<hex> (StableIds.textHash)",
+  "prompts": [
+    {
+      "role": "QUERY_PLANNER",
+      "promptName": "query-planner",
+      "promptVersion": "1.0.0",
+      "instructionsFile": "query-planner/v1/instructions.txt",
+      "promptHash": "sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b",
+      "outputSchemaName": "query-plan-draft",
+      "outputSchemaVersion": "1.0.0",
+      "outputSchemaFile": "query-planner/v1/output-schema.json",
+      "outputSchemaHash": "sha256:054333d8654a57e345a3ad91dbab7779621287b8c0eecec3e968e9c4da8eb8c9",
+      "untrustedDataFields": ["question"],
+      "maxOutputTokens": 1024,
+      "maxAttempts": 2
+    },
+    {
+      "role": "ANSWER_SYNTHESIS",
+      "promptName": "answer-synthesis",
+      "promptVersion": "1.1.0",
+      "instructionsFile": "answer-synthesis/v1.1/instructions.txt",
+      "promptHash": "sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce",
+      "outputSchemaName": "answer-draft",
+      "outputSchemaVersion": "1.0.0",
+      "outputSchemaFile": "answer-synthesis/v1/output-schema.json",
+      "outputSchemaHash": "sha256:344e7d10cebbcbc2fb8affa7ec04dcaa78236b61df793bea933c086d9973a6e6",
+      "untrustedDataFields": ["question", "evidence", "semanticContext", "missingEvidence"],
+      "maxOutputTokens": 4096,
+      "maxAttempts": 3,
+      "changeNote": "1.1.0 (Phase 9 review finding F4): assert every number, ID, window, work and name the text writes; the verifier's 5e-5 relative tolerance; wording that needs a substantive statement (F1). Schema unchanged."
+    }
+  ],
+  "retiredPrompts": [
+    {
+      "promptName": "answer-synthesis",
+      "promptVersion": "1.0.0",
+      "instructionsFile": "answer-synthesis/v1/instructions.txt",
+      "promptHash": "sha256:a2fc43b8b05da653c75fcf3423edf2a532a4ac93667c54912519cfa08bfdd0bc",
+      "retiredBy": "1.1.0"
+    }
+  ]
+}

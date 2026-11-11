@@ -83,6 +83,48 @@ object NeptuneGraphModel {
     WindowIdProperty
   )
 
+  /**
+   * The ANALYTIC PROJECTION the Phase 9 runtime read queries match (the last eight
+   * [[scholarchain.core.ports.GraphQueryName]] cases). One node per declared result row of
+   * [[scholarchain.core.ports.GraphQueries]], whose properties are exactly that row's declared
+   * column names, so a statement returns `n.<column> AS <column>` and nothing is renamed.
+   *
+   * WHERE THE ROWS COME FROM. The Phase 6 Spark export tables, row for row, with no recomputation:
+   * RESEARCHER_METRICS (one [[MetricValueLabel]] node per researcher, window and rankable metric,
+   * and one [[ResearcherComponentLabel]] node per researcher and window, joined to COMPONENTS by
+   * `componentId`), COMMUNITY_MEMBERSHIPS, COMMUNITY_SUMMARIES, CROSS_COMMUNITY_EDGES (one
+   * [[CommunityTieLabel]] node per side of each community pair), BRIDGE_MEASURES (one
+   * [[BridgeMeasureValueLabel]] node per researcher, window and measure that has a value),
+   * COMPONENT_SUMMARIES and TEMPORAL_DELTAS. The in-memory realisation of the same mapping is
+   * [[scholarchain.storage.runtime.AnalyticsReadModel]].
+   *
+   * NOT LOADED YET. No loader writes these labels, and the upsert path cannot: its labels are the
+   * closed core [[NodeType]] values ([[isKnownNodeLabel]]), which these are not. Projecting the
+   * export into Neptune is a scheduled item. Until it exists the statements below are exercised
+   * against the local fake only, and their text is UNVERIFIED against a real Neptune.
+   */
+  object RuntimeProjection {
+    val MetricValueLabel = "ResearcherMetricValue"
+    val CommunityMemberLabel = "CommunityMember"
+    val CommunitySummaryLabel = "CommunitySummary"
+    val CommunityTieLabel = "CommunityTie"
+    val BridgeMeasureValueLabel = "BridgeMeasureValue"
+    val ResearcherComponentLabel = "ResearcherComponent"
+    val ComponentSummaryLabel = "ComponentSummary"
+    val WindowDeltaLabel = "WindowDelta"
+
+    val labels: Vector[String] = Vector(
+      MetricValueLabel,
+      CommunityMemberLabel,
+      CommunitySummaryLabel,
+      CommunityTieLabel,
+      BridgeMeasureValueLabel,
+      ResearcherComponentLabel,
+      ComponentSummaryLabel,
+      WindowDeltaLabel
+    )
+  }
+
   /** The value every coauthor edge must carry so its supporting works can be read back. */
   val RequiredCoauthorProperties: Vector[String] = GraphEdge.CoauthorProperties
 

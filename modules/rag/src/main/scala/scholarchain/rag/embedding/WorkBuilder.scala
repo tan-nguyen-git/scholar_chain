@@ -70,9 +70,12 @@ object WorkBuilder {
   val TransformationId = "rag.embed-summaries"
   val TransformationVersion = "rag-embed-v1"
 
+  /** The key prefix of every embedded text: `<KeyPrefix><index>/<hash>.txt`. */
+  val KeyPrefix = "embedding-text/"
+
   /** The content-addressed object key of a text: the same text is always at the same key. */
   def objectKey(doc: EmbeddableText): String =
-    s"embedding-text/${doc.indexName.wire}/${doc.textHash.stripPrefix("sha256:")}.txt"
+    s"$KeyPrefix${doc.indexName.wire}/${doc.textHash.stripPrefix("sha256:")}.txt"
 
   def pointerOf(ctx: PrepareContext, doc: EmbeddableText): ObjectPointer =
     ObjectPointer(ctx.textBucket, objectKey(doc), doc.textHash)
