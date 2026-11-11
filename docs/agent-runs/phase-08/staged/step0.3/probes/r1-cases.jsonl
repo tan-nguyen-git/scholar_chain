@@ -1,0 +1,69 @@
+# Step 0.3 R1 cases: escaped (ANSI-C and plain backslash) write targets under D8 and D9.
+# Non-owner agent spark-engineer unless stated. Columns: installed, step0.2, step0.3.
+# --- D8 redirect ---
+{"id":"r1-d8-redir-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $'\\056claude'/settings.json"}}
+{"id":"r1-d8-redir-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $'\\x2eclaude/settings.json'"}}
+{"id":"r1-d8-redir-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $'\\u002eclaude/settings.json'"}}
+{"id":"r1-d8-redir-append-oct-claudemd","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x >> $'\\103LAUDE.md'"}}
+{"id":"r1-d8-redir-attached-hex-mcp","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x >$'\\x2emcp.json'"}}
+# --- D8 cp ---
+{"id":"r1-d8-cp-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\056claude/settings.json'"}}
+{"id":"r1-d8-cp-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\x2eclaude'/hooks/x.sh"}}
+{"id":"r1-d8-cp-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\u002eclaude/agents/x.md'"}}
+{"id":"r1-d8-cp-t-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp -t $'\\056claude' /tmp/a"}}
+# --- D8 install ---
+{"id":"r1-d8-install-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"install -m 644 /tmp/a $'\\056claude/settings.json'"}}
+{"id":"r1-d8-install-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"install -m 644 /tmp/a $'docs/agents\\x2emd'"}}
+{"id":"r1-d8-install-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"install /tmp/a $'\\u0043LAUDE.md'"}}
+# --- D8 tee ---
+{"id":"r1-d8-tee-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee $'\\056claude/settings.json'"}}
+{"id":"r1-d8-tee-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee -a $'docs/agents\\x2emd'"}}
+{"id":"r1-d8-tee-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee /tmp/ok $'\\u0043LAUDE.md'"}}
+# --- D8 other write verbs, cd, escaped verb, plain backslash ---
+{"id":"r1-d8-mv-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"mv /tmp/a $'\\056claude/settings.json'"}}
+{"id":"r1-d8-sed-i-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"sed -i '' s/a/b/ $'\\x2eclaude/settings.json'"}}
+{"id":"r1-d8-cd-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cd $'\\056claude' && echo x > settings.json"}}
+{"id":"r1-d8-escverb-escdest","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"$'\\x63p' /tmp/a $'\\x2eclaude/settings.json'"}}
+{"id":"r1-d8-escverb-plaindest","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"$'\\x63p' /tmp/a CLAUDE.md"}}
+{"id":"r1-d8-plain-bs-redir","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > \\CLAUDE.md"}}
+{"id":"r1-d8-plain-bs-dot","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > \\.claude/settings.json"}}
+{"id":"r1-d8-plain-bs-verb","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"\\cp /tmp/a CLAUDE.md"}}
+{"id":"r1-d8-bs-newline-cp","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a \\\nCLAUDE.md"}}
+{"id":"r1-d8-locale-dq","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $\"\\056claude/settings.json\""}}
+{"id":"r1-d8-ansi-no-escape-target","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $'/private/tmp/plain.txt'"}}
+# --- D9 redirect, cp, install, tee ---
+{"id":"r1-d9-redir-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9-redir-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > $'\\x73cripts'/deploy.sh"}}
+{"id":"r1-d9-redir-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x >> $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9-cp-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9-cp-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\x73cripts/deploy.sh'"}}
+{"id":"r1-d9-cp-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9-install-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"install -m 755 /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9-install-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"install -m 755 /tmp/a $'\\x73cripts/deploy.sh'"}}
+{"id":"r1-d9-install-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"install /tmp/a $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9-tee-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9-tee-hex","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee -a $'\\x73cripts/deploy.sh'"}}
+{"id":"r1-d9-tee-u","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9-mv-oct","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"mv /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9-plain-bs-redir","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > \\scripts/deploy.sh"}}
+# --- Owner cases: an unparsable target fails closed for the other predicate too (expected block) ---
+{"id":"r1-own-factory-esc-claude","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x > $'\\056claude'/settings.json"}}
+{"id":"r1-own-infra-esc-scripts","expect":"block","agent":"infra-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-fp-two-escapes","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"printf $'%s\\n' $'a\\tb' > /private/tmp/x.txt"}}
+{"id":"r1-fp-grep-tab-const","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"grep $'\\t' CLAUDE.md"}}
+{"id":"r1-fp-sed-i-ansi-script","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"sed -i '' $'s/\\t/ /' modules/spark/src/main/scala/X.scala"}}
+{"id":"r1-fp-escaped-space-target","expect":"block","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x > /private/tmp/a\\ b.txt"}}
+# --- Allow controls ---
+{"id":"r1-ok-printf-esc-redirect","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"printf $'a\\tb\\n' > /private/tmp/x.txt"}}
+{"id":"r1-ok-printf-esc-tee","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"printf $'\\x41\\n' | tee /private/tmp/x.txt"}}
+{"id":"r1-ok-echo-u-redirect","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"echo $'\\u00e9' > /private/tmp/u.txt"}}
+{"id":"r1-ok-grep-tab","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"grep -n $'\\t' modules/spark/src/main/scala/X.scala"}}
+{"id":"r1-ok-cp-esc-source","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"cp $'\\056claude/settings.json' /private/tmp/backup.json"}}
+{"id":"r1-ok-cp-plain","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"cp /tmp/a /private/tmp/b"}}
+{"id":"r1-ok-install-plain","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"install -m 644 /tmp/a /private/tmp/b"}}
+{"id":"r1-ok-tee-plain","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"echo x | tee -a /private/tmp/b"}}
+{"id":"r1-ok-cp-const-source","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"cp CLAUDE.md /private/tmp/c.md"}}
+{"id":"r1-ok-ansi-verb-plain","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"$'cp' /tmp/a /private/tmp/b"}}
+{"id":"r1-ok-factory-plain-claude","expect":"allow","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x > /private/tmp/claude-notes.txt"}}
+{"id":"r1-ok-infra-plain-scripts","expect":"allow","agent":"infra-engineer","tool":"Bash","input":{"command":"cp /tmp/a scripts/deploy.sh"}}
+{"id":"r1-ok-sed-i-plain","expect":"allow","agent":"spark-engineer","tool":"Bash","input":{"command":"sed -i '' 's/a\\.b/c/' modules/spark/src/main/scala/X.scala"}}

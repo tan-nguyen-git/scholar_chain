@@ -68,6 +68,13 @@ enum SchemaFamily(val wire: String, val current: Int, val supported: Set[Int]) {
   case VectorRecordV extends SchemaFamily("VectorRecord", 1, Set(1))
   case VectorIndexSpecV extends SchemaFamily("VectorIndexSpec", 1, Set(1))
   case LoadReportV extends SchemaFamily("LoadReport", 1, Set(1))
+  case EmbeddingModelVersionV extends SchemaFamily("EmbeddingModelVersion", 1, Set(1))
+  case EmbeddingWorkItemV extends SchemaFamily("EmbeddingWorkItem", 1, Set(1))
+  case EmbeddingResultV extends SchemaFamily("EmbeddingResult", 1, Set(1))
+  case EmbeddingDeadLetterV extends SchemaFamily("EmbeddingDeadLetter", 1, Set(1))
+  case EmbeddingBatchManifestV extends SchemaFamily("EmbeddingBatchManifest", 1, Set(1))
+  case EmbeddingBatchOutcomeV extends SchemaFamily("EmbeddingBatchOutcome", 1, Set(1))
+  case SemanticContextV extends SchemaFamily("SemanticContext", 1, Set(1))
 }
 
 /** Origin of a source record. Wire name equals the case's `wire` value. */

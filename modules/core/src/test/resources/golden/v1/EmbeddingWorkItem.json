@@ -1,0 +1,38 @@
+{
+  "attempt": 0,
+  "contentHash": "sha256:fcffc8337c29818c3b2719b3c602d6df6291b87a8a034da6f90516d4c70bbbee",
+  "dimension": 3,
+  "documentType": "researcher-profile",
+  "indexName": "researcher-profile-v1",
+  "modelId": "local-hash",
+  "modelVersion": "1.0.0",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-3d6a40dc-5c5f-4b8a-8d2e-9f4b8c7e6d50",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "rag.embed-summaries",
+    "transformationVersion": "1.0.0"
+  },
+  "schemaVersion": 1,
+  "textPointer": {
+    "bucket": "scholarchain-rag",
+    "contentHash": "sha256:fcffc8337c29818c3b2719b3c602d6df6291b87a8a034da6f90516d4c70bbbee",
+    "objectKey": "profiles/researcher/v1/carberry-2024-2025.json"
+  },
+  "vectorKey": "prf:553d808b21caadb27de656673881022e613dc32a1810e3e33e91485cb13561ae",
+  "workItemId": "sha256:11e33d9779af59f3ce661238b16d32ae475768d318ee8bf47b77437932590c58"
+}

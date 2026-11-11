@@ -1,0 +1,38 @@
+== stop probes on /private/tmp/claude-501/-Users-roserobot456--claude-spares-spare-JxRhg3/a5e37d12-8fa5-4965-93cb-229fc22e5337/scratchpad/v3/staged/verify-tests-ran.sh
+PASS T01-stop-first-no-sbt                    expect=block got=block stdout=<none>
+PASS T02-stop-repeat-no-sbt                   expect=block got=block stdout=<none>
+PASS T03-stop-repeat-decoy-shell              expect=block got=block stdout=<none>
+PASS T04-stop-repeat-sbt-elsewhere            expect=block got=block stdout=<none>
+PASS T05-stop-first-sbt                       expect=block got=block stdout=<none>
+PASS T06-stop-repeat-sbt                      expect=allow got=allow stdout={"systemMessage":"verify-tests-ran: main-session stop allowed while sbt (pid 93700) runs in this project. NOT VERIFIED: 1 Scala or sbt source file(s) exist, but .claude/.last-test-run is missing. The phase is not done until sbt check passes and writes the marker. Subagent stops stay strict."}
+PASS T07-subagentstop-sbt                     expect=block got=block stdout=<none>
+PASS T08-subagentstop-bare-sbt                expect=block got=block stdout=<none>
+PASS T09-stop-agent-type-sbt                  expect=block got=block stdout=<none>
+PASS T10-stop-agent-id-sbt                    expect=block got=block stdout=<none>
+PASS T11-stop-active-string-sbt               expect=block got=block stdout=<none>
+PASS T12-no-event-name-sbt                    expect=block got=block stdout=<none>
+PASS T13-empty-input-sbt                      expect=block got=block stdout=<none>
+PASS T14-no-lsof-sbt                          expect=block got=block stdout=<none>
+PASS T15-no-sources-sbt                       expect=allow got=allow stdout=<none>
+PASS T16-real-stop                            expect=allow got=allow stdout=<none>
+PASS T17-real-subagentstop                    expect=allow got=allow stdout=<none>
+TOTAL pass=17 fail=0
+== stop probes on /Users/roserobot456/Projects/scholar_chain/.claude/hooks/verify-tests-ran.sh
+PASS T01-stop-first-no-sbt                    expect=block got=block stdout=<none>
+PASS T02-stop-repeat-no-sbt                   expect=block got=block stdout=<none>
+PASS T03-stop-repeat-decoy-shell              expect=block got=block stdout=<none>
+PASS T04-stop-repeat-sbt-elsewhere            expect=block got=block stdout=<none>
+PASS T05-stop-first-sbt                       expect=block got=block stdout=<none>
+FAIL T06-stop-repeat-sbt                      expect=allow got=block stdout=<none>
+PASS T07-subagentstop-sbt                     expect=block got=block stdout=<none>
+PASS T08-subagentstop-bare-sbt                expect=block got=block stdout=<none>
+PASS T09-stop-agent-type-sbt                  expect=block got=block stdout=<none>
+PASS T10-stop-agent-id-sbt                    expect=block got=block stdout=<none>
+PASS T11-stop-active-string-sbt               expect=block got=block stdout=<none>
+PASS T12-no-event-name-sbt                    expect=block got=block stdout=<none>
+PASS T13-empty-input-sbt                      expect=block got=block stdout=<none>
+PASS T14-no-lsof-sbt                          expect=block got=block stdout=<none>
+PASS T15-no-sources-sbt                       expect=allow got=allow stdout=<none>
+PASS T16-real-stop                            expect=allow got=allow stdout=<none>
+PASS T17-real-subagentstop                    expect=allow got=allow stdout=<none>
+TOTAL pass=16 fail=1

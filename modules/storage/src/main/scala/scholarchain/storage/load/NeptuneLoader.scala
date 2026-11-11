@@ -232,7 +232,9 @@ final class NeptuneBulkLoadWriter(
           edges.elements,
           provenance,
           context.clock.nowUtcText(),
-          LoadContext.carriedConditions
+          LoadContext.carriedConditions,
+          nodes.decodeRejected + edges.decodeRejected,
+          nodes.rejections ++ edges.rejections
         )
         writes <- storeFiles(fileSet, manifest, provenance)
         manifestRef <- storeManifest(fileSet, provenance)
@@ -259,13 +261,27 @@ final class NeptuneBulkLoadWriter(
             val decoded =
               try TableRowSourcePort.decodeAll[A](stream)
               finally stream.close()
-            decoded.map(d =>
-              Read[A](
-                seen.elements ++ d.rows,
-                seen.rowsRead + d.rowsRead,
-                seen.rejections ++ d.rejections
-              )
-            )
+            decoded.flatMap { d =>
+              // A COUNT MISMATCH STOPS THE GENERATION, as it stops the graph load: the manifest
+              // promised a number of rows and the table holds another. Nothing is written.
+              LoadSupport.countCheck(ref, d.rowsRead) match {
+                case Some(detail) =>
+                  Left(
+                    StorageError.invalidRequest(
+                      graphBucket,
+                      s"${ref.table.wire} was not generated: $detail"
+                    )
+                  )
+                case None =>
+                  Right(
+                    Read[A](
+                      seen.elements ++ d.rows,
+                      seen.rowsRead + d.rowsRead,
+                      seen.rejections ++ d.rejections
+                    )
+                  )
+              }
+            }
           }
         )
     }

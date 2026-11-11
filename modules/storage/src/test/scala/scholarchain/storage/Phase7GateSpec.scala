@@ -126,7 +126,7 @@ final class Phase7GateSpec extends AnyFreeSpec with Matchers {
 
     // (b) The metadata holds the pointer and no text.
     ujson.write(metadata) should not include Fixtures.semanticSummary.text
-    metadata.value.keys.foreach(VectorMetadataCodec.isAllowedKey(_) shouldBe true)
+    metadata.value.keys.foreach(VectorMetadataCodec.isWritableKey(_) shouldBe true)
     metadata.value(VectorMetadataCodec.TextHashKey).str shouldBe Fixtures.semanticSummary.textHash
 
     // (c) A record cannot even hold text: the type has no such field.

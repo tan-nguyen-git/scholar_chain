@@ -1,0 +1,14 @@
+{"id":"r1-d9f-redir-oct","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x > $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9f-redir-hex","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x > $'\\x73cripts'/deploy.sh"}}
+{"id":"r1-d9f-redir-u","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x >> $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9f-cp-oct","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9f-cp-hex","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\x73cripts/deploy.sh'"}}
+{"id":"r1-d9f-cp-u","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"cp /tmp/a $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9f-install-oct","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"install -m 755 /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9f-install-hex","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"install -m 755 /tmp/a $'\\x73cripts/deploy.sh'"}}
+{"id":"r1-d9f-install-u","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"install /tmp/a $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9f-tee-oct","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x | tee $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9f-tee-hex","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x | tee -a $'\\x73cripts/deploy.sh'"}}
+{"id":"r1-d9f-tee-u","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x | tee $'\\u0073cripts/deploy.sh'"}}
+{"id":"r1-d9f-mv-oct","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"mv /tmp/a $'\\163cripts/deploy.sh'"}}
+{"id":"r1-d9f-plain-bs-redir","expect":"block","agent":"factory-engineer","tool":"Bash","input":{"command":"echo x > \\scripts/deploy.sh"}}

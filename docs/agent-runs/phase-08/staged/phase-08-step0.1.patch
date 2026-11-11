@@ -1,0 +1,491 @@
+--- a/.claude/hooks/guard-dangerous.sh
++++ b/.claude/hooks/guard-dangerous.sh
+@@ -14,6 +14,17 @@
+ # form (for example inside echo) is blocked. This is intended.
+ # settings.json deny rules are the second layer and do not replace this hook.
+ # Identity is read from the hook input field agent_type (UNVERIFIED until probe 7).
++#
++# Two narrowings keep the text match from refusing inert text (docs/agents.md section 14):
++#   H1 inert data heredoc: a Bash command that is exactly one `cat > FILE <<'TAG'` (or `>>`,
++#      or `cat <<'TAG' > FILE`) with a quoted delimiter, whose first line equal to TAG is its
++#      last non-blank line, writes the body as data. The body is never executed or expanded,
++#      so every rule below is applied to the header line only. Any other shape (unquoted
++#      delimiter, a pipe, a second command, text after the terminator) is checked in full.
++#   V1 in-command variables: for D7, D8 and D9, a `$NAME` or `${NAME}` is replaced by its
++#      value only when NAME is assigned a plain literal in a leading run of `NAME=value`
++#      statements (separated by ; && or newline), is assigned exactly once, and nothing in
++#      the command can rebind it. Anything else stays unresolved and fails closed as before.
+ set -u
+ 
+ deny() {
+@@ -40,10 +51,50 @@
+   *) exit 0 ;;
+ esac
+ [ -n "$text" ] || exit 0
+-cmd=$(printf '%s' "$text" | tr '[:upper:]' '[:lower:]')
+ 
++nl=$'\n'
++
++# H1: prints the header line and returns 0 if $1 is an inert data heredoc; returns 1 otherwise.
++# Matches /bin/bash semantics observed on 2026-11-10: only a line exactly equal to the delimiter
++# ends the body (a trailing space, tab or CR does not), lines after it are executed, and a quoted
++# delimiter suppresses all expansion in the body.
++data_heredoc_header() {
++  local all="$1" first rest tag="" line found=0
++  local tgt='[A-Za-z0-9_./~+,:@%=-]+'
++  local tq="'([A-Za-z_][A-Za-z0-9_]*)'|\"([A-Za-z_][A-Za-z0-9_]*)\""
++  local re1="^[[:space:]]*cat[[:space:]]*>>?[[:space:]]*${tgt}[[:space:]]+<<[[:space:]]*(${tq})[[:space:]]*\$"
++  local re2="^[[:space:]]*cat[[:space:]]*<<[[:space:]]*(${tq})[[:space:]]*>>?[[:space:]]*${tgt}[[:space:]]*\$"
++  case "$all" in *"$nl"*) ;; *) return 1 ;; esac
++  first="${all%%"$nl"*}"
++  rest="${all#*"$nl"}"
++  if [[ "$first" =~ $re1 ]] || [[ "$first" =~ $re2 ]]; then
++    tag="${BASH_REMATCH[2]}${BASH_REMATCH[3]}"
++  fi
++  [ -n "$tag" ] || return 1
++  while IFS= read -r line || [ -n "$line" ]; do
++    if [ "$found" -eq 0 ]; then
++      [ "$line" = "$tag" ] && found=1
++    else
++      case "$line" in *[![:space:]]*) return 1 ;; esac
++    fi
++  done <<EOF
++$rest
++EOF
++  [ "$found" -eq 1 ] || return 1
++  printf '%s' "$first"
++}
++
++scan="$text"
++if [ "$tool" = "Bash" ]; then
++  if hdr=$(data_heredoc_header "$text"); then scan="$hdr"; fi
++fi
++cmd=$(printf '%s' "$scan" | tr '[:upper:]' '[:lower:]')
++
+ # S1: secret files, key material, credential stores, Terraform state, secret directories (all tools)
+-SECRET_RE='(^|[^a-z0-9_])\.env([^a-z0-9_]|$)|\.env\.|\.tfstate|\.pem([^a-z0-9]|$)|\.p12([^a-z0-9]|$)|\.pfx([^a-z0-9]|$)|\.jks([^a-z0-9]|$)|\.key([^a-z0-9]|$)|id_rsa|id_ed25519|\.aws([^a-z0-9_]|$)|\.ssh([^a-z0-9_]|$)|(^|[^a-z0-9_])secrets/|\.netrc|(^|/)credentials([^a-z0-9]|$)|\.gnupg([^a-z0-9_]|$)|\.kube/config|\.docker/config'
++# .env and .aws must start a path component (start, /, space, quote, =, and so on), so code such as
++# sys.env.get and host names such as docs.aws.amazon.com do not match. <name>.env.<suffix> files
++# with a known environment or backup suffix are still matched.
++SECRET_RE='(^|[^a-z0-9_])\.env([^a-z0-9_]|$)|\.env\.(local|dev|development|prod|production|stage|staging|test|bak|backup|old|orig|save|secret|secrets|private)([^a-z0-9_]|$)|\.tfstate|\.pem([^a-z0-9]|$)|\.p12([^a-z0-9]|$)|\.pfx([^a-z0-9]|$)|\.jks([^a-z0-9]|$)|\.key([^a-z0-9]|$)|id_rsa|id_ed25519|(^|[^a-z0-9_])\.aws([^a-z0-9_]|$)|\.ssh([^a-z0-9_]|$)|(^|[^a-z0-9_])secrets/|\.netrc|(^|/)credentials([^a-z0-9]|$)|\.gnupg([^a-z0-9_]|$)|\.kube/config|\.docker/config'
+ if printf '%s\n' "$cmd" | grep -E -q -- "$SECRET_RE"; then
+   deny "S1-secret-read" "the request references a .env file, key, credential store, Terraform state, or secret directory" "No agent reads secret material. Use approved local placeholders (docs/agents.md section 12) or ask the human architect."
+ fi
+@@ -85,28 +136,91 @@
+   deny "D6-destructive-aws" "destructive AWS operations are denied to every agent: S3 removal, delete-*, terminate, remove, cancel, disable, schedule-key-deletion, batch-delete, and EMR termination or scale-out" "infra-engineer changes the Terraform definition. The human architect approves any data-destroying or cost-bearing action (docs/agents.md section 7)."
+ fi
+ 
+-# D7: tampering with the test marker outside sbt markTestRun
+-if printf '%s\n' "$cmd" | grep -E -q '(>>?|(^|[^a-z0-9_])(tee|touch|cp|mv|rm|dd)[[:space:]]|sed[[:space:]]+-i)[^;&|]*last-test-run'; then
++# V1: in-command variable resolution (original case; shells are case sensitive).
++# Resolution is skipped entirely (every $ stays unresolved and fails closed) when the command has
++# a single quote, a backslash, a backtick, $( , << , (( , a ${NAME=...} or ${NAME:=...} form, or a
++# builtin that can rebind a name. Without single quotes, backslashes and heredocs, every $NAME in
++# the text is expanded by the invoking shell at its own position, so the substituted text is what
++# that shell runs. Names the shell itself changes (PWD after cd, HOME for ~, and similar) are never
++# resolved. A $NAME followed by [ ( or : is never resolved (zsh subscripts and modifiers).
++v1_special='|PWD|OLDPWD|HOME|PATH|CDPATH|FPATH|MANPATH|MAILPATH|IFS|PS1|PS2|PS3|PS4|RANDOM|SRANDOM|SECONDS|EPOCHSECONDS|EPOCHREALTIME|LINENO|PPID|SHLVL|UID|EUID|GID|EGID|USER|USERNAME|LOGNAME|HOST|HOSTNAME|SHELL|TERM|TMPDIR|TMPPREFIX|OPTIND|OPTARG|REPLY|MATCH|MBEGIN|MEND|ZDOTDIR|CLAUDE_PROJECT_DIR|argv|status|pipestatus|path|cdpath|fpath|manpath|mailpath|module_path|psvar|histchars|_|'
++resolve_vars() {
++  local t="$1" rest names="" vals=() nm val i k dup body out re_assign lit sep
++  case "$t" in
++    *"'"*|*'\'*|*'`'*|*'$('*|*'<<'*|*'(('*) printf '%s' "$t"; return ;;
++  esac
++  # Builtins that can bind a name, in command position (start of a line, after ; & | ( ) { } !,
++  # or after if, then, do, while and similar), plus fd-assigning redirects {NAME}> and any
++  # ${...=...} form, anywhere.
++  if printf '%s\n' "$t" | grep -E -i -q '(^|[;&|(){}!]|(^|[[:space:]])(then|do|else|elif|if|while|until|time|builtin|command|nohup|exec|env|xargs))[[:space:]]*(read|getln|for|foreach|select|declare|typeset|local|readonly|private|integer|float|eval|source|mapfile|readarray|getopts|unset|let|vared|zparseopts|zmodload|setopt|emulate|wait|\.)([[:space:]]|;|$)|(print|printf)[[:space:]]+-v|export[[:space:]]+-n|\{[a-z_][a-z0-9_]*\}[<>]|\$\{[^}]*='; then
++    printf '%s' "$t"; return
++  fi
++  lit='[A-Za-z0-9_./,:@%+-]*'
++  re_assign="^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)=(${lit}|\"${lit}\")[ 	]*(;|&&|${nl})(.*)\$"
++  rest="$t"
++  while [[ "$rest" =~ $re_assign ]]; do
++    nm="${BASH_REMATCH[2]}"; val="${BASH_REMATCH[3]}"; rest="${BASH_REMATCH[5]}"
++    val="${val#\"}"; val="${val%\"}"
++    case "$names" in *"|$nm|"*) dup="${dup:-}|$nm|" ;; esac
++    names="${names:-|}$nm|"
++    vals+=("$nm=$val")
++  done
++  [ -n "$names" ] || { printf '%s' "$t"; return; }
++  body="$rest"
++  out="$body"
++  for ((i = 0; i < ${#vals[@]}; i++)); do
++    nm="${vals[$i]%%=*}"; val="${vals[$i]#*=}"
++    case "${dup:-}" in *"|$nm|"*) continue ;; esac
++    case "$v1_special" in *"|$nm|"*) continue ;; esac
++    # Any later assignment of the name, in any position, leaves it unresolved.
++    if printf '%s\n' "$body" | grep -E -q "(^|[^A-Za-z0-9_])${nm}(\\[[^]]*\\])?\\+?="; then continue; fi
++    out=$(v1_subst "$out" "$nm" "$val")
++  done
++  printf '%s' "${t%"$body"}$out"
++}
++# Replaces ${NAME} (followed by an ordinary path character or the end) and $NAME (followed by a
++# non-name ordinary path character or the end) with VALUE, in $1.
++v1_subst() {
++  local s="$1" nm="$2" val="$3" acc="" re
++  re="^(.*)\\\$(\\{${nm}\\}([A-Za-z0-9_./\"@+,=[:space:];&|<>-].*)?|${nm}([./\"@+,=[:space:];&|<>-].*)?)\$"
++  while [[ "$s" =~ $re ]]; do
++    acc="${val}${BASH_REMATCH[3]}${BASH_REMATCH[4]}${acc}"
++    s="${BASH_REMATCH[1]}"
++  done
++  printf '%s' "$s$acc"
++}
++
++rcmd=$(resolve_vars "$scan" | tr '[:upper:]' '[:lower:]')
++
++# D7: tampering with the test marker outside sbt markTestRun (checked on the raw and the resolved text)
++d7_re='(>>?|(^|[^a-z0-9_])(tee|touch|cp|mv|rm|dd)[[:space:]]|sed[[:space:]]+-i)[^;&|]*last-test-run'
++if printf '%s\n' "$cmd" | grep -E -q "$d7_re" || printf '%s\n' "$rcmd" | grep -E -q "$d7_re"; then
+   deny "D7-test-marker" "the test marker .claude/.last-test-run is written only by sbt markTestRun after tests pass" "build-engineer owns the markTestRun task. Run sbt check."
+ fi
+ 
+ # D8: constitutional files written through Bash (factory-engineer only)
+ # Constitutional paths: CLAUDE.md, docs/agents.md, .mcp.json, and .claude/ relative to the project,
+-# or under $CLAUDE_PROJECT_DIR (or the absolute project directory). A path such as
+-# /Users/x/.claude/projects/... is outside the project and is not constitutional.
+-# Rules, per command segment (split on newline, ;, &&, ||, |):
++# or under $CLAUDE_PROJECT_DIR, ~/ or $HOME/ resolving into the project, or the absolute project
++# directory. A path such as /Users/x/.claude/projects/... is outside the project and is not
++# constitutional.
++# Rules, per command segment (split on newline, ;, &&, ||, |), applied to the V1-resolved text:
+ #   cp, install: blocked only if the destination (last argument, or any -t form) is constitutional
+ #                or cannot be parsed (unresolved $variable). A constitutional source is allowed.
+-#   redirects (> >>) and tee: blocked if the target is constitutional (redirect: or unparsable).
++#   redirects (> >>) and tee: blocked if the target is constitutional or unresolved ($variable).
+ #   sed -i, perl -i, mv, rm, chmod, touch: blocked if any argument is constitutional.
+ #   cd or pushd into a constitutional directory, plus any write verb: blocked.
+ #   command substitution, backticks, process substitution, plus a constitutional path and a write verb
+ #   anywhere: blocked (ambiguous, fail closed).
++#   Redirects to /dev/null, /dev/stdout, /dev/stderr and fd duplications (2>&1) are not write verbs
++#   for the last two rules.
+ d8_proj=$(printf '%s' "${CLAUDE_PROJECT_DIR:-$(pwd)}" | tr '[:upper:]' '[:lower:]')
+ d8_proj="${d8_proj%/}"
++d8_home=$(printf '%s' "${HOME:-}" | tr '[:upper:]' '[:lower:]')
++d8_home="${d8_home%/}"
+ 
+ # Sets path_rel to the argument normalized relative to the project: parentheses, leading ./ and ../,
+-# $claude_project_dir/, and the absolute project prefix are stripped, and a trailing / is removed.
++# $claude_project_dir/, ~/ and $home/ (as the real home), and the absolute project prefix are
++# stripped, and a trailing / is removed.
+ path_rel_of() {
+   local t="$1"
+   t="${t#(}"; t="${t%)}"
+@@ -120,6 +234,13 @@
+   case "$t" in
+     '$claude_project_dir'/*) t="${t#\$claude_project_dir/}" ;;
+   esac
++  if [ -n "$d8_home" ]; then
++    case "$t" in
++      '~/'*) t="$d8_home/${t#\~/}" ;;
++      '$home/'*) t="$d8_home/${t#\$home/}" ;;
++      '${home}/'*) t="$d8_home/${t#\$\{home\}/}" ;;
++    esac
++  fi
+   if [ -n "$d8_proj" ]; then
+     case "$t" in
+       "$d8_proj"/*) t="${t#"$d8_proj"/}" ;;
+@@ -129,29 +250,12 @@
+ }
+ 
+ d8_is_const() {
+-  local t="$1"
+-  t="${t#(}"; t="${t%)}"
+-  while :; do
+-    case "$t" in
+-      ./*) t="${t#./}" ;;
+-      ../*) t="${t#../}" ;;
+-      *) break ;;
+-    esac
+-  done
+-  case "$t" in
+-    '$claude_project_dir'/*) t="${t#\$claude_project_dir/}" ;;
+-  esac
+-  if [ -n "$d8_proj" ]; then
+-    case "$t" in
+-      "$d8_proj"/*) t="${t#"$d8_proj"/}" ;;
+-    esac
+-  fi
+-  t="${t%/}"
+-  case "$t" in
++  path_rel_of "$1"
++  case "$path_rel" in
+     claude.md|docs/agents.md|.mcp.json|.claude|.claude/*) return 0 ;;
+   esac
+-  case "$t" in
+-    */../*) case "$t" in *claude*|*agents.md*|*.mcp.json*) return 0 ;; esac ;;
++  case "$path_rel" in
++    */../*) case "$path_rel" in *claude*|*agents.md*|*.mcp.json*) return 0 ;; esac ;;
+   esac
+   return 1
+ }
+@@ -167,19 +271,20 @@
+   return 1
+ }
+ 
+-# Returns 0 (violation) if the command writes, in a forbidden way, a path for which the
+-# predicate named in $1 returns 0. D8 uses d8_is_const. D9 uses d9_is_scripts.
++# Returns 0 (violation) if the command text in $2 writes, in a forbidden way, a path for which
++# the predicate named in $1 returns 0. D8 uses d8_is_const. D9 uses d9_is_scripts.
+ # The rules are the D8 rules listed above, applied with that predicate.
+ path_write_violation() {
+-  local pred="$1"
+-  local norm seg i n t base rest last tflag nargs verb anyconst allconst cdconst writere re amb
++  local pred="$1" c="$2"
++  local norm seg i j n t base rest last tflag nargs anyconst allconst cdconst writere re amb cw
+   re='^[0-9]*&?>>?\|?(.*)$'
+   writere='(^|[^a-z0-9_])(cp|mv|rm|tee|touch|chmod|install|sed|perl|dd|ln|rsync)([^a-z0-9_]|$)|>'
+   amb=0
+-  case "$cmd" in
++  case "$c" in
+     *'$('*|*'`'*|*'<('*|*'>('*) amb=1 ;;
+   esac
+-  norm=$(printf '%s\n' "$cmd" | tr -d "\"'" | sed -e 's/\${claude_project_dir}/$claude_project_dir/g' -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/;/\n/g' -e 's/|/\n/g' -e 's/ & /\n/g')
++  # $'...' (ANSI-C) and $"..." quoting: drop the $ first, so a quoted verb such as $'cp' is seen as cp.
++  norm=$(printf '%s\n' "$c" | sed -e "s/\\\$'/'/g" -e 's/\$"/"/g' | tr -d "\"'" | sed -e 's/\${claude_project_dir}/$claude_project_dir/g' -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/;/\n/g' -e 's/|/\n/g' -e 's/ & /\n/g')
+   allconst=0
+   cdconst=0
+   while IFS= read -r seg; do
+@@ -242,13 +347,15 @@
+             t="${toks[$j]}"
+             case "$t" in -*) continue ;; esac
+             if "$pred" "$t"; then return 0; fi
++            case "$t" in
++              *'$'*|*'`'*) return 0 ;;
++            esac
+           done
+           ;;
+         mv|rm|chmod|touch)
+           if [ "$anyconst" -eq 1 ]; then return 0; fi
+           ;;
+         sed|perl)
+-          verb="$base"
+           for ((j = i + 1; j < n; j++)); do
+             t="${toks[$j]}"
+             if [[ "$t" =~ ^-[a-z]*i ]] || [ "$t" = "--in-place" ]; then
+@@ -266,14 +373,13 @@
+   done <<EOF
+ $norm
+ EOF
+-  if [ "$cdconst" -eq 1 ] && printf '%s\n' "$cmd" | grep -E -q "$writere"; then return 0; fi
+-  if [ "$amb" -eq 1 ] && [ "$allconst" -eq 1 ] && printf '%s\n' "$cmd" | grep -E -q "$writere"; then return 0; fi
++  cw=$(printf '%s\n' "$c" | sed -E -e 's#[0-9]*>>?[[:space:]]*/dev/(null|stdout|stderr)([[:space:];&|)]|$)# \2#g' -e 's#[0-9]*>&[0-9-]+# #g')
++  if [ "$cdconst" -eq 1 ] && printf '%s\n' "$cw" | grep -E -q "$writere"; then return 0; fi
++  if [ "$amb" -eq 1 ] && [ "$allconst" -eq 1 ] && printf '%s\n' "$cw" | grep -E -q "$writere"; then return 0; fi
+   return 1
+ }
+ 
+-d8_violation() { path_write_violation d8_is_const; }
+-
+-if d8_violation; then
++if path_write_violation d8_is_const "$rcmd"; then
+   if [ "$agent" != "factory-engineer" ]; then
+     deny "D8-constitution-bash-write" "a Bash write to a constitutional file is allowed only for factory-engineer" "factory-engineer, through the orchestrator, after human ratification and a session restart."
+   fi
+@@ -285,9 +391,7 @@
+ # bash scripts/x.sh) is not a write and is not blocked here; the settings ask list governs it.
+ # A cp or install with a scripts/ source and a non-scripts destination is allowed.
+ # Depends on agent_type, like D8. Without agent_type, every Bash write to scripts/ is blocked.
+-d9_violation() { path_write_violation d9_is_scripts; }
+-
+-if d9_violation; then
++if path_write_violation d9_is_scripts "$rcmd"; then
+   if [ "$agent" != "infra-engineer" ]; then
+     deny "D9-scripts-bash-write" "a Bash write under scripts/ is allowed only for infra-engineer" "infra-engineer authors and changes scripts under scripts/ (docs/agents.md section 3). Return BLOCKED-ON OWNER: infra-engineer."
+   fi
+--- a/.claude/hooks/verify-tests-ran.sh
++++ b/.claude/hooks/verify-tests-ran.sh
+@@ -1,13 +1,25 @@
+ #!/bin/bash
+ # verify-tests-ran.sh
+-# Stop hook. Blocks the session from ending when Scala or sbt sources exist and the test marker
+-# is missing or older than the newest source file.
++# Stop and SubagentStop hook. Blocks the session from ending when Scala or sbt sources exist and
++# the test marker is missing or older than the newest source file.
+ #
+ # The marker .claude/.last-test-run is written only by sbt markTestRun, and only after tests pass.
+ # A marker newer than every source file therefore proves a passing run of the current sources.
+ #
+ # Exit 0 = the session may stop. Exit 2 = the session cannot stop; stderr goes back to the agent.
+ # Phase 1 has no Scala or sbt sources and no marker, so this hook exits 0.
++#
++# Scoped wait exemption (docs/agents.md sections 13 and 14). The main session may stop with a
++# missing or stale marker only when ALL of these hold:
++#   - hook_event_name is exactly "Stop" (never SubagentStop, never a missing event name);
++#   - stop_hook_active is true, so this hook has already blocked once and the agent has seen why;
++#   - the input carries no agent_id and no agent_type (it is not a subagent);
++#   - an sbt JVM (a java process running sbt-launch) has this project as its working directory,
++#     confirmed through lsof. Without lsof, or with no such process, the exemption does not apply.
++# Even then the stale state is reported: the hook prints a systemMessage that names the running
++# sbt process and the newer sources, and the phase is not done until sbt check passes.
++# SubagentStop is always strict: a subagent cannot end with a missing or stale marker.
++# Without jq, or with unreadable input, the hook is strict.
+ set -u
+ 
+ project_dir="${CLAUDE_PROJECT_DIR:-$(pwd)}"
+@@ -15,22 +27,68 @@
+ 
+ marker=".claude/.last-test-run"
+ 
++input=""
++[ -t 0 ] || input=$(cat)
++event=""; active="false"; agent_id=""; agent_type=""
++if [ -n "$input" ] && command -v jq >/dev/null 2>&1; then
++  event=$(printf '%s' "$input" | jq -r '.hook_event_name // empty' 2>/dev/null) || event=""
++  active=$(printf '%s' "$input" | jq -r 'if .stop_hook_active == true then "true" else "false" end' 2>/dev/null) || active="false"
++  agent_id=$(printf '%s' "$input" | jq -r '.agent_id // empty' 2>/dev/null) || agent_id="x"
++  agent_type=$(printf '%s' "$input" | jq -r '.agent_type // empty' 2>/dev/null) || agent_type="x"
++fi
++
++# Prints the PIDs of sbt JVMs whose working directory is this project. Prints nothing if lsof is
++# unavailable (strict). A shell whose command line merely contains "sbt-launch" is not a java
++# process and is not counted.
++sbt_jvms_in_project() {
++  local here pid exe args cwd
++  command -v lsof >/dev/null 2>&1 || return 0
++  here=$(pwd -P)
++  ps -axo pid=,args= 2>/dev/null | while read -r pid exe args; do
++    case "${exe##*/}" in java) ;; *) continue ;; esac
++    case "$args" in *sbt-launch*|*xsbt.boot.Boot*) ;; *) continue ;; esac
++    cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p' | head -1)
++    [ -n "$cwd" ] || continue
++    cwd=$( (cd "$cwd" 2>/dev/null && pwd -P) || printf '%s' "$cwd")
++    [ "$cwd" = "$here" ] && echo "$pid"
++  done
++}
++
++# $1 = a one-line description of the unproven state. Exits 0 with a reported warning if the scoped
++# wait exemption applies; returns otherwise.
++main_session_wait_exemption() {
++  local pids msg
++  [ "$event" = "Stop" ] || return 0
++  [ "$active" = "true" ] || return 0
++  [ -z "$agent_id" ] && [ -z "$agent_type" ] || return 0
++  pids=$(sbt_jvms_in_project | tr '\n' ' ' | sed 's/ $//')
++  [ -n "$pids" ] || return 0
++  msg="verify-tests-ran: main-session stop allowed while sbt (pid $pids) runs in this project. NOT VERIFIED: $1 The phase is not done until sbt check passes and writes the marker. Subagent stops stay strict."
++  jq -cn --arg m "$msg" '{systemMessage: $m}'
++  echo "$msg" >&2
++  exit 0
++}
++
+ sources=$(find . \( -name .git -o -name target -o -name node_modules \) -prune -o \( -name '*.scala' -o -name '*.sbt' \) -type f -print 2>/dev/null)
+ [ -n "$sources" ] || exit 0
+ 
+ if [ ! -f "$marker" ]; then
+   count=$(printf '%s\n' "$sources" | wc -l | tr -d ' ')
++  main_session_wait_exemption "$count Scala or sbt source file(s) exist, but $marker is missing."
+   echo "BLOCKED by verify-tests-ran: $count Scala or sbt source file(s) exist, but $marker is missing." >&2
+   echo "Run: sbt check. Its markTestRun step writes the marker only after tests pass. Then end the session again." >&2
+   echo "If sbt check fails, report STATUS FAILED with the failing output. Do not end the session silently." >&2
++  echo "Main session only: if a subagent or a background job is running sbt in this project, do not start a second sbt. Wait for it; a repeated stop is allowed while that sbt JVM runs (docs/agents.md section 16)." >&2
+   exit 2
+ fi
+ 
+ newer=$(find . \( -name .git -o -name target -o -name node_modules \) -prune -o \( -name '*.scala' -o -name '*.sbt' \) -type f -newer "$marker" -print 2>/dev/null | head -5)
+ if [ -n "$newer" ]; then
++  main_session_wait_exemption "source files changed after the last passing test marker: $(printf '%s' "$newer" | tr '\n' ' ')"
+   echo "BLOCKED by verify-tests-ran: source files changed after the last passing test marker:" >&2
+   printf '%s\n' "$newer" | sed 's/^/  /' >&2
+   echo "Run: sbt check. Then end the session again." >&2
++  echo "Main session only: if a subagent or a background job is running sbt in this project, do not start a second sbt. Wait for it; a repeated stop is allowed while that sbt JVM runs (docs/agents.md section 16)." >&2
+   exit 2
+ fi
+ 
+--- a/docs/agents.md
++++ b/docs/agents.md
+@@ -192,7 +192,7 @@
+ | `.claude/hooks/guard-write-scope.sh` | PreToolUse on Write, Edit, MultiEdit | One-writer enforcement and constitutional protection | Write blocked |
+ | `.claude/hooks/format-scala.sh` | PostToolUse on Write, Edit, MultiEdit | Formats `.scala` and `.sbt` files. Exits 0 for other files. Exits 2 if formatting cannot be confirmed. | Formatting not confirmed |
+ | `.claude/hooks/validate-agent-files.sh` | PostToolUse on Write, Edit, MultiEdit | Validates control-plane files after a write | Validation failed |
+-| `.claude/hooks/verify-tests-ran.sh` | Stop and SubagentStop | Blocks ending the session when the test marker is missing or older than sources | Session cannot end |
++| `.claude/hooks/verify-tests-ran.sh` | Stop and SubagentStop | Blocks ending the session when the test marker is missing or older than sources. One scoped exemption for the main session's Stop only, which is still reported (section 13). | Session cannot end |
+ 
+ Permission model:
+ 
+@@ -202,6 +202,10 @@
+ - No agent receives an autonomy mode, bypass, or auto-approval. Settings do not set a default permission mode beyond the default.
+ - Frontmatter cannot scope Bash patterns, and `settings.json` applies to the whole session. Bash scope is therefore set by the allow and deny lists and by the guard hook, not per agent. Write scope is per agent through `guard-write-scope.sh`.
+ - `guard-dangerous.sh` rule D8 blocks Bash writes to constitutional files by any agent other than factory-engineer. Rule D9 blocks Bash writes to `scripts/` and `scripts/**` by any agent other than infra-engineer, with the same destination-aware and fail-closed logic as D8. D9 closes the Bash write gap for `scripts/` only. Executing a script is not a write, and the ask list still governs execution. D9 depends on the hook input field `agent_type`, like D8 (section 14).
++- Two narrowings in `guard-dangerous.sh` keep its text match from refusing inert text. Neither one lets through a read, a command, or a write target that the rules block.
++  - H1, inert data heredoc. A Bash command that is exactly one `cat > FILE <<'TAG'` (or `>>`, or `cat <<'TAG' > FILE`), with a quoted delimiter, and whose first line equal to the delimiter is its last non-blank line, writes its body as data. Bash does not expand or execute that body. Every rule is applied to the header line only, so the target file is still checked by S1, D7, D8, and D9. Any other shape is checked in full. That includes an unquoted delimiter, a pipe, a second command, and text after the terminator.
++  - V1, in-command variables, for D7, D8, and D9. `$NAME` and `${NAME}` are replaced by a value only in one case: NAME is assigned a plain literal exactly once, in a leading run of `NAME=value` statements, and nothing in the command can rebind it. Resolution is skipped for the whole command if it contains a single quote, a backslash, a backtick, `$(`, a heredoc, or a rebinding builtin. Shell-maintained names such as `PWD` and `HOME` are never resolved. Every other `$NAME` stays unresolved and fails closed, as before. Use literal absolute paths when in doubt.
++  - S1 matches `.env` and `.aws` only where they start a path component. It therefore no longer matches `sys.env.get` or `docs.aws.amazon.com`. `<name>.env.<suffix>` files with an environment or backup suffix are still matched.
+ 
+ ## 11. MCP servers
+ 
+@@ -235,9 +239,9 @@
+ | Floor invariant | Mechanism | Status in this draft |
+ |---|---|---|
+ | Dangerous-command guard | `guard-dangerous.sh` (PreToolUse Bash), plus deny rules | Present |
+-| Test-stop hook | `verify-tests-ran.sh` (Stop and SubagentStop) | Present. Exits 0 in Phase 1 because there are no sources and no marker. The SubagentStop registration is UNVERIFIED (section 14). |
+-| Formatter behavior | `format-scala.sh` (PostToolUse). Exits 0 for non-Scala files and exits 2 if a Scala file cannot be formatted. | Present |
+-| Secret-read denial | Deny rules for `Read(...)` and `Bash(...)`, and `guard-dangerous.sh` S1 and S2 for Read, Grep, Glob, and Bash | Present |
++| Test-stop hook | `verify-tests-ran.sh` (Stop and SubagentStop) | Present. Exits 0 in Phase 1 because there are no sources and no marker. The SubagentStop registration is UNVERIFIED (section 14). There is one scoped wait exemption, and every condition must hold: the event is exactly `Stop`; `stop_hook_active` is true, so the hook has already blocked once; the input has no `agent_id` and no `agent_type`; and `lsof` confirms a java sbt-launch process whose working directory is this project. In that case the main session may stop. The hook still reports the missing or stale marker as a `systemMessage`, and the phase is not done. SubagentStop is always strict. If any input field is missing or jq is absent, the hook is strict. |
++| Formatter behavior | `format-scala.sh` (PostToolUse). Exits 0 for non-Scala files and exits 2 if a Scala file cannot be formatted. Runs `<project>/scalafmtOnly <absolute path>` for one non-root project. Exits 2 while another sbt runs in this project. | Present. Invocation verified (section 14). |
++| Secret-read denial | Deny rules for `Read(...)` and `Bash(...)`, and `guard-dangerous.sh` S1 and S2 for Read, Grep, Glob, and Bash | Present. S1 anchoring and the H1 heredoc rule are narrowed (section 10). Every secret path form in the regression probes still blocks. |
+ | Terraform apply and destroy denial | Deny rules and `guard-dangerous.sh` D1 | Present |
+ | Destructive AWS denial | Deny rules and `guard-dangerous.sh` D6, including S3, DynamoDB, Neptune, S3 Vectors, ECR, KMS, and EMR | Present for CLI. SDK calls in application code are not covered by hooks. See section 14. |
+ | Force-push denial | Deny rules and `guard-dangerous.sh` D2 | Present |
+@@ -250,7 +254,20 @@
+ - UNVERIFIED: the `description` key in `.mcp.json`. Claude Code may ignore it or reject it. If rejected, move the descriptions into this file.
+ - UNVERIFIED: all four MCP version pins (`UNVERIFIED-PIN-REQUIRED`), including the `github` image tag format, and the package names and entry points of `aws-api`, `terraform-docs`, and `aws-docs`. Each pin is a placeholder that the human fills in by hand.
+ - Verified on 2026-10-09: the `github` server image `ghcr.io/github/github-mcp-server`, its token variable `GITHUB_PERSONAL_ACCESS_TOKEN`, and its read-only mode `GITHUB_READ_ONLY=1` (source: server README at https://github.com/github/github-mcp-server). The `aws-api` variable `READ_OPERATIONS_ONLY=true` restricts execution to read-only operations (source: PyPI project description of `awslabs.aws-api-mcp-server`).
+-- UNVERIFIED: the scalafmt invocations in `format-scala.sh` (`scalafmtOnly`, `scalafmtSbt`, and the CLI form). Phase 2 confirms them.
++- Verified on 2026-11-10: the formatter invocation in `format-scala.sh`.
++  - The hook runs `sbt --batch "<project>/scalafmtOnly <absolute path>"` for `.scala` and `.sbt` files alike.
++  - `<project>` is the sbt project whose base directory contains the file, read from the `lazy val <id> = project .in(file("<dir>"))` declarations in `build.sbt`. A file under no module base uses the first declared non-root project.
++  - The root project is never used. It aggregates every module, so a root-scoped `scalafmtOnly` resolves a repo-relative path once per project, fails in all but one, and leaves empty directories.
++  - The hook exits 2 ("Formatting NOT confirmed") while another sbt process runs in this project directory. Run `sbt fmt` after that sbt finishes. `sbt check` also checks formatting.
++  - Evidence: Phase 7 human decision 16 (the reviewed patch, byte-identical to the installed file), and a live run on a Scala file in which the hook exited 0, the file was unchanged, and no directory was created.
++- UNVERIFIED: the scalafmt CLI fallback in `format-scala.sh`, which is used only when sbt is not on PATH.
++- UNVERIFIED: the Stop and SubagentStop input fields `hook_event_name`, `stop_hook_active`, `agent_id`, and `agent_type`, and whether a Stop hook's `systemMessage` is shown to the human. If any field is absent or named differently, the wait exemption never applies, and the test-stop hook is as strict as before.
++- Known limits of the text guard, which the regression probes do not close:
++  - A `cd` into an ancestor of the project, followed by a relative path into the project, is not recognized as constitutional.
++  - `mv`, `rm`, `chmod`, `touch`, and `sed -i` with an unresolved `$NAME` argument do not fail closed. Redirects, `cp`, `install`, and `tee` targets do.
++  - Reassigning `HOME` in the same command changes what `~` means at run time, and the hook does not follow it.
++  - A command stored in a variable and run with `bash -c "$C"` is not inspected.
++  - Code review and the one-writer rule are the controls for these, as for scripts.
+ - Bash-based writes outside the constitutional, marker, and `scripts/` rules, such as `sed -i` in module code, are governed by review and by the allow list, not by ownership enforcement. Guard rule D9 closes the Bash write gap for `scripts/` only. Like D8, D9 depends on `agent_type`: if the field is absent, the hook cannot recognize infra-engineer, and every Bash write to `scripts/` is blocked (fail closed) until probe 7 confirms the field.
+ - SDK calls in application code that delete AWS resources are not blocked by hooks. Code review and the IAM policy of the runtime role are the controls.
+ - `scripts/*` that internally call `terraform apply` are not visible to the Bash hook, which reads only the top-level command. Section 7 keeps apply with the human architect. Scripts must not contain apply.
+@@ -264,3 +281,13 @@
+ 4. Matrix line 337 gives storage-engineer vector population, and line 338 (rag-engineer) is silent on embeddings. Resolved by carve-out 6.
+ 5. Matrix line 347 gives dependency-updater the version values in a ledger that line 331 places under build-engineer's `project/*`. Resolved by carve-out 2.
+ 6. The spec layout includes `reports/`, which the matrix does not assign. Resolved as an unowned gap in section 3.
++
++## 16. Operating rules for every phase
++
++These rules bind the orchestrator and every agent. The orchestrator copies them into each work order. They come from the human architect, from Phase 7 (2026-11-10), and from Phase 8.
++
++1. Review and the full check. Every phase gets an independent code review from `code-reviewer` (S13), and exactly one full `sbt check`, run by the last owner in the phase. That owner is normally test-engineer. Every other owner runs only `sbt <project>/test` for its own sbt project. This rule is a human instruction. `sbt check` remains the definition of done (CLAUDE.md), and the one full run covers every change in the phase.
++2. One sbt JVM at a time. Never start sbt while another sbt runs on this build. Check with `ps -axo pid,command | grep "[j]ava.*sbt"`. Do not use `pgrep -f sbt-launch.jar`, because it also matches the shells of poll loops. A java process whose parent is the sbt JVM is a forked test JVM, not a second sbt.
++3. Long sbt runs. Write a launch script with the Write tool, inside your own write scope or under `target/`. Run it under `nohup`, and log to `target/phase-logs/<name>.log` with a final `EXIT=<code>` line. Then poll the log. Use this method from the start of a long run, not as a reaction to a hook block. Do not log to a session scratchpad: a scratchpad is private to one session, so its logs cannot serve as phase evidence. A plain background command can be cut off partway through.
++4. A hook block is evidence. Never rephrase or restructure a command to get past one. Report it with the exact refusal text, as `STATUS: BLOCKED-ON` when the work cannot continue. Do not use a different tool, script, `cd`, or relative path to reach the blocked result.
++5. The stop-hook loop. While a subagent holds sbt, the orchestrator does not start a competing sbt to clear the test-stop hook. It waits for the agent's report. A repeated main-session stop is allowed only while that sbt JVM runs in this project, and the hook still reports the stale marker (section 13). A subagent's stop stays strict.
+--- a/CLAUDE.md
++++ b/CLAUDE.md
+@@ -17,6 +17,8 @@
+ | storage | modules/storage | core |
+ | rag | modules/rag | core |
+ | services | modules/services | core, storage, rag |
++| crossModuleTests | tests | core, hadoop, entityResolution, sparkAnalytics, storage, rag, services, in test scope only |
++| datasetValidation | datasets/validation | core, in test scope only |
+ 
+ Rules:
+ 
+@@ -26,6 +28,7 @@
+ - rag reaches storage only through ports defined in core. It must not import storage classes.
+ - services is the only composition root. It may depend on storage and rag, but holds no Hadoop or Spark algorithm.
+ - Tests may depend on any module. Test code never enters a production dependency.
++- crossModuleTests (test-engineer) and datasetValidation (dataset-engineer) are test-only projects. They have no production sources, are never published or packaged, and no project depends on them.
+ - Hadoop and Spark dependencies use the Provided scope when the runtime supplies them.
+ - Dependency cycles are forbidden.
+ 
+@@ -35,6 +38,7 @@
+ - Module contract tests are the serialization, schema-version, and wire-format tests of the shared records. They live in `modules/core` and belong to domain-engineer. Cross-module contract tests check producer and consumer agreement across modules. They live in `tests/contracts` and belong to test-engineer.
+ - `sbt fmt` formats the code. `sbt packageJobs` and `sbt dockerLocal` package artifacts locally.
+ - `sbt markTestRun` writes `.claude/.last-test-run` only after tests pass. No agent writes that marker by hand.
++- Each phase runs exactly one full `sbt check`, by the last owner in the phase. Every other owner runs only `sbt <project>/test` for its own project. Every phase also gets an independent code review. See `docs/agents.md` section 16.
+ - A change is done only when `sbt check` passes on it, every behavior change has feature tests, the owner's report uses the required contract with STATUS COMPLETE, and reviewer verdicts are recorded for implementation work.
+ - Never report a command as successful unless its successful output was observed.
+ - Build and tooling commands exist only after Phase 2. Before then, no Scala or sbt source exists, and the Stop hook passes.

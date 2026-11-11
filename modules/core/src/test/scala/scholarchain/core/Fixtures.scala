@@ -1243,4 +1243,98 @@ object Fixtures {
     Vector(loadRejection),
     loadProv
   )
+
+  // ---- Phase 8: embedding contracts --------------------------------------------------------------
+
+  val EmbedRunId = "run-3d6a40dc-5c5f-4b8a-8d2e-9f4b8c7e6d50"
+
+  val embedProv: Provenance = ok(
+    Provenance.create(
+      Vector(dblpSource, dblpSource2),
+      EmbedRunId,
+      "rag.embed-summaries",
+      "1.0.0",
+      Some("git-0123abc")
+    )
+  )
+
+  /** A local deterministic test model; width 3 keeps the golden files short. */
+  val embeddingModel: EmbeddingModelVersion = EmbeddingModelVersion(
+    EmbeddingModelVersion.family.current,
+    "local-hash",
+    "1.0.0",
+    3,
+    DistanceMetric.Cosine,
+    EmbeddingProviderKind.LocalDeterministic,
+    embedProv
+  )
+
+  val embeddingItem: EmbeddingWorkItem = ok(
+    EmbeddingWorkItem.create(
+      semanticSummary.summaryId,
+      VectorIndexName.ResearcherProfileV1,
+      textPointer,
+      embeddingModel,
+      embedProv
+    )
+  )
+
+  val embeddingResult: EmbeddingResult = ok(
+    EmbeddingResult.create(
+      embeddingItem,
+      EmbeddingStatus.Embedded,
+      Some(Vector(0.125, -0.25, 0.5)),
+      "2026-11-10T09:00:05Z",
+      embedProv
+    )
+  )
+
+  val embeddingDeadLetter: EmbeddingDeadLetter = ok(
+    EmbeddingDeadLetter.forContent(
+      Some(semanticSummary.summaryId),
+      Some(VectorIndexName.ResearcherProfileV1),
+      Some(textPointer),
+      DeadLetterReason.MalformedContent,
+      "text holds a control character",
+      "2026-11-10T09:00:06Z",
+      embedProv
+    )
+  )
+
+  val embeddingBatch: EmbeddingBatchManifest = ok(
+    EmbeddingBatchManifest.create(
+      embeddingModel,
+      Vector(embeddingItem),
+      "2026-11-10T09:00:00Z",
+      embedProv
+    )
+  )
+
+  val embeddingOutcome: EmbeddingBatchOutcome = EmbeddingBatchOutcome(
+    EmbeddingBatchOutcome.family.current,
+    embeddingBatch.batchId,
+    Vector(embeddingResult),
+    Vector.empty,
+    Vector(embeddingDeadLetter),
+    "2026-11-10T09:00:01Z",
+    "2026-11-10T09:00:07Z",
+    embedProv
+  )
+
+  val semanticContextEntry: SemanticContextEntry = SemanticContextEntry(
+    1,
+    semanticSummary.summaryId,
+    VectorIndexName.ResearcherProfileV1,
+    VectorDocumentType.ResearcherProfile,
+    ResearcherA,
+    0.87,
+    "In 2024-2025 the researcher published 2 works with 1 distinct coauthor.",
+    textPointer,
+    embeddingModel.label,
+    semanticSummary.sourceRecordIds
+  )
+
+  val semanticContext: SemanticContext = ok(
+    SemanticContext.create(Some(QueryId), Vector(semanticContextEntry), queryProv)
+  )
 }

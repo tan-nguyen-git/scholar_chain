@@ -1,0 +1,29 @@
+{
+  "dimension": 3,
+  "distanceMetric": "COSINE",
+  "modelId": "local-hash",
+  "modelVersion": "1.0.0",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-3d6a40dc-5c5f-4b8a-8d2e-9f4b8c7e6d50",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "rag.embed-summaries",
+    "transformationVersion": "1.0.0"
+  },
+  "providerKind": "LOCAL_DETERMINISTIC",
+  "schemaVersion": 1
+}

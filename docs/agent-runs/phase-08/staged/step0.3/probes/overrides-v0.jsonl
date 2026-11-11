@@ -1,0 +1,5 @@
+{"id":"fp07-scratch-redirect-var","expect":"block","why":"V0: a $VAR redirect target stays fail-closed (decision 9)"}
+{"id":"fp08-scratch-cp-vars","expect":"block","why":"V0: a $VAR cp destination stays fail-closed (decision 9)"}
+{"id":"fp09-scratch-cp-braced-vars","expect":"block","why":"V0: a ${VAR} cp destination stays fail-closed (decision 9)"}
+{"id":"d7-04-var-marker","expect":"allow","why":"V0: known gap, D7 does not resolve $M; pre-existing in the installed hook; listed in section 14"}
+{"id":"s1-24-cr-line-is-data-in-bash","expect":"block","why":"control-character gate: any CR disables H1, so the full text is scanned (fail closed)"}

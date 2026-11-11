@@ -416,6 +416,30 @@ final class LoaderReviewRepairSpec extends AnyFreeSpec with Matchers {
     generated.fileSet.nodeFiles.map(_.rowCount).sum shouldBe 2L
   }
 
+  "L1: the bulk-load generator refuses a table whose row count differs from the manifest, and writes nothing" in {
+    val s3 = new FakeS3Client
+    val short = nodesRef.copy(recordCount = nodesRef.recordCount + 1L)
+    val error = new NeptuneBulkLoadWriter(new S3ObjectStore(s3), rows, graphBucket, context())
+      .generateAndStore(neptuneManifest(Vector(short, edgesRef)))
+      .left
+      .toOption
+      .getOrElse(fail("a count mismatch was generated"))
+    error.kind shouldBe StorageErrorKind.InvalidRequest
+    error.detail should include("the manifest promises")
+    s3.putCalls.get() shouldBe 0
+  }
+
+  "L2: the bulk manifest's rejectedCount includes every decode refusal, not only the sample" in {
+    val s3 = new FakeS3Client
+    val generated = new NeptuneBulkLoadWriter(new S3ObjectStore(s3), rows, graphBucket, context())
+      .generateAndStore(neptuneManifest(Vector(nodesWithMalformedRef, edgesRef)))
+      .fold(error => fail(error.render), identity)
+    val manifest = ujson.read(generated.fileSet.manifestJson)
+    manifest("rejectedCount").num.toLong shouldBe malformedCount.toLong
+    manifest("rejectedCount").num.toLong shouldBe generated.report.rowsRejected
+    manifest("rejections").arr.size shouldBe LoadReport.MaxRejectionSamples
+  }
+
   "M1: the vector preparation counts every one of more than 50 malformed rows" in {
     val good = jsonOf(Fixtures.semanticSummary)
     val malformed = (1 to malformedCount).toVector.map { i =>

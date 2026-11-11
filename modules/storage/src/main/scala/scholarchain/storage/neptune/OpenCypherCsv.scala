@@ -246,7 +246,9 @@ object OpenCypherCsv {
       edges: Vector[GraphEdge],
       provenance: Provenance,
       generatedAt: String,
-      carriedConditions: Vector[String]
+      carriedConditions: Vector[String],
+      decodeRefusedCount: Long = 0L,
+      decodeRefusals: Vector[LoadRejection] = Vector.empty
   ): StorageResult[NeptuneCsvFileSet] = {
     val rejectedNodes = mutable.ArrayBuffer.empty[LoadRejection]
     val rejectedEdges = mutable.ArrayBuffer.empty[LoadRejection]
@@ -336,7 +338,9 @@ object OpenCypherCsv {
           (rejectedNodes ++ rejectedEdges).toVector,
           provenanceJson,
           generatedAt,
-          carriedConditions
+          carriedConditions,
+          decodeRefusedCount,
+          decodeRefusals
         )
       )
     }
@@ -360,7 +364,9 @@ object OpenCypherCsv {
       rejected: Vector[LoadRejection],
       provenanceJson: String,
       generatedAt: String,
-      carriedConditions: Vector[String]
+      carriedConditions: Vector[String],
+      decodeRefusedCount: Long,
+      decodeRefusals: Vector[LoadRejection]
   ): String = {
     val manifest = ujson.Obj(
       "artifact" -> ujson.Str("neptune-opencypher-bulk-load-manifest"),
@@ -387,9 +393,9 @@ object OpenCypherCsv {
         )
       ),
       "rowCount" -> ujson.Num(files.map(_.rowCount).sum.toDouble),
-      "rejectedCount" -> ujson.Num(rejected.size.toDouble),
+      "rejectedCount" -> ujson.Num((rejected.size.toLong + decodeRefusedCount).toDouble),
       "rejections" -> ujson.Arr.from(
-        rejected
+        (decodeRefusals ++ rejected)
           .take(scholarchain.core.model.LoadReport.MaxRejectionSamples)
           .map(rejection =>
             ujson.Obj(

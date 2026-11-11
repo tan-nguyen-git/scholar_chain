@@ -1,0 +1,42 @@
+{
+  "contextId": "sha256:1b67a44e23aca468acdd13baaea64d93caf10b6f9fc3af1738539a9e65914cdb",
+  "entries": [
+    {
+      "documentType": "researcher-profile",
+      "embeddingModelId": "local-hash.1.0.0",
+      "indexName": "researcher-profile-v1",
+      "ordinal": 1,
+      "score": 0.87,
+      "snippet": "In 2024-2025 the researcher published 2 works with 1 distinct coauthor.",
+      "sourceRecordIds": [
+        "cae:361e98bde75cd15164a6f3c669bbfa2198eff5c69e8f9a33fabfff62121e642c",
+        "dblp:conf/example/CarberryE24",
+        "dblp:journals/example/CarberryE25"
+      ],
+      "subjectId": "orcid:0000-0002-1825-0097",
+      "textPointer": {
+        "bucket": "scholarchain-rag",
+        "contentHash": "sha256:fcffc8337c29818c3b2719b3c602d6df6291b87a8a034da6f90516d4c70bbbee",
+        "objectKey": "profiles/researcher/v1/carberry-2024-2025.json"
+      },
+      "vectorKey": "prf:553d808b21caadb27de656673881022e613dc32a1810e3e33e91485cb13561ae"
+    }
+  ],
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "schemaVersion": 1
+}

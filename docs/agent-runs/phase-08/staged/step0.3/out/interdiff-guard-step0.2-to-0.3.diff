@@ -1,0 +1,158 @@
+--- /private/tmp/claude-501/-Users-roserobot456--claude-spares-spare-JxRhg3/a5e37d12-8fa5-4965-93cb-229fc22e5337/scratchpad/v3/step02/guard-dangerous.sh	2026-11-10 18:09:57
++++ /private/tmp/claude-501/-Users-roserobot456--claude-spares-spare-JxRhg3/a5e37d12-8fa5-4965-93cb-229fc22e5337/scratchpad/v3/staged/guard-dangerous.sh	2026-11-10 18:16:10
+@@ -27,6 +27,8 @@
+ #      host in ://docs.aws.amazon.com are rewritten before the S1 match. The S1 pattern itself
+ #      is unchanged, so every other .env. and .aws match is kept.
+ # Variables are not resolved. A $NAME write target stays unresolved and fails closed.
++# Escapes are not decoded. A write target with a backslash, or one quoted as $'...' or $"...",
++# fails closed (D8 and D9).
+ set -u
+ 
+ deny() {
+@@ -178,6 +180,15 @@
+ #   command substitution, backticks, process substitution, plus a constitutional path and a write verb
+ #   anywhere: blocked (ambiguous, fail closed).
+ #   ANSI-C $'...' and $"..." quoting is unwrapped first, so a quoted verb such as $'cp' is seen as cp.
++#   The unwrap leaves a marker byte (\037) in the token, and escapes are never decoded:
++#     - a redirect target, cp or install destination, or tee argument that carries a backslash or
++#       the marker (it was $'...' or $"..." quoted) is unparsable and fails closed;
++#     - an ANSI-C escape token (marker plus backslash, for example $'\056claude') in a segment
++#       makes mv, rm, chmod, touch, sed -i, perl -i and cp -t fail closed, counts as a constitutional
++#       cd target, and blocks the segment if it also names a protected path, or if the segment has
++#       two such tokens (an escaped verb with an escaped operand);
++#     - backslashes and the marker are removed before verb and path matching, so \cp, c\p and
++#       \.claude are seen as cp, cp and .claude, as the shell sees them.
+ #   Redirects to /dev/null, /dev/stdout, /dev/stderr and fd duplications (2>&1) are not write verbs
+ #   for the last two rules.
+ d8_proj=$(printf '%s' "${CLAUDE_PROJECT_DIR:-$(pwd)}" | tr '[:upper:]' '[:lower:]')
+@@ -185,11 +196,33 @@
+ d8_home=$(printf '%s' "${HOME:-}" | tr '[:upper:]' '[:lower:]')
+ d8_home="${d8_home%/}"
+ 
+-# Sets path_rel to the argument normalized relative to the project: parentheses, leading ./ and ../,
++# Marker left by the ANSI-C unwrap in path_write_violation (octal 037, unit separator).
++amark=$'\037'
++
++# 0 if a write target cannot be read as a literal path: it carries a backslash, or it was
++# $'...' or $"..." quoted (marker). Escapes are never decoded, so such a target fails closed.
++unparsable() {
++  case "$1" in
++    *'\'*|*"$amark"*) return 0 ;;
++  esac
++  return 1
++}
++
++# 0 if the token is an ANSI-C escape: it was $'...' quoted (marker) and carries a backslash.
++ansi_esc() {
++  case "$1" in
++    *"$amark"*) case "$1" in *'\'*) return 0 ;; esac ;;
++  esac
++  return 1
++}
++
++# Sets path_rel to the argument normalized relative to the project: the unwrap marker and
++# backslashes are removed (shell quote removal), then parentheses, leading ./ and ../,
+ # $claude_project_dir/, ~/ and $home/ (as the real home), and the absolute project prefix are
+ # stripped, and a trailing / is removed.
+ path_rel_of() {
+   local t="$1"
++  t="${t//"$amark"/}"; t="${t//\\/}"
+   t="${t#(}"; t="${t%)}"
+   while :; do
+     case "$t" in
+@@ -243,15 +276,16 @@
+ # The rules are the D8 rules listed above, applied with that predicate.
+ path_write_violation() {
+   local pred="$1"
+-  local norm seg i j n t base rest last tflag nargs anyconst allconst cdconst writere re amb cw
++  local norm seg i j n t base rest last tflag nargs anyconst allconst cdconst escseg writere re amb cw
+   re='^[0-9]*&?>>?\|?(.*)$'
+   writere='(^|[^a-z0-9_])(cp|mv|rm|tee|touch|chmod|install|sed|perl|dd|ln|rsync)([^a-z0-9_]|$)|>'
+   amb=0
+   case "$cmd" in
+     *'$('*|*'`'*|*'<('*|*'>('*) amb=1 ;;
+   esac
+-  # $'...' (ANSI-C) and $"..." quoting: drop the $ first, so a quoted verb such as $'cp' is seen as cp.
+-  norm=$(printf '%s\n' "$cmd" | sed -e "s/\\\$'/'/g" -e 's/\$"/"/g' | tr -d "\"'" | sed -e 's/\${claude_project_dir}/$claude_project_dir/g' -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/;/\n/g' -e 's/|/\n/g' -e 's/ & /\n/g')
++  # $'...' (ANSI-C) and $"..." quoting: replace the $ with the marker inside the quotes, so a
++  # quoted verb such as $'cp' is seen as cp, while a quoted target stays recognizable as unparsable.
++  norm=$(printf '%s\n' "$cmd" | sed -e "s/\\\$'/'${amark}/g" -e "s/\\\$\"/\"${amark}/g" | tr -d "\"'" | sed -e 's/\${claude_project_dir}/$claude_project_dir/g' -e 's/&&/\n/g' -e 's/||/\n/g' -e 's/;/\n/g' -e 's/|/\n/g' -e 's/ & /\n/g')
+   allconst=0
+   cdconst=0
+   while IFS= read -r seg; do
+@@ -263,9 +297,15 @@
+     local toks=("$@")
+     n=$#
+     anyconst=0
++    escseg=0
+     for ((i = 0; i < n; i++)); do
+       if "$pred" "${toks[$i]}"; then anyconst=1; allconst=1; fi
++      if ansi_esc "${toks[$i]}"; then escseg=$((escseg + 1)); fi
+     done
++    # ANSI-C escapes are never decoded: an escape next to a protected path, or two escapes
++    # (for example an escaped verb and an escaped operand), fail closed.
++    if [ "$escseg" -gt 0 ] && [ "$anyconst" -eq 1 ]; then return 0; fi
++    if [ "$escseg" -gt 1 ]; then return 0; fi
+     # redirects
+     for ((i = 0; i < n; i++)); do
+       t="${toks[$i]}"
+@@ -278,6 +318,7 @@
+           '&'*) continue ;;
+         esac
+         if "$pred" "$rest"; then return 0; fi
++        if unparsable "$rest"; then return 0; fi
+         case "$rest" in
+           *'$'*) return 0 ;;
+         esac
+@@ -285,7 +326,8 @@
+     done
+     # verbs, at any position in the segment
+     for ((i = 0; i < n; i++)); do
+-      base="${toks[$i]##*/}"
++      base="${toks[$i]//"$amark"/}"; base="${base//\\/}"
++      base="${base##*/}"
+       case "$base" in
+         cp|install)
+           tflag=0; nargs=0; last=""
+@@ -301,9 +343,10 @@
+             esac
+             nargs=$((nargs + 1)); last="$t"
+           done
+-          if [ "$tflag" -eq 1 ] && [ "$anyconst" -eq 1 ]; then return 0; fi
++          if [ "$tflag" -eq 1 ] && { [ "$anyconst" -eq 1 ] || [ "$escseg" -gt 0 ]; }; then return 0; fi
+           if [ "$nargs" -gt 0 ]; then
+             if "$pred" "$last"; then return 0; fi
++            if unparsable "$last"; then return 0; fi
+             case "$last" in
+               *'$'*|*'`'*) return 0 ;;
+             esac
+@@ -314,25 +357,26 @@
+             t="${toks[$j]}"
+             case "$t" in -*) continue ;; esac
+             if "$pred" "$t"; then return 0; fi
++            if unparsable "$t"; then return 0; fi
+             case "$t" in
+               *'$'*|*'`'*) return 0 ;;
+             esac
+           done
+           ;;
+         mv|rm|chmod|touch)
+-          if [ "$anyconst" -eq 1 ]; then return 0; fi
++          if [ "$anyconst" -eq 1 ] || [ "$escseg" -gt 0 ]; then return 0; fi
+           ;;
+         sed|perl)
+           for ((j = i + 1; j < n; j++)); do
+             t="${toks[$j]}"
+             if [[ "$t" =~ ^-[a-z]*i ]] || [ "$t" = "--in-place" ]; then
+-              if [ "$anyconst" -eq 1 ]; then return 0; fi
++              if [ "$anyconst" -eq 1 ] || [ "$escseg" -gt 0 ]; then return 0; fi
+             fi
+           done
+           ;;
+         cd|pushd)
+           for ((j = i + 1; j < n; j++)); do
+-            if "$pred" "${toks[$j]}"; then cdconst=1; fi
++            if "$pred" "${toks[$j]}" || ansi_esc "${toks[$j]}"; then cdconst=1; fi
+           done
+           ;;
+       esac

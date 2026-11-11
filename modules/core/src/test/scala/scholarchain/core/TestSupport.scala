@@ -84,7 +84,14 @@ object TestSupport {
     WireCase("ArtifactRegistry", artifactRegistry, hasProvenance = true),
     WireCase("VectorRecord", vectorRecord, hasProvenance = true),
     WireCase("VectorIndexSpec", vectorIndexSpec, hasProvenance = true),
-    WireCase("LoadReport", loadReport, hasProvenance = true)
+    WireCase("LoadReport", loadReport, hasProvenance = true),
+    WireCase("EmbeddingModelVersion", embeddingModel, hasProvenance = true),
+    WireCase("EmbeddingWorkItem", embeddingItem, hasProvenance = true),
+    WireCase("EmbeddingResult", embeddingResult, hasProvenance = true),
+    WireCase("EmbeddingDeadLetter", embeddingDeadLetter, hasProvenance = true),
+    WireCase("EmbeddingBatchManifest", embeddingBatch, hasProvenance = true),
+    WireCase("EmbeddingBatchOutcome", embeddingOutcome, hasProvenance = true),
+    WireCase("SemanticContext", semanticContext, hasProvenance = true)
   )
 
   /** Reads `golden/v1/<name>.json` from the test classpath, without its final newline. */

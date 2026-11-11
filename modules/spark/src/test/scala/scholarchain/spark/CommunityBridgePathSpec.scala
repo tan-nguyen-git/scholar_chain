@@ -428,10 +428,36 @@ class CommunityBridgePathSpec extends AnyFunSuite with Matchers {
     vec.filterableMetadata shouldBe GraphExport.VectorFilterableMetadata
     vec.filterableMetadata should contain noneOf ("identityPolicyVersion", "graphPolicyVersion")
     // no declared name may be a VectorFilterField wire name that no index lists in filterFields
-    val honoured = VectorIndexName.values.toVector.flatMap(_.filterFields).map(_.wire).toSet
-    val unhonoured = VectorFilterField.values.toVector.map(_.wire).toSet -- honoured
-    unhonoured should contain allOf ("identityPolicyVersion", "graphPolicyVersion")
-    vec.filterableMetadata.toSet.intersect(unhonoured) shouldBe empty
+    // The consumer's rule (storage VectorMetadataCodec.checkDeclaredFilterable): every declared
+    // name must be honoured by EVERY routed index, not by some index. Modules may not depend on
+    // each other, so the producer-to-index name translation is restated here for the one name
+    // the producer declares (`kind` is written as the `documentType` field).
+    val translate: Map[String, Vector[VectorFilterField]] =
+      Map("kind" -> Vector(VectorFilterField.DocumentType))
+    val allIndexes = VectorIndexName.values.toVector
+    val someIndexOnly = VectorFilterField.values.toVector.filter(f =>
+      allIndexes.exists(_.filterFields.contains(f)) && !allIndexes.forall(
+        _.filterFields.contains(f)
+      )
+    )
+    val unhonouredEverywhere =
+      VectorFilterField.values.toVector.filter(f => !allIndexes.exists(_.filterFields.contains(f)))
+    unhonouredEverywhere.map(_.wire) should contain allOf (
+      "identityPolicyVersion",
+      "graphPolicyVersion"
+    )
+    someIndexOnly should not be empty // the weaker "some index" rule would differ from the strict one
+    vec.filterableMetadata.foreach { name =>
+      val fields = translate.getOrElse(
+        name,
+        fail(s"declared filterable name '$name' has no producer-to-index translation")
+      )
+      allIndexes.foreach { idx =>
+        withClue(s"declared '$name' must be filterable on ${idx.wire}: ") {
+          fields.foreach(f => idx.filterFields should contain(f))
+        }
+      }
+    }
     // the policy versions stay on the manifest and on every summary as plain fields
     vec.identityPolicyVersion shouldBe Fixture.ErPolicy
     vec.graphPolicyVersion shouldBe cfg.graphPolicyVersion
