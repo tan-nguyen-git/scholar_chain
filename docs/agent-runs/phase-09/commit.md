@@ -4,7 +4,7 @@ The human ticked every box of `human-decision.md` and wrote "approved" on 2026-1
 
 | Field | Value |
 |---|---|
-| Commit hash | *(not committed yet; recorded in the follow-up commit)* |
+| Commit hash | `4038ed1` *(recorded by the orchestrator in the follow-up commit)* |
 | Commit message | `phase-09: runtime collaboration-analysis agents` |
 | Branch | `main` |
 | Base | `286d3f5` (`phase-08: record commit hash`) |
