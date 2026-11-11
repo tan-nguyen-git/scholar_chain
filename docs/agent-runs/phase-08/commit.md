@@ -4,7 +4,7 @@ The human gave the orchestrator permission in chat on 2026-11-10 ("check human d
 
 | Field | Value |
 |---|---|
-| Commit hash | `see the follow-up commit "phase-08: record commit hash"` |
+| Commit hash | `5bce742` *(recorded by the orchestrator in the follow-up commit)* |
 | Commit message | `phase-08: embedding generation and vector index population` |
 | Branch | `main` |
 | Base | `b257fda` (`phase-08 step 0: ratified guard, stop-hook and operating-rule changes`) |
@@ -56,4 +56,4 @@ Recorded, not judged by the orchestrator. The human's judgement goes in `human-d
 - **Guard follow-up diff (factory-engineer):** F1-F4, `>&word`, review-07 docs findings 1-4. Needs its own review and ratification.
 - **Recorded gap:** `topic-institution-summary-v1` stays empty (decision 5(b)).
 - **Carried conditions:** `er-researcher-v1` untuned and unvalidated (F-C open); `j09-export:<run>` is snapshot-level provenance; the approved-script registry is empty; no AWS service contacted.
-- **Code identity:** use the hash recorded in the follow-up commit as the `code=` identity for any future run.
+- **Code identity:** use `5bce742` as the `code=` identity for any future run.
