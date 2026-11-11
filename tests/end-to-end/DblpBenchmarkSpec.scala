@@ -31,9 +31,9 @@ final class DblpBenchmarkSpec extends AnyFunSuite with Matchers {
     )
   }
 
-  test("the DBLP suite is versioned and pending approval; the export loads without rejections") {
+  test("the DBLP suite is versioned and approved; the export loads without rejections") {
     suite.version shouldBe "1.0.0"
-    suite.approval shouldBe "PENDING_HUMAN_APPROVAL"
+    suite.approval shouldBe "Approved"
     suite.questions.size should be >= 10
     val l = need()
     info(

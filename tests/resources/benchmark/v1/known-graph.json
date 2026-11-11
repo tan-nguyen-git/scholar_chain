@@ -3,7 +3,7 @@
   "suiteVersion": "1.0.0",
   "schemaVersion": 1,
   "owner": "test-engineer",
-  "approval": "PENDING_HUMAN_APPROVAL",
+  "approval": "Approved",
   "fixture": "modules/storage/src/test/scala/scholarchain/storage/runtime/KnownGraph.scala (storage KnownGraph, Phase 7/9) with names from tests/end-to-end/RuntimeWorlds.scala",
   "derivationRules": [
     "Every expected value is read by hand off the KnownGraph picture: edges R1-R2, R1-R3, R2-R3, R3-R4, R4-R5, each ONE two-author work in 2024, window range-2024-2025, graph-v1.",

@@ -26,9 +26,9 @@ final class KnownGraphBenchmarkSpec extends AnyFunSuite with Matchers {
       Benchmark.score(RuntimeWorlds.Known.world(), q, 10_000 + i)
     )
 
-  test("the known-graph suite is versioned, pending approval, and covers every required category") {
+  test("the known-graph suite is versioned, approved, and covers every required category") {
     suite.version shouldBe "1.0.0"
-    suite.approval shouldBe "PENDING_HUMAN_APPROVAL"
+    suite.approval shouldBe "Approved"
     suite.questions.size should be >= 30
     suite.questions.map(_.id).distinct.size shouldBe suite.questions.size
     suite.questions.foreach { q =>

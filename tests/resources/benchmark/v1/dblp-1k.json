@@ -3,7 +3,7 @@
   "suiteVersion": "1.0.0",
   "schemaVersion": 1,
   "owner": "test-engineer",
-  "approval": "PENDING_HUMAN_APPROVAL",
+  "approval": "Approved",
   "fixture": "target/phase8-spark/dblp-1000/analytics/v1/ (git-ignored), Spark run run-8d1e2f3a-0301-4000-8000-000000000301, graph policy graph-v1-er-researcher-v1, identity policy er-researcher-v1 (UNTUNED, no gold labels)",
   "derivationRules": [
     "The labels are NOT read from the Spark parquet under test. They were derived on 2026-11-11 by a stand-alone script from the UPSTREAM inputs of that Spark run: the Hadoop work rows (modules/hadoop/target/phase6-runs/dblp-1000/.../export/v1/work, JSONL, run-6a1b2c3d-0002-...) joined to the entity-resolution cluster assignments (modules/entity-resolution/target/phase6-runs/dblp-1000/er-researcher-v1/cluster-assignments.jsonl) on mentionId.",

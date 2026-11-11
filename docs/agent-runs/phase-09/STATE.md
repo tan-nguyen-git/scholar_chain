@@ -84,3 +84,6 @@ Next: docs report (S19), then ONE full `sbt check` by test-engineer.
 - Approves the two benchmark suites (known-graph 39 questions, dblp-1k 14 questions) and accepts deviation L3 (VERIFIED/KEPT persisted for a claim shown in part) until the scheduled core change (N1/N2/L3).
 - The `PENDING_HUMAN_APPROVAL` status inside tests/resources/benchmark/v1/*.json is NOT changed by the orchestrator: it is test-engineer territory, and an edit under tests/ could stale the green marker and force a second full check (docs/agents.md 16.1). The approval is recorded here; a later test-engineer step can flip the status.
 - human-decision.md checkboxes remain unticked: the approval above is not permission to tick them.
+
+## Follow-up: benchmark approval status (2026-11-11, after commit 4038ed1)
+The human edited `approval` in `tests/resources/benchmark/v1/known-graph.json` and `dblp-1k.json` to "Approved". test-engineer changed the two assertions and test names in `KnownGraphBenchmarkSpec` and `DblpBenchmarkSpec` (Edit only). Second full `sbt check` (OBSERVED by the orchestrator in `target/phase9-logs/check-followup.log`): same eight `Tests:` counts, 0 failed (1151, 150, 104, 67, 278 with 4 canceled, 237, 598, 43), `markTestRun` wrote the marker (13:50), 1391 s, `EXIT=0`. No separate review of this two-line test edit (not requested; diff read by the orchestrator).
