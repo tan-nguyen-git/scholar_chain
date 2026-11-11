@@ -17,6 +17,8 @@ sbt projects and source roots:
 | storage | modules/storage | core |
 | rag | modules/rag | core |
 | services | modules/services | core, storage, rag |
+| crossModuleTests | tests | core, hadoop, entityResolution, sparkAnalytics, storage, rag, services, in test scope only |
+| datasetValidation | datasets/validation | core, in test scope only |
 
 Rules:
 
@@ -26,6 +28,7 @@ Rules:
 - rag reaches storage only through ports defined in core. It must not import storage classes.
 - services is the only composition root. It may depend on storage and rag, but holds no Hadoop or Spark algorithm.
 - Tests may depend on any module. Test code never enters a production dependency.
+- crossModuleTests (test-engineer) and datasetValidation (dataset-engineer) are test-only projects. They have no production sources, are never published or packaged, and no project depends on them.
 - Hadoop and Spark dependencies use the Provided scope when the runtime supplies them.
 - Dependency cycles are forbidden.
 
@@ -35,6 +38,7 @@ Rules:
 - Module contract tests are the serialization, schema-version, and wire-format tests of the shared records. They live in `modules/core` and belong to domain-engineer. Cross-module contract tests check producer and consumer agreement across modules. They live in `tests/contracts` and belong to test-engineer.
 - `sbt fmt` formats the code. `sbt packageJobs` and `sbt dockerLocal` package artifacts locally.
 - `sbt markTestRun` writes `.claude/.last-test-run` only after tests pass. No agent writes that marker by hand.
+- Each phase runs one full `sbt check`, by the last owner in the phase. Every other owner runs only `sbt <project>/test` for its own project. Every phase also gets an independent code review. If the full check fails, the owner fixes it, code-reviewer reviews the fix, and one more full `sbt check` runs. If that also fails, the orchestrator stops and asks the human architect. See `docs/agents.md` section 16.
 - A change is done only when `sbt check` passes on it, every behavior change has feature tests, the owner's report uses the required contract with STATUS COMPLETE, and reviewer verdicts are recorded for implementation work.
 - Never report a command as successful unless its successful output was observed.
 - Build and tooling commands exist only after Phase 2. Before then, no Scala or sbt source exists, and the Stop hook passes.
