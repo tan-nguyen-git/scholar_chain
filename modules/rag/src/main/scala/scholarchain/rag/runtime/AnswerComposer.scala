@@ -57,16 +57,26 @@ object MeasureGlossary {
  * ([[ClaimReview.shownText]], [[ClaimRenderer]]). The model's claim text, and every field, value or
  * check detail derived from it, stays in the verification outcome and report.
  *
- * Claims: VERIFIED claims (KEPT) are shown as the sentences of all their statements; WEAKENED
- * claims as the sentences of the statements that passed, with a fixed uncertainty note; REMOVED
- * claims (contradicted, unsupported, or with nothing to render) are left out, counted separately,
- * and kept in the verification report. A claim text is never cut inside a sentence (review #3, B1):
- * when the sentences do not fit [[ClaimRenderer.MaxClaimTextChars]], only the leading whole
- * sentences that fit are shown, the claim is WEAKENED with [[lengthUncertainty]] (its VERIFIED
- * status is kept: the statements did verify), and a claim with no sentence that fits is REMOVED;
- * the full rendering stays in [[VerificationOutcome.records]]. A claim's evidence IDs are those its
- * shown sentences were rendered from (the statements' items and the identity items of the names
- * written). A shown claim without evidence IDs is refused as a contract defect.
+ * Claims: VERIFIED claims shown whole (KEPT) are shown as the sentences of all their statements,
+ * with no uncertainty. PARTIALLY_SUPPORTED claims (WEAKENED) are shown as the sentences of the
+ * statements that passed, with the fixed partial-support note. REMOVED claims (contradicted,
+ * unsupported, with nothing to render, or with no sentence that fits) are left out, counted
+ * separately, and kept in the verification report.
+ *
+ * A claim text is never cut inside a sentence (review #3, B1): when the sentences do not fit
+ * [[ClaimRenderer.MaxClaimTextChars]], the whole sentences that fit are shown in their order (an
+ * overlong sentence is dropped wherever it stands, and the first sentence that would overflow ends
+ * the text, [[ClaimRenderer.fit]]), and the claim carries [[lengthUncertainty]]. A VERIFIED claim
+ * shown that way is persisted as VERIFIED and WEAKENED (VerificationReport version 2) and gets the
+ * length note ONLY: its statements did verify, so the partial-support note, which is about
+ * statements the evidence does not support, does not apply. A PARTIALLY_SUPPORTED claim held back
+ * for length gets both notes. The notes are chosen by the STATUS, not by the action, because
+ * WEAKENED now means either. The full rendering stays in [[VerificationOutcome.records]].
+ *
+ * A claim's evidence IDs are those its shown sentences were rendered from (the statements' items
+ * and the identity items of the names written). A shown claim without evidence IDs, or whose
+ * persisted answer ordinal or shown-text hash differs from the claim built here, is refused as a
+ * contract defect.
  */
 object AnswerComposer {
 
@@ -106,8 +116,12 @@ object AnswerComposer {
           val evidenceIds = r.shownEvidenceIds.filter(inBundle.contains)
           val label = VerificationVocabulary.specName(v.status)
           val missing = v.missingEvidenceIds.size
-          val supportNote = v.action match {
-            case ClaimAction.Kept => None
+          // By status (see the object doc): a VERIFIED claim, KEPT or WEAKENED for length only,
+          // has no unsupported statement, so it never gets the partial-support note. KEPT is
+          // permitted for VERIFIED only, so the second case is a guard.
+          val supportNote = (v.status, v.action) match {
+            case (VerificationStatus.Verified, _) => None
+            case (_, ClaimAction.Kept) => None
             case _ =>
               Some(
                 s"$label: shown only for the ${r.passed.size} of ${r.draft.assertions.size} " +
@@ -126,6 +140,16 @@ object AnswerComposer {
           val sources = evidenceIds.flatMap(id => evidence.item(id)).flatMap(_.provenance.sources)
           for {
             text <- r.shownText.toRight(s"claim ${v.ordinal} is shown but renders no text")
+            _ <-
+              if (
+                v.shownOrdinal.contains(i) &&
+                v.shownTextHash.contains(scholarchain.core.ids.StableIds.textHash(text))
+              ) Right(())
+              else
+                Left(
+                  s"claim ${v.ordinal} is shown at answer ordinal $i, but its verification records " +
+                    s"ordinal ${v.shownOrdinal.fold("none")(_.toString)} and another shown text"
+                )
             _ <-
               if (evidenceIds.isEmpty)
                 Left(
@@ -192,8 +216,8 @@ object AnswerComposer {
          else Vector.empty) ++
         (if (shown.exists(_.notShownForLength > 0))
            Vector(
-             "Some claims are shown only as their leading whole sentences, because of the claim " +
-               "text limit; see each claim's uncertainty."
+             "Some claims are shown only in part, as those of their whole sentences that fit the " +
+               "claim text limit (a sentence is never cut); see each claim's uncertainty."
            )
          else Vector.empty) ++
         evidence.gaps.map(g => s"Missing evidence: $g.") :+ identityNote

@@ -14,7 +14,11 @@ import scholarchain.rag.embedding.SummaryRenderer
 import scholarchain.rag.runtime.*
 import scholarchain.storage.StorageClock
 import scholarchain.storage.directory.LocalResearcherDirectory
-import scholarchain.storage.dynamodb.{DynamoEvidenceBundleStore, DynamoQuerySessionStore}
+import scholarchain.storage.dynamodb.{
+  DynamoEvidenceBundleStore,
+  DynamoEvidenceIndexStore,
+  DynamoQuerySessionStore
+}
 import scholarchain.storage.fakes.{FakeDynamoDbClient, FakeNeptunedataClient, FakeS3Client}
 import scholarchain.storage.load.{LoadContext, LoadManifests, NeptuneLoader}
 import scholarchain.storage.neptune.NeptuneGraphStore
@@ -160,14 +164,26 @@ object RuntimeWorlds {
       underlying.upsertEdges(edges)
   }
 
-  /** The persistence fakes of one world: audit objects in S3, bundles and sessions in DynamoDB. */
+  /**
+   * The persistence fakes of one world: audit objects in S3; bundles, sessions and (Phase 10) the
+   * evidence index in DynamoDB, through the production DynamoDB adapters over storage's fake
+   * client.
+   */
   final class Stores {
     val s3 = new FakeS3Client
     val objects = new S3ObjectStore(s3)
     val dynamo = new FakeDynamoDbClient()
-    val bundles = new DynamoEvidenceBundleStore("scholarchain-evidence-bundle", dynamo)
-    val sessions = new DynamoQuerySessionStore("scholarchain-query-session", dynamo)
+    val bundles = new DynamoEvidenceBundleStore(BundleTable, dynamo)
+    val sessions = new DynamoQuerySessionStore(SessionTable, dynamo)
+    val index = new DynamoEvidenceIndexStore(IndexTable, dynamo)
   }
+
+  val BundleTable = "scholarchain-evidence-bundle"
+  val SessionTable = "scholarchain-query-session"
+  val IndexTable = "scholarchain-evidence-index"
+
+  /** Every DynamoDB table a world's stores write. */
+  val Tables: Vector[String] = Vector(BundleTable, SessionTable, IndexTable)
 
   /** The descriptive-context ports of one world. */
   final case class SemanticPorts(
@@ -196,7 +212,8 @@ object RuntimeWorlds {
       semantic.map(_.texts),
       Some(stores.objects),
       Some(stores.bundles),
-      Some(stores.sessions)
+      Some(stores.sessions),
+      Some(stores.index)
     )
 
     def workflow(llm: LlmPort = new LocalRuleModel()): CollaborationWorkflow =
@@ -675,6 +692,15 @@ object RuntimeWorlds {
 
   // ---- checks shared by the specs --------------------------------------------------------------
 
+  /**
+   * The identifier kinds a graph parameter may be. Phase 10 added `IdKind.Job` and
+   * `IdKind.IdempotencyKey` to core; both are services identifiers (a job record, a hash of a
+   * client's Idempotency-Key) that no graph template takes, so a graph parameter shaped like one is
+   * NOT typed graph input and is reported.
+   */
+  private val graphIdKinds: Vector[IdKind] =
+    IdKind.values.toVector.filterNot(k => k == IdKind.Job || k == IdKind.IdempotencyKey)
+
   private val allowlistedValues: Set[String] =
     RankingMetrics.all.map(_.wire).toSet ++ BridgeRankingMeasure.values.map(_.wire).toSet
 
@@ -685,7 +711,7 @@ object RuntimeWorlds {
    */
   def untypedParameter(value: GraphValue): Option[String] = value match {
     case GraphValue.Text(v) =>
-      val typed = IdKind.values.exists(k => k.isValid(v)) || GraphQueries.isWindowId(v) ||
+      val typed = graphIdKinds.exists(k => k.isValid(v)) || GraphQueries.isWindowId(v) ||
         allowlistedValues.contains(v)
       if (typed) None else Some(s"'$v' is not a stable identifier, window or allowlisted name")
     case GraphValue.Integral(v) if v < 0L || v > GraphRead.MaxLimit => Some(s"integral $v")

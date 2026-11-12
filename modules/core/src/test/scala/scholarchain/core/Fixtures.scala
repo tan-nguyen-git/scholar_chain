@@ -1448,11 +1448,17 @@ object Fixtures {
   /** A well-formed evidence ID that no fixture bundle holds. */
   val AbsentEvidenceId: String = "ev:" + "a" * 64
 
+  /**
+   * The model's own draft text of claim 0: never shown; only its hash is kept. The shown text is
+   * `claim0.text` (rendered from the verified statements), so the two hashes differ (finding N1).
+   */
+  val ModelDraftText0: String = "Carberry worked with exactly one person over 2024-2025."
+
   val verification0: ClaimVerification = ok(
     ClaimVerification.create(
       claim0.claimId,
       0,
-      claim0.text,
+      ModelDraftText0,
       claim0.evidenceIds,
       Vector.empty,
       Vector(
@@ -1475,7 +1481,9 @@ object Fixtures {
           "stated 1, evidence 1"
         )
       ),
-      ClaimAction.Kept
+      ClaimAction.Kept,
+      Some(claim0.text),
+      Some(0)
     )
   )
 
@@ -1506,7 +1514,9 @@ object Fixtures {
           "stated 2025; the path evidence carries no year"
         )
       ),
-      ClaimAction.Weakened
+      ClaimAction.Weakened,
+      Some(claim1.text),
+      Some(1)
     )
   )
 
@@ -1525,7 +1535,9 @@ object Fixtures {
           "not in the bundle"
         )
       ),
-      ClaimAction.Removed
+      ClaimAction.Removed,
+      None,
+      None
     )
   )
 
@@ -1587,11 +1599,113 @@ object Fixtures {
     plannerCalls,
     Some("verifier-v1"),
     verificationReport.statusCounts,
+    ClaimAuditEntry.fromReport(verificationReport),
     Some(ok(QueryAudit.answerHashOf(answer))),
     250L,
     Map("QUERY_PLANNER" -> 7L, "CLAIM_VERIFICATION" -> 12L),
     "2026-11-10T10:00:00Z",
     "2026-11-10T10:00:00.250Z",
     auditProv
+  )
+
+  // ---- Phase 10: query jobs, idempotency records, evidence index --------------------------------
+
+  val JobId = "job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b"
+
+  val auditPointer: ObjectPointer =
+    ObjectPointer(
+      "scholarchain-rag",
+      s"query-audit/v1/$QueryId.json",
+      StableIds.textHash("query-audit-bytes")
+    )
+
+  val AnswerHash: String = ok(QueryAudit.answerHashOf(answer))
+
+  val answerPointer: ObjectPointer =
+    ObjectPointer("scholarchain-rag", s"query-answer/v1/$QueryId.json", AnswerHash)
+
+  val jobResult: QueryJobResult = QueryJobResult(
+    QueryOutcome.Answered,
+    Some(bundle.bundleId),
+    Some(AnswerHash),
+    Some(answerPointer),
+    Some(auditPointer)
+  )
+
+  val queryJobAccepted: QueryJob = ok(
+    QueryJob.accepted(
+      JobId,
+      QueryId,
+      "2026-11-11T09:00:00Z",
+      "2026-11-11T09:02:00Z",
+      Some(1796000000L),
+      queryProv
+    )
+  )
+
+  val queryJobRunning: QueryJob = queryJobAccepted.copy(
+    state = QueryJobState.Running,
+    stage = Some(AgentRole.EvidenceBuilder),
+    updatedAt = "2026-11-11T09:00:01Z",
+    revision = 2L
+  )
+
+  val queryJob: QueryJob = queryJobRunning.copy(
+    state = QueryJobState.Succeeded,
+    stage = Some(AgentRole.Audit),
+    updatedAt = "2026-11-11T09:00:03Z",
+    completedAt = Some("2026-11-11T09:00:03Z"),
+    result = Some(jobResult),
+    revision = 3L
+  )
+
+  val queryJobFailed: QueryJob = queryJobRunning.copy(
+    state = QueryJobState.Failed,
+    updatedAt = "2026-11-11T09:02:01Z",
+    completedAt = Some("2026-11-11T09:02:01Z"),
+    error = Some(
+      QueryJobError(
+        QueryJobErrorCode.TimedOut,
+        "The query did not finish within its deadline; submit it again with a new key."
+      )
+    ),
+    revision = 3L
+  )
+
+  /** The canonical request body of the fixture query, as the services module would parse it. */
+  val requestBody: ujson.Value =
+    ujson.Obj("question" -> SessionQuestion, "constraints" -> ujson.Obj("yearFrom" -> 2024))
+
+  val IdempotencyKeyHash: String =
+    StableIds.unsafe(
+      StableIds.idempotencyKeyHash(
+        IdempotentOperation.SubmitQuery.wire,
+        "test-caller",
+        "7c1d5a2e-8f3b-4a6c-9d0e-1f2a3b4c5d6e"
+      )
+    )
+
+  val idempotencyRecord: IdempotencyRecord = IdempotencyRecord(
+    IdempotencyRecord.family.current,
+    IdempotencyKeyHash,
+    IdempotentOperation.SubmitQuery,
+    IdempotencyRecord.fingerprintOf(requestBody),
+    QueryId,
+    JobId,
+    "2026-11-11T09:00:00Z",
+    // 2026-11-12T09:00:00Z: createdAt (epoch 1794387600) plus one day
+    1794474000L,
+    queryProv
+  )
+
+  val evidenceIndexEntry: EvidenceIndex = EvidenceIndex(
+    EvidenceIndex.family.current,
+    pathEvidence.evidenceId,
+    bundle.bundleId,
+    QueryId,
+    EvidenceType.GraphPath,
+    "2026-11-11T09:00:03Z",
+    None,
+    queryProv
   )
 }

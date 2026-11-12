@@ -2,16 +2,20 @@ package scholarchain.storage.dynamodb
 
 import scala.jdk.CollectionConverters.*
 
+import scholarchain.core.ids.IdKind
 import scholarchain.core.model.{
   ArtifactRegistry,
   EntityLinkCache,
   EvidenceBundle,
+  EvidenceIndex,
   IdempotencyOutcome,
+  IdempotencyRecord,
   KeySpec,
   LinkKind,
   ObjectPointer,
   OperationalTable,
   Provenance,
+  QueryJob,
   QuerySession,
   RunLedger
 }
@@ -42,8 +46,8 @@ import upickle.default.ReadWriter
  *   - An immutable table ([[OperationalTable.revisioned]] false) accepts only `IfAbsent`.
  *
  * THERE IS NO DELETE. The port offers none and this class implements none. Items leave a table only
- * through the table's own time-to-live, which exists for the two rebuildable tables and is refused
- * on the three audit tables ([[DynamoItems.TimeToLiveAttribute]]).
+ * through the table's own time-to-live, which exists for the five disposable or rebuildable tables
+ * and is refused on the three audit tables ([[DynamoItems.TimeToLiveAttribute]]).
  *
  * READS ARE BOUNDED AND STRONGLY CONSISTENT. A point read sets `consistentRead`, so a read after a
  * conditional write cannot see a stale item and report the wrong outcome; a partition read is
@@ -82,11 +86,20 @@ abstract class DynamoOperationalStore[A](
         else CompositeKey.join(tableName, sortParts).map(Some.apply)
     } yield ItemKey(partition, sort)
 
+  /**
+   * A stored item is returned only when it decodes into a record that passes its core validator,
+   * sits under the key derived from that record and requested by the read, and carries the
+   * time-to-live its record declares ([[DynamoItems.verifiedRecordOf]]). Anything else is an
+   * invalid-request error, never a half-read record.
+   */
   final def get(itemKey: ItemKey): StorageResult[Option[A]] =
     validatedKey(itemKey).flatMap(key =>
       retry(readItem(key)).flatMap {
         case None => Right(None)
-        case Some(item) => DynamoItems.recordOf[A](tableName, item).map(Some.apply)
+        case Some(item) =>
+          DynamoItems
+            .verifiedRecordOf[A](tableName, table, item, key.partitionValue, Some(key.sortValue))
+            .map(Some.apply)
       }
     )
 
@@ -97,8 +110,68 @@ abstract class DynamoOperationalStore[A](
       revision <- expectedRevision(item, condition)
       key <- keyOf(item)
       attributes <- DynamoItems.itemOf(tableName, table, item, revision, provenanceOf(item))
+      _ <- permittedUpdate(key, item, condition)
       result <- retry(conditionalPut(key, attributes, condition, revision))
     } yield result
+
+  /**
+   * What an update of the stored `previous` to the offered `next` may not change, as core states it
+   * for the record; empty when the update is permitted. The default permits every update that the
+   * revision condition orders. A store whose record has a transition contract overrides it.
+   */
+  protected def updateErrors(
+      previous: A,
+      next: A
+  ): Vector[scholarchain.core.validation.ValidationError] = Vector.empty
+
+  /** True when [[updateErrors]] is overridden, so an update reads the stored item first. */
+  protected def checksUpdates: Boolean = false
+
+  /**
+   * Refuses an `IfRevisionMatches(expected)` update that core's transition contract forbids, before
+   * any write. The stored item is read; when it is at `expected`, `next` must pass [[updateErrors]]
+   * against it. When it is absent or at another revision, the conditional put itself decides
+   * (CONFLICT, UNCHANGED, or the condition failure), exactly as for every other store. Between this
+   * read and the put, another writer can only move the revision, which makes the put's condition
+   * fail, so a forbidden transition can never be written.
+   */
+  private def permittedUpdate(
+      key: ItemKey,
+      next: A,
+      condition: WriteCondition
+  ): StorageResult[Unit] = condition match {
+    case WriteCondition.IfRevisionMatches(expected) if checksUpdates =>
+      get(key).flatMap {
+        case Some(previous) if revisionOf(previous) == expected =>
+          val errors = updateErrors(previous, next)
+          if (errors.isEmpty) Right(())
+          else
+            Left(
+              StorageError.invalidRequest(
+                tableName,
+                "the update is not a permitted transition of the stored item: " +
+                  scholarchain.core.validation.ValidationErrors(errors).message
+              )
+            )
+        case _ => Right(())
+      }
+    case _ => Right(())
+  }
+
+  /** A typed lookup's identifier, checked against core's stable-identifier grammar. */
+  protected final def requireId(
+      kind: scholarchain.core.ids.IdKind,
+      value: String,
+      field: String
+  ): StorageResult[String] =
+    if (kind.isValid(value)) Right(value)
+    else
+      Left(
+        StorageError.invalidRequest(
+          tableName,
+          s"$field is not a well-formed ${kind.label}"
+        )
+      )
 
   final def queryPartition(
       partitionValue: String,
@@ -147,7 +220,9 @@ abstract class DynamoOperationalStore[A](
             response.items.asScala.toVector
               .foldLeft[StorageResult[Vector[A]]](Right(Vector.empty))((acc, item) =>
                 acc.flatMap(seen =>
-                  DynamoItems.recordOf[A](tableName, item.asScala.toMap).map(seen :+ _)
+                  DynamoItems
+                    .verifiedRecordOf[A](tableName, table, item.asScala.toMap, partitionValue, None)
+                    .map(seen :+ _)
                 )
               )
           )
@@ -374,9 +449,98 @@ final class DynamoArtifactRegistryStore(
       .flatMap(partition => queryPartition(partition, None, limit))
 }
 
+/**
+ * Query jobs (Phase 10): one revisioned, disposable item per job, keyed by `jobId`.
+ *
+ * The first write is `IfAbsent` at revision 1. Every update is `IfRevisionMatches(r)` with a record
+ * at `r + 1` that passes core's transition contract against the stored job
+ * ([[scholarchain.core.model.QueryJob.transitionErrors]]): identity and creation fixed, a permitted
+ * state move, `updatedAt` never going back. A forbidden transition is refused before any write; a
+ * stale revision is a CONFLICT and leaves the stored job untouched. The time-to-live attribute is
+ * written exactly when the job carries `expiresAtEpochSeconds`.
+ */
+final class DynamoQueryJobStore(
+    tableName: String,
+    client: DynamoDbClient,
+    retryPolicy: RetryPolicy = RetryPolicy.default
+) extends DynamoOperationalStore[QueryJob](tableName, client, retryPolicy)
+    with QueryJobStore {
+  protected def revisionOf(item: QueryJob): Long = item.revision
+  protected def provenanceOf(item: QueryJob): Provenance = item.provenance
+
+  override protected def checksUpdates: Boolean = true
+  override protected def updateErrors(
+      previous: QueryJob,
+      next: QueryJob
+  ): Vector[scholarchain.core.validation.ValidationError] =
+    QueryJob.transitionErrors(previous, next)
+
+  def byJobId(jobId: String): StorageResult[Option[QueryJob]] =
+    requireId(IdKind.Job, jobId, "jobId")
+      .flatMap(id => keyFrom(Vector(id), Vector.empty))
+      .flatMap(get)
+}
+
+/**
+ * Idempotency records (Phase 10): one immutable item per key hash, which must expire.
+ *
+ * `IfAbsent` is the only write. Of two writers racing on one new key exactly one is INSERTED; the
+ * other is UNCHANGED when it offered the identical record, and CONFLICT otherwise (its record names
+ * a different query and job), so it reads the winner's record with [[byKeyHash]] and decides again
+ * ([[scholarchain.core.model.IdempotencyRecord.decide]]). Nothing is ever overwritten. The
+ * time-to-live attribute is always written ([[DynamoItems.TimeToLiveRequired]]).
+ */
+final class DynamoIdempotencyStore(
+    tableName: String,
+    client: DynamoDbClient,
+    retryPolicy: RetryPolicy = RetryPolicy.default
+) extends DynamoOperationalStore[IdempotencyRecord](tableName, client, retryPolicy)
+    with IdempotencyStore {
+  protected def revisionOf(item: IdempotencyRecord): Long = 1L
+  protected def provenanceOf(item: IdempotencyRecord): Provenance = item.provenance
+
+  def byKeyHash(keyHash: String): StorageResult[Option[IdempotencyRecord]] =
+    requireId(IdKind.IdempotencyKey, keyHash, "keyHash")
+      .flatMap(id => keyFrom(Vector(id), Vector.empty))
+      .flatMap(get)
+}
+
+/**
+ * The evidence index (Phase 10): one immutable item per (evidence ID, bundle ID), partition key
+ * `evidenceId` and sort key `bundleId`, so the bundles that hold one evidence ID are one bounded
+ * partition read in bundle-ID order. `IfAbsent` is the only write; the time-to-live attribute is
+ * written exactly when the entry carries `expiresAtEpochSeconds`. An entry is a pointer: the
+ * evidence itself is read from the bundle through the bundle store.
+ */
+final class DynamoEvidenceIndexStore(
+    tableName: String,
+    client: DynamoDbClient,
+    retryPolicy: RetryPolicy = RetryPolicy.default
+) extends DynamoOperationalStore[EvidenceIndex](tableName, client, retryPolicy)
+    with EvidenceIndexStore {
+  protected def revisionOf(item: EvidenceIndex): Long = 1L
+  protected def provenanceOf(item: EvidenceIndex): Provenance = item.provenance
+
+  /** At most `limit` entries of one evidence ID, `limit` in [1, MaxQueryLimit]. */
+  def bundlesOf(evidenceId: String, limit: Int): StorageResult[Vector[EvidenceIndex]] =
+    requireId(IdKind.Evidence, evidenceId, "evidenceId")
+      .flatMap(id => queryPartition(id, None, limit))
+
+  def entry(evidenceId: String, bundleId: String): StorageResult[Option[EvidenceIndex]] =
+    for {
+      evidence <- requireId(IdKind.Evidence, evidenceId, "evidenceId")
+      bundle <- requireId(IdKind.Bundle, bundleId, "bundleId")
+      key <- keyFrom(Vector(evidence), Vector(bundle))
+      found <- get(key)
+    } yield found
+}
+
 object DynamoOperationalStores {
 
-  /** The five stores, each named by the configuration key its table declares. */
+  /**
+   * One store per operational table (eight since Phase 10), each named by the configuration key its
+   * table declares. Over [[LocalDynamoDbClient]] this is the local, in-memory composition.
+   */
   def all(
       client: DynamoDbClient,
       config: scholarchain.core.config.ScholarChainConfig,
@@ -391,6 +555,12 @@ object DynamoOperationalStores {
     OperationalTable.EvidenceBundle ->
       new DynamoEvidenceBundleStore(config.dynamodb.evidenceBundleTable, client, retryPolicy),
     OperationalTable.ArtifactRegistry ->
-      new DynamoArtifactRegistryStore(config.dynamodb.artifactRegistryTable, client, retryPolicy)
+      new DynamoArtifactRegistryStore(config.dynamodb.artifactRegistryTable, client, retryPolicy),
+    OperationalTable.QueryJob ->
+      new DynamoQueryJobStore(config.dynamodb.queryJobTable, client, retryPolicy),
+    OperationalTable.Idempotency ->
+      new DynamoIdempotencyStore(config.dynamodb.idempotencyTable, client, retryPolicy),
+    OperationalTable.EvidenceIndex ->
+      new DynamoEvidenceIndexStore(config.dynamodb.evidenceIndexTable, client, retryPolicy)
   )
 }

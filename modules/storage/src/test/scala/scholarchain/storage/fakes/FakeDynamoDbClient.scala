@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 import scala.jdk.CollectionConverters.*
 
+import scholarchain.storage.dynamodb.LocalDynamoDbClient
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.{
   AttributeValue,
@@ -77,7 +78,9 @@ final class FakeDynamoDbClient(
     partition -> sort
   }
 
-  override def putItem(request: PutItemRequest): PutItemResponse = {
+  // Each operation synchronizes on the fake, so a concurrent put-if-absent race is decided by the
+  // condition exactly once, as a real conditional write is.
+  override def putItem(request: PutItemRequest): PutItemResponse = synchronized {
     putCalls.incrementAndGet()
     if (remainingPutFailures.getAndDecrement() > 0) throw throttled()
     val item = request.item.asScala.toMap
@@ -95,7 +98,7 @@ final class FakeDynamoDbClient(
     PutItemResponse.builder.build
   }
 
-  override def getItem(request: GetItemRequest): GetItemResponse = {
+  override def getItem(request: GetItemRequest): GetItemResponse = synchronized {
     getCalls.incrementAndGet()
     val key = keyOf(request.key.asScala.toMap)
     table(request.tableName).get(key) match {
@@ -104,7 +107,7 @@ final class FakeDynamoDbClient(
     }
   }
 
-  override def query(request: QueryRequest): QueryResponse = {
+  override def query(request: QueryRequest): QueryResponse = synchronized {
     queryCalls.incrementAndGet()
     val values = Option(request.expressionAttributeValues)
       .map(_.asScala.toMap)
@@ -120,30 +123,20 @@ final class FakeDynamoDbClient(
   }
 
   /**
-   * Evaluates one condition expression. Only the two forms the adapters send are understood; any
-   * other expression fails the test rather than being treated as satisfied.
+   * Evaluates one condition expression with the SAME function the local client uses
+   * ([[LocalDynamoDbClient.conditionHolds]]): only the two forms the adapters send are understood,
+   * and any other expression fails the test rather than being treated as satisfied. Unlike the
+   * local client, the fake also accepts a put with no condition, so a test can forge a stored item
+   * as a foreign writer would leave it.
    */
   private def conditionHolds(
       expression: Option[String],
       stored: Option[Map[String, AttributeValue]],
       values: Map[String, AttributeValue]
-  ): Boolean = expression.map(_.trim) match {
-    case None => true
-    case Some(text) if text.startsWith("attribute_not_exists(") =>
-      val attribute = text.stripPrefix("attribute_not_exists(").stripSuffix(")").trim
-      stored.forall(item => !item.contains(attribute))
-    case Some(RevisionCondition(attribute)) =>
-      val expected = values.get(":expected").flatMap(a => Option(a.n))
-      stored.exists(item => item.get(attribute).flatMap(a => Option(a.n)) == expected)
-    case Some(other) =>
-      throw new IllegalArgumentException(
-        s"the fake does not understand the condition expression '$other'; add it here and test it"
-      )
-  }
+  ): Boolean = LocalDynamoDbClient.conditionHolds(expression, stored, values)
 }
 
 object FakeDynamoDbClient {
-  private val RevisionCondition = "^(\\w+) = :expected$".r
 
   def throttled(): DynamoDbException =
     ProvisionedThroughputExceededException.builder

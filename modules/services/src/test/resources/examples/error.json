@@ -1,0 +1,7 @@
+{
+  "code": "IDEMPOTENCY_CONFLICT",
+  "message": "this Idempotency-Key was used with a different request; use a new key",
+  "requestId": "req-6b1f0c2d9e8a4b7c8d9e0f1a2b3c4d5e",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "retryable": false
+}

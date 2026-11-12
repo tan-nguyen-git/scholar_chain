@@ -1,0 +1,25 @@
+{
+  "createdAt": "2026-11-11T09:00:00Z",
+  "expiresAtEpochSeconds": 1794474000,
+  "jobId": "job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+  "keyHash": "idk:6f07c65e5dd85b718b76c6d234816eb6f9d810581da10d397a41d8ac73d2a13b",
+  "operation": "SUBMIT_QUERY",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "requestFingerprint": "sha256:63a720a7cffa2ade07c83c5dd18aeaa14f3fb2ae17d7f72eadb909a4731a51d3",
+  "schemaVersion": 1
+}

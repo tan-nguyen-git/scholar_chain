@@ -1,0 +1,33 @@
+{
+  "completedAt": "2026-11-11T09:02:01Z",
+  "createdAt": "2026-11-11T09:00:00Z",
+  "deadlineAt": "2026-11-11T09:02:00Z",
+  "error": {
+    "code": "TIMED_OUT",
+    "message": "The query did not finish within its deadline; submit it again with a new key."
+  },
+  "expiresAtEpochSeconds": 1796000000,
+  "jobId": "job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "result": null,
+  "revision": 3,
+  "schemaVersion": 1,
+  "stage": "EVIDENCE_BUILDER",
+  "state": "FAILED",
+  "updatedAt": "2026-11-11T09:02:01Z"
+}

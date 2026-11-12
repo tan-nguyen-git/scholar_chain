@@ -16,11 +16,12 @@ import software.amazon.awssdk.services.dynamodb.model.{
  * The analytics SERVING table: the bounded runtime view of the Spark analytic tables, written from
  * the [[scholarchain.core.model.DynamoDbLoadManifest]] the export produced.
  *
- * IT IS NOT ONE OF THE FIVE OPERATIONAL TABLES. The five operational tables hold ScholarChain's own
- * records and have their own ports in core ([[DynamoOperationalStore]]). This one holds ANALYTIC
- * ROWS for bounded runtime lookup, and the Phase 6 manifest names its key design itself: the
- * partition key is `recordKey` and the sort key is `windowId`. Core defines no port for it, and
- * this class defines none: it is an internal adapter the analytics loader uses.
+ * IT IS NOT ONE OF THE OPERATIONAL TABLES. The operational tables (five since Phase 7, eight since
+ * Phase 10) hold ScholarChain's own records and have their own ports in core
+ * ([[DynamoOperationalStore]]). This one holds ANALYTIC ROWS for bounded runtime lookup, and the
+ * Phase 6 manifest names its key design itself: the partition key is `recordKey` and the sort key
+ * is `windowId`. Core defines no port for it, and this class defines none: it is an internal
+ * adapter the analytics loader uses.
  *
  * THE KEY IS DERIVED, AND IT IS DERIVED FROM THE ROW. `recordKey` is
  * `<table wire name>#<identity values of the row, joined>` and `windowId` is the row's own window,

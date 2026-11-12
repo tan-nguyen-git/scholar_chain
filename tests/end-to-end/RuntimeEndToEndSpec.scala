@@ -35,12 +35,17 @@ final class RuntimeEndToEndSpec extends AnyFunSuite with Matchers {
       c.evidenceIds.foreach(id => bundle.items.map(_.evidenceId) should contain(id))
     }
     VerificationReport.againstBundle(r.verification.get.report, bundle) shouldBe empty
+    // Phase 10 (version 2): the report describes exactly the answer returned.
+    r.verification.get.report.schemaVersion shouldBe 2
+    VerificationReport.againstAnswer(r.verification.get.report, answer) shouldBe empty
 
     // The audit record, read back from the S3 adapter, is the one returned, byte for byte in JSON.
     val stored = w.stores.objects
       .get(ObjectRef(w.config.auditBucket, AuditStage.objectKey(qid)), None)
       .fold(e => fail(e.render), identity)
     Json.decode[QueryAudit](stored.content.utf8) shouldBe Right(r.audit)
+    r.audit.schemaVersion shouldBe 2
+    QueryAudit.againstAnswer(r.audit, answer) shouldBe empty
     stored.content.utf8 shouldBe Json.encode(r.audit).fold(e => fail(e.message), identity)
     w.stores.s3.keys shouldBe Vector(w.config.auditBucket -> AuditStage.objectKey(qid))
 
@@ -61,7 +66,24 @@ final class RuntimeEndToEndSpec extends AnyFunSuite with Matchers {
     a.totalInputTokens.exists(_ > 0L) shouldBe true
     a.verifierVersion shouldBe Some(RuntimeVersions.Verifier)
     a.verificationCounts(VerificationStatus.Verified.wire) shouldBe answer.claims.size.toLong
+    // Version 2 per-claim entries: every drafted claim here is VERIFIED and short (one work per
+    // known-graph edge, a few DBLP works), so every one is shown whole: KEPT, at answer ordinal i,
+    // with the hash of exactly the text shown there. Derived from the decided rule, not from
+    // `ClaimAuditEntry.fromReport`.
+    a.claims.size shouldBe answer.claims.size
+    a.claims.zipWithIndex.foreach { (e, i) =>
+      e.status shouldBe VerificationStatus.Verified
+      e.action shouldBe ClaimAction.Kept
+      e.shownOrdinal shouldBe Some(i)
+      e.shownTextHash shouldBe Some(scholarchain.core.ids.StableIds.textHash(answer.claims(i).text))
+      answer.claims(i).uncertainty shouldBe None
+    }
     a.answerHash shouldBe QueryAudit.answerHashOf(answer).toOption
+    // The answer hash is the hash of the canonical JSON the user receives.
+    a.answerHash shouldBe Some(
+      scholarchain.core.ids.StableIds
+        .textHash(Json.encode(answer).fold(e => fail(e.message), identity))
+    )
     a.stageLatencyMillis.keySet should contain(AgentRole.Audit.wire)
 
     // The bundle and the session, read back from the DynamoDB adapters.
@@ -70,6 +92,20 @@ final class RuntimeEndToEndSpec extends AnyFunSuite with Matchers {
       Right(Some(QuerySessionStatus.Answered))
     w.stores.sessions.byQueryId(qid).map(_.flatMap(_.evidenceBundleId)) shouldBe
       Right(Some(bundle.bundleId))
+
+    // Phase 10: the evidence index (written after the bundle, before the audit) links every item
+    // of the bundle to it, and every entry checks against the stored bundle.
+    r.auditWrite.indexPersisted shouldBe true
+    r.auditWrite.indexEntries shouldBe bundle.items.size
+    bundle.items.foreach { item =>
+      val entries =
+        w.stores.index.bundlesOf(item.evidenceId, 10).fold(e => fail(e.render), identity)
+      val mine = entries.filter(_.bundleId == bundle.bundleId)
+      withClue(item.evidenceId)(mine.size shouldBe 1)
+      mine.head.queryId shouldBe qid
+      mine.head.evidenceType shouldBe item.evidenceType
+      EvidenceIndex.againstBundle(mine.head, bundle) shouldBe empty
+    }
 
     // Re-verification from the STORED bundle alone gives the same report.
     val storedBundle = w.stores.bundles.byBundleId(bundle.bundleId).toOption.flatten.get

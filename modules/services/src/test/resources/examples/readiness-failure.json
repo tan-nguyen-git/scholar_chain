@@ -1,0 +1,11 @@
+{
+  "code": "NOT_READY",
+  "message": "a dependency is not ready",
+  "requestId": "req-6b1f0c2d9e8a4b7c8d9e0f1a2b3c4d5e",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "retryable": true,
+  "checks": [
+    { "name": "graph", "status": "ok", "breaker": "CLOSED" },
+    { "name": "query-jobs", "status": "failed", "breaker": "OPEN" }
+  ]
+}

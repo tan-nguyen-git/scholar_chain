@@ -36,17 +36,22 @@ final case class NeptuneConfig(
 )
 
 /**
- * Logical names of the five operational tables the spec requires. Each name is the value of the
- * configuration key that [[scholarchain.core.model.OperationalTable.configKey]] names, so a port
- * cannot invent a table that configuration does not carry. The optional ResearcherMetricCache table
- * of the spec is deliberately absent: it is added only when a measured access pattern justifies it.
+ * Logical names of the operational tables: the five the spec requires and, since configuration
+ * version 3, the three of the REST services (query jobs, idempotency records, evidence index). Each
+ * name is the value of the configuration key that
+ * [[scholarchain.core.model.OperationalTable.configKey]] names, so a port cannot invent a table
+ * that configuration does not carry. The optional ResearcherMetricCache table of the spec is
+ * deliberately absent: it is added only when a measured access pattern justifies it.
  */
 final case class DynamoDbConfig(
     runLedgerTable: String,
     entityLinkCacheTable: String,
     querySessionTable: String,
     evidenceBundleTable: String,
-    artifactRegistryTable: String
+    artifactRegistryTable: String,
+    queryJobTable: String,
+    idempotencyTable: String,
+    evidenceIndexTable: String
 )
 final case class VectorIndexes(
     researchers: String,
@@ -77,10 +82,29 @@ final case class ModelsConfig(
     synthesisModel: String,
     verificationModel: String
 )
+
+/**
+ * Runtime operation bounds.
+ *
+ * @param synchronousDeadlineMs
+ *   the time budget of a synchronous query: a `POST /v1/query` whose workflow does not finish
+ *   within it is answered `202` with its job reference (Phase 10 human decision 5)
+ * @param jobDeadlineMs
+ *   (version 3) the deadline of a query job, measured from its creation
+ *   ([[scholarchain.core.model.QueryJob.deadlineAt]]); at least `synchronousDeadlineMs`
+ * @param queryJobTtlSeconds
+ *   (version 3) how long a job item is kept before its time-to-live removes it
+ * @param idempotencyTtlSeconds
+ *   (version 3) how long an idempotency key binds its request; at most `queryJobTtlSeconds`, so a
+ *   replayed request always finds its job
+ */
 final case class OperationsConfig(
     synchronousDeadlineMs: Int,
     maxWorkflowRetries: Int,
-    maxConcurrentLlmCalls: Int
+    maxConcurrentLlmCalls: Int,
+    jobDeadlineMs: Int,
+    queryJobTtlSeconds: Int,
+    idempotencyTtlSeconds: Int
 )
 
 /** The analysis window [windowStartYear, windowEndYear] and the graph-construction policy. */
@@ -134,9 +158,14 @@ object ScholarChainConfig {
    * cannot satisfy version 2: the addition is breaking, not additive, and the version is raised so
    * that an old file is refused with "configuration version 1 is not supported" instead of a list
    * of missing keys. Version 1 is therefore NOT in the supported set.
+   *
+   * Version 3 (Phase 10) adds the REQUIRED keys `dynamodb.queryJobTable`,
+   * `dynamodb.idempotencyTable`, `dynamodb.evidenceIndexTable`, `operations.jobDeadlineMs`,
+   * `operations.queryJobTtlSeconds` and `operations.idempotencyTtlSeconds`. For the same reason it
+   * is breaking, and version 2 is NOT in the supported set.
    */
-  val CurrentVersion = 2
-  val SupportedVersions: Set[Int] = Set(2)
+  val CurrentVersion = 3
+  val SupportedVersions: Set[Int] = Set(3)
 
   enum KeyType {
     case Str, IntK, LongK, DoubleK
@@ -162,6 +191,9 @@ object ScholarChainConfig {
       "dynamodb.querySessionTable" -> Str,
       "dynamodb.evidenceBundleTable" -> Str,
       "dynamodb.artifactRegistryTable" -> Str,
+      "dynamodb.queryJobTable" -> Str,
+      "dynamodb.idempotencyTable" -> Str,
+      "dynamodb.evidenceIndexTable" -> Str,
       "s3Vectors.vectorBucket" -> Str,
       "s3Vectors.indexes.researchers" -> Str,
       "s3Vectors.indexes.communities" -> Str,
@@ -184,6 +216,9 @@ object ScholarChainConfig {
       "operations.synchronousDeadlineMs" -> IntK,
       "operations.maxWorkflowRetries" -> IntK,
       "operations.maxConcurrentLlmCalls" -> IntK,
+      "operations.jobDeadlineMs" -> IntK,
+      "operations.queryJobTtlSeconds" -> IntK,
+      "operations.idempotencyTtlSeconds" -> IntK,
       "graph.windowStartYear" -> IntK,
       "graph.windowEndYear" -> IntK,
       "graph.policyVersion" -> Str,
@@ -228,6 +263,9 @@ object ScholarChainConfig {
     "dynamodb.querySessionTable" -> c.dynamodb.querySessionTable,
     "dynamodb.evidenceBundleTable" -> c.dynamodb.evidenceBundleTable,
     "dynamodb.artifactRegistryTable" -> c.dynamodb.artifactRegistryTable,
+    "dynamodb.queryJobTable" -> c.dynamodb.queryJobTable,
+    "dynamodb.idempotencyTable" -> c.dynamodb.idempotencyTable,
+    "dynamodb.evidenceIndexTable" -> c.dynamodb.evidenceIndexTable,
     "s3Vectors.vectorBucket" -> c.s3Vectors.vectorBucket,
     "s3Vectors.indexes.researchers" -> c.s3Vectors.indexes.researchers,
     "s3Vectors.indexes.communities" -> c.s3Vectors.indexes.communities,
@@ -250,6 +288,9 @@ object ScholarChainConfig {
     "operations.synchronousDeadlineMs" -> c.operations.synchronousDeadlineMs.toString,
     "operations.maxWorkflowRetries" -> c.operations.maxWorkflowRetries.toString,
     "operations.maxConcurrentLlmCalls" -> c.operations.maxConcurrentLlmCalls.toString,
+    "operations.jobDeadlineMs" -> c.operations.jobDeadlineMs.toString,
+    "operations.queryJobTtlSeconds" -> c.operations.queryJobTtlSeconds.toString,
+    "operations.idempotencyTtlSeconds" -> c.operations.idempotencyTtlSeconds.toString,
     "graph.windowStartYear" -> c.graph.windowStartYear.toString,
     "graph.windowEndYear" -> c.graph.windowEndYear.toString,
     "graph.policyVersion" -> c.graph.policyVersion,
@@ -448,7 +489,10 @@ object ScholarChainConfigLoader {
         s("dynamodb.entityLinkCacheTable"),
         s("dynamodb.querySessionTable"),
         s("dynamodb.evidenceBundleTable"),
-        s("dynamodb.artifactRegistryTable")
+        s("dynamodb.artifactRegistryTable"),
+        s("dynamodb.queryJobTable"),
+        s("dynamodb.idempotencyTable"),
+        s("dynamodb.evidenceIndexTable")
       ),
       s3Vectors = S3VectorsConfig(
         s("s3Vectors.vectorBucket"),
@@ -482,7 +526,10 @@ object ScholarChainConfigLoader {
       operations = OperationsConfig(
         i("operations.synchronousDeadlineMs"),
         i("operations.maxWorkflowRetries"),
-        i("operations.maxConcurrentLlmCalls")
+        i("operations.maxConcurrentLlmCalls"),
+        i("operations.jobDeadlineMs"),
+        i("operations.queryJobTtlSeconds"),
+        i("operations.idempotencyTtlSeconds")
       ),
       graph =
         GraphConfig(i("graph.windowStartYear"), i("graph.windowEndYear"), s("graph.policyVersion")),
@@ -553,10 +600,16 @@ object ScholarChainConfigLoader {
           "dynamodb.entityLinkCacheTable" -> c.dynamodb.entityLinkCacheTable,
           "dynamodb.querySessionTable" -> c.dynamodb.querySessionTable,
           "dynamodb.evidenceBundleTable" -> c.dynamodb.evidenceBundleTable,
-          "dynamodb.artifactRegistryTable" -> c.dynamodb.artifactRegistryTable
+          "dynamodb.artifactRegistryTable" -> c.dynamodb.artifactRegistryTable,
+          "dynamodb.queryJobTable" -> c.dynamodb.queryJobTable,
+          "dynamodb.idempotencyTable" -> c.dynamodb.idempotencyTable,
+          "dynamodb.evidenceIndexTable" -> c.dynamodb.evidenceIndexTable
         )
       ) ++
       table(c.dynamodb.artifactRegistryTable, "dynamodb.artifactRegistryTable") ++
+      table(c.dynamodb.queryJobTable, "dynamodb.queryJobTable") ++
+      table(c.dynamodb.idempotencyTable, "dynamodb.idempotencyTable") ++
+      table(c.dynamodb.evidenceIndexTable, "dynamodb.evidenceIndexTable") ++
       bucket(c.s3Vectors.vectorBucket, "s3Vectors.vectorBucket") ++
       bucket(c.s3Vectors.indexes.researchers, "s3Vectors.indexes.researchers") ++
       bucket(c.s3Vectors.indexes.communities, "s3Vectors.indexes.communities") ++
@@ -592,6 +645,23 @@ object ScholarChainConfigLoader {
       pos(c.operations.synchronousDeadlineMs, "operations.synchronousDeadlineMs") ++
       nonNegative(c.operations.maxWorkflowRetries.toLong, "operations.maxWorkflowRetries") ++
       pos(c.operations.maxConcurrentLlmCalls, "operations.maxConcurrentLlmCalls") ++
+      pos(c.operations.jobDeadlineMs, "operations.jobDeadlineMs") ++
+      pos(c.operations.queryJobTtlSeconds, "operations.queryJobTtlSeconds") ++
+      pos(c.operations.idempotencyTtlSeconds, "operations.idempotencyTtlSeconds") ++
+      check(
+        c.operations.jobDeadlineMs >= c.operations.synchronousDeadlineMs,
+        "operations.jobDeadlineMs",
+        ErrorCode.Invariant,
+        s"jobDeadlineMs ${c.operations.jobDeadlineMs} must be >= synchronousDeadlineMs " +
+          c.operations.synchronousDeadlineMs
+      ) ++
+      check(
+        c.operations.idempotencyTtlSeconds <= c.operations.queryJobTtlSeconds,
+        "operations.idempotencyTtlSeconds",
+        ErrorCode.Invariant,
+        s"idempotencyTtlSeconds ${c.operations.idempotencyTtlSeconds} must be <= " +
+          s"queryJobTtlSeconds ${c.operations.queryJobTtlSeconds}: a replay must find its job"
+      ) ++
       window(c.graph.windowStartYear, c.graph.windowEndYear, "graph.window") ++
       versionLabel(c.graph.policyVersion, "graph.policyVersion") ++
       nonBlank(c.bridge.algorithm, "bridge.algorithm") ++

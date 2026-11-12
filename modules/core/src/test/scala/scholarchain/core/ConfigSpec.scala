@@ -36,7 +36,7 @@ class ConfigSpec extends AnyFunSuite with Matchers {
 
   test("the versioned HOCON file loads into a typed configuration") {
     val c = ok(load())
-    c.configVersion shouldBe 2
+    c.configVersion shouldBe 3
     c.storage.rawBucket shouldBe "test-raw-bucket"
     c.neptune.graphName shouldBe "scholarchain-graph"
     c.neptune.port shouldBe 8182
@@ -45,6 +45,13 @@ class ConfigSpec extends AnyFunSuite with Matchers {
     c.dynamodb.querySessionTable shouldBe "test-query-session"
     c.dynamodb.evidenceBundleTable shouldBe "test-evidence-bundle"
     c.dynamodb.artifactRegistryTable shouldBe "test-artifact-registry"
+    c.dynamodb.queryJobTable shouldBe "test-query-job"
+    c.dynamodb.idempotencyTable shouldBe "test-idempotency"
+    c.dynamodb.evidenceIndexTable shouldBe "test-evidence-index"
+    c.operations.synchronousDeadlineMs shouldBe 15000
+    c.operations.jobDeadlineMs shouldBe 120000
+    c.operations.queryJobTtlSeconds shouldBe 86400
+    c.operations.idempotencyTtlSeconds shouldBe 86400
     c.entityResolution.acceptThreshold shouldBe 0.9
     c.s3Vectors.indexes.topicInstitutions shouldBe "topic-institution-summary-v1"
     c.graph.windowStartYear shouldBe 2015
@@ -112,13 +119,54 @@ class ConfigSpec extends AnyFunSuite with Matchers {
     missing.size shouldBe ScholarChainConfig.KeyNames.size - 3
   }
 
-  test("unsupported configVersion is rejected, including the superseded version 1") {
-    for (v <- Seq("1", "3", "0")) withClue(s"configVersion $v: ") {
+  test("unsupported configVersion is rejected, including the superseded versions 1 and 2") {
+    for (v <- Seq("1", "2", "4", "0")) withClue(s"configVersion $v: ") {
       codes(load(fileEnv + (envName("configVersion") -> v))) shouldBe
         Set(ErrorCode.UnsupportedSchemaVersion)
     }
-    ScholarChainConfig.CurrentVersion shouldBe 2
-    ScholarChainConfig.SupportedVersions shouldBe Set(2)
+    ScholarChainConfig.CurrentVersion shouldBe 3
+    ScholarChainConfig.SupportedVersions shouldBe Set(3)
+  }
+
+  test("the service keys of version 3 are required, named and validated") {
+    val added = Vector(
+      "dynamodb.queryJobTable",
+      "dynamodb.idempotencyTable",
+      "dynamodb.evidenceIndexTable",
+      "operations.jobDeadlineMs",
+      "operations.queryJobTtlSeconds",
+      "operations.idempotencyTtlSeconds"
+    )
+    added.foreach(k => ScholarChainConfig.KeyNames should contain(k))
+    envName("dynamodb.queryJobTable") shouldBe "SCHOLARCHAIN_DYNAMODB_QUERY_JOB_TABLE"
+    envName("operations.idempotencyTtlSeconds") shouldBe
+      "SCHOLARCHAIN_OPERATIONS_IDEMPOTENCY_TTL_SECONDS"
+    // a version 2 file (without the six keys) is incomplete: each new key is reported missing
+    val full = ok(load())
+    val v2Env = ScholarChainConfig.KeyNames
+      .filterNot(added.contains)
+      .map(k => envName(k) -> ScholarChainConfig.render(full)(k))
+      .toMap
+    val missing = paths(load(v2Env)).flatMap(_.split(',')).toSet
+    missing shouldBe added.toSet
+    codes(load(fileEnv + (envName("dynamodb.idempotencyTable") -> "x"))) should contain(
+      ErrorCode.MalformedId
+    )
+    codes(
+      load(fileEnv + (envName("dynamodb.evidenceIndexTable") -> "test-evidence-bundle"))
+    ) should contain(ErrorCode.Invariant)
+    codes(load(fileEnv + (envName("operations.queryJobTtlSeconds") -> "0"))) should contain(
+      ErrorCode.NumericRange
+    )
+    // a job deadline shorter than the synchronous budget, and an idempotency window that outlives
+    // the job it replays, are refused
+    codes(load(fileEnv + (envName("operations.jobDeadlineMs") -> "14999"))) shouldBe
+      Set(ErrorCode.Invariant)
+    codes(load(fileEnv + (envName("operations.idempotencyTtlSeconds") -> "86401"))) shouldBe
+      Set(ErrorCode.Invariant)
+    ok(
+      load(fileEnv + (envName("operations.jobDeadlineMs") -> "15000"))
+    ).operations.jobDeadlineMs shouldBe 15000
   }
 
   test("the storage keys of version 2 are required and validated") {
@@ -207,7 +255,9 @@ class ConfigSpec extends AnyFunSuite with Matchers {
       .map(b => String.format("%02x", Integer.valueOf(b & 0xff)))
       .mkString
     c.digest shouldBe recomputed
-    c.digest shouldBe "sha256:b9315a9dbb9df2664421e18ae1681bf7ec33fdb07eb7f07b074072057a8c1d56"
+    // Pinned from `shasum -a 256` over the 52 sorted key=value lines of the test file, computed
+    // outside this code (the same method reproduces the version 2 value b9315a9d...).
+    c.digest shouldBe "sha256:9129177343c39004f5ce135562f4660db01613b9966da10db119ea4ae70ea2ac"
     ok(load(fileEnv + (envName("bridge.randomSeed") -> "43"))).digest should not be c.digest
     ok(
       load(fileEnv + (envName("dynamodb.runLedgerTable") -> "other-run-ledger"))

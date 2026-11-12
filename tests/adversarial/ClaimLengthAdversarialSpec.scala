@@ -19,9 +19,17 @@ import scholarchain.rag.runtime.*
  * behaviour (rag round 5, recorded in STATE.md): a claim text holds at most
  * `ClaimRenderer.MaxClaimTextChars` characters; a sentence is NEVER cut; a sentence longer than the
  * limit on its own is dropped; the longest leading run of whole sentences that fits is shown; a
- * claim shown in part carries the fixed note `AnswerComposer.lengthUncertainty` and is WEAKENED in
- * `shownAction` (its verification record stays VERIFIED / KEPT, the only action core permits for
- * VERIFIED); a claim with no fitting sentence is REMOVED and counted in the summary.
+ * claim shown in part carries the fixed note `AnswerComposer.lengthUncertainty` and is WEAKENED; a
+ * claim with no fitting sentence is REMOVED and counted in the summary.
+ *
+ * PHASE 10 (core VerificationReport and QueryAudit version 2, review findings L3 and N1, human
+ * decision 6): the PERSISTED action is now the shown action. `ClaimVerification.permittedActions`
+ * allows KEPT, WEAKENED or REMOVED for VERIFIED, so a VERIFIED claim shown only as a whole-sentence
+ * prefix is persisted VERIFIED / WEAKENED (no longer KEPT, the Phase 9 deviation L3), and a
+ * VERIFIED claim with no fitting sentence is persisted VERIFIED / REMOVED. A shown claim records
+ * `shownTextHash` = `StableIds.textHash` of the exact AnswerClaim text and `shownOrdinal` = its
+ * answer ordinal; a REMOVED claim records neither. A VERIFIED claim gets the length note only,
+ * never the partial-support note.
  *
  * The worlds are the known graph (RuntimeWorlds, Neptune adapter over its fake, real stores over
  * their fakes) with MORE SUPPORTING WORKS placed on the coauthorship edges of the fake, so the real
@@ -136,9 +144,7 @@ final class ClaimLengthAdversarialSpec extends AnyFunSuite with Matchers {
       val o = w.stores.s3.stored(bucket, key).get
       Vector(s"s3://$bucket/$key" -> new String(o.bytes, UTF_8)) ++
         o.metadata.toVector.map((k, v) => s"s3://$bucket/$key#$k" -> v)
-    } ++ Vector("scholarchain-evidence-bundle", "scholarchain-query-session").flatMap(t =>
-      w.stores.dynamo.items(t).map(i => t -> i.toString)
-    )
+    } ++ RuntimeWorlds.Tables.flatMap(t => w.stores.dynamo.items(t).map(i => t -> i.toString))
 
   /**
    * Every ID and number of a shown claim, checked against the stored evidence: each researcher ID
@@ -234,9 +240,11 @@ final class ClaimLengthAdversarialSpec extends AnyFunSuite with Matchers {
       full.length should be > Max
       in should not be empty
       out should not be empty
-      // The decided verification record: VERIFIED and KEPT; the answer shows it WEAKENED.
+      // The decided verification record (version 2): VERIFIED, and the persisted action is the
+      // shown one. Some sentences fit (`in`) and some do not (`out`), so by the rule it is
+      // WEAKENED, not KEPT (Phase 9 deviation L3 closed).
       rv.verification.status shouldBe VerificationStatus.Verified
-      rv.verification.action shouldBe ClaimAction.Kept
+      rv.verification.action shouldBe ClaimAction.Weakened
       rv.shownAction shouldBe ClaimAction.Weakened
       rv.notShownForLength shouldBe out.map(_.statements).sum
 
@@ -259,7 +267,21 @@ final class ClaimLengthAdversarialSpec extends AnyFunSuite with Matchers {
       shown.uncertainty.get should include(
         s"${out.map(_.statements).sum} of the ${rv.passed.size} supported statement(s) are not shown"
       )
-      r.answer.get.uncertainty.get should include("leading whole sentences")
+      // A VERIFIED claim gets the length note only: none of its statements is unsupported, so the
+      // partial-support note ("<STATUS>: shown only for the n of m ...") does not apply.
+      shown.uncertainty.get should not include "shown only for the"
+      // The answer-level note (rag step d wording, Phase 10).
+      r.answer.get.uncertainty.get should include(
+        "Some claims are shown only in part, as those of their whole sentences that fit the " +
+          "claim text limit (a sentence is never cut); see each claim's uncertainty."
+      )
+      // Version 2: the persisted record pins exactly the text the user sees, and its answer
+      // ordinal is the position of that claim in the answer.
+      rv.verification.shownTextHash shouldBe Some(
+        scholarchain.core.ids.StableIds.textHash(shown.text)
+      )
+      rv.verification.shownOrdinal shouldBe Some(r.answer.get.claims.indexOf(shown))
+      shown.ordinal shouldBe r.answer.get.claims.indexOf(shown)
       // Evidence: exactly the items of the shown statements and the identity items of the names
       // written; a sentence not shown adds nothing.
       val statementItems = in.flatMap(_.evidenceIds.headOption).toSet
@@ -363,10 +385,23 @@ final class ClaimLengthAdversarialSpec extends AnyFunSuite with Matchers {
       // No shown text holds any part of the overlong sentence's work IDs.
       r.answer.get.claims.foreach(_.text should not include ("v" * 50))
 
-      // The summary counts every claim with no fitting sentence, computed here from the rule.
+      // Version 2: the claim removed for length is persisted VERIFIED / REMOVED, with no shown
+      // text hash and no answer ordinal.
+      gone.verification.action shouldBe ClaimAction.Removed
+      gone.verification.shownTextHash shouldBe None
+      gone.verification.shownOrdinal shouldBe None
+      part.verification.action shouldBe ClaimAction.Weakened
+      part.verification.shownTextHash shouldBe Some(
+        scholarchain.core.ids.StableIds.textHash(expectedShown)
+      )
+
+      // The summary counts every claim with no fitting sentence, computed here from the rule. The
+      // filter reads the STATUS (a status that allows showing: VERIFIED or PARTIALLY_SUPPORTED),
+      // not the persisted action: since version 2 a claim removed for length is persisted REMOVED,
+      // so a filter on KEPT / WEAKENED would never count one.
       val removedForLength = r.verification.get.reviews.count { rv =>
-        (rv.verification.action == ClaimAction.Kept ||
-          rv.verification.action == ClaimAction.Weakened) &&
+        (rv.verification.status == VerificationStatus.Verified ||
+          rv.verification.status == VerificationStatus.PartiallySupported) &&
         expectedSentences(r, rv).toOption.exists(s => s.nonEmpty && wholeSentenceFit(s)._1.isEmpty)
       }
       removedForLength should be >= 1

@@ -627,6 +627,52 @@ object RuntimeFixtures {
     def byQueryId(queryId: String): StorageResult[Option[QuerySession]] = Right(rows.get(queryId))
   }
 
+  /**
+   * An in-memory evidence index: put-if-absent on (evidenceId, bundleId), UNCHANGED for an equal
+   * entry and CONFLICT for a different one, like the contract. `failWhen` makes a write fail;
+   * `onWrite` runs before each write (to observe what other stores hold at that moment); `calls`
+   * records every write in order.
+   */
+  final class FakeEvidenceIndex(
+      failWhen: EvidenceIndex => Boolean = _ => false,
+      onWrite: EvidenceIndex => Unit = _ => ()
+  ) extends EvidenceIndexStore {
+    val rows: mutable.LinkedHashMap[(String, String), EvidenceIndex] = mutable.LinkedHashMap.empty
+    val calls: mutable.ArrayBuffer[EvidenceIndex] = mutable.ArrayBuffer.empty
+    val tableName = "fixture-evidence-index"
+    val tableKeyDesign: KeySpec =
+      KeySpec(OperationalTable.EvidenceIndex, Vector("evidenceId"), Vector("bundleId"))
+    private def key(e: EvidenceIndex) = ItemKey(e.evidenceId, Some(e.bundleId))
+    def keyOf(item: EvidenceIndex): StorageResult[ItemKey] = Right(key(item))
+    def get(itemKey: ItemKey): StorageResult[Option[EvidenceIndex]] =
+      Right(itemKey.sortValue.flatMap(b => rows.get((itemKey.partitionValue, b))))
+    def write(item: EvidenceIndex, condition: WriteCondition): StorageResult[WriteResult] = {
+      onWrite(item)
+      calls += item
+      if (failWhen(item))
+        Left(StorageError.transient(tableName, "fixture failure"))
+      else
+        rows.get((item.evidenceId, item.bundleId)) match {
+          case Some(e) if e == item =>
+            Right(WriteResult(key(item), IdempotencyOutcome.Unchanged, 1L))
+          case Some(_) => Right(WriteResult(key(item), IdempotencyOutcome.Conflict, 1L))
+          case None =>
+            rows.update((item.evidenceId, item.bundleId), item)
+            Right(WriteResult(key(item), IdempotencyOutcome.Inserted, 1L))
+        }
+    }
+    def queryPartition(
+        p: String,
+        s: Option[String],
+        limit: Int
+    ): StorageResult[Vector[EvidenceIndex]] =
+      Right(rows.values.filter(_.evidenceId == p).take(limit).toVector)
+    def bundlesOf(evidenceId: String, limit: Int): StorageResult[Vector[EvidenceIndex]] =
+      queryPartition(evidenceId, None, limit)
+    def entry(evidenceId: String, bundleId: String): StorageResult[Option[EvidenceIndex]] =
+      Right(rows.get((evidenceId, bundleId)))
+  }
+
   /** Every port, wired to fresh fakes. */
   final case class World(
       graph: FakeGraph,
@@ -635,7 +681,8 @@ object RuntimeFixtures {
       texts: FakeObjects,
       audits: FakeObjects,
       bundles: FakeBundles,
-      sessions: FakeSessions
+      sessions: FakeSessions,
+      index: FakeEvidenceIndex = new FakeEvidenceIndex()
   ) {
     def ports: RuntimePorts = RuntimePorts(
       graph,
@@ -645,7 +692,8 @@ object RuntimeFixtures {
       Some(texts),
       Some(audits),
       Some(bundles),
-      Some(sessions)
+      Some(sessions),
+      Some(index)
     )
   }
 

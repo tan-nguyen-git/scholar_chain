@@ -43,12 +43,21 @@ enum IdKind(val label: String) {
   case Query extends IdKind("query ID")
   case ContentHash extends IdKind("content hash")
 
+  /** `job-` + a random version 4 UUID ([[RunIds.newJobId]]). Phase 10. */
+  case Job extends IdKind("query job ID")
+
+  /**
+   * `idk:` + a keyed hash of an `Idempotency-Key` ([[StableIds.idempotencyKeyHash]]); the raw key
+   * is never stored. Phase 10.
+   */
+  case IdempotencyKey extends IdKind("idempotency key hash")
+
   def isValid(s: String): Boolean = s != null && StableIds.isValid(this, s)
 }
 
 /**
- * Stable identifier functions. All are pure and deterministic, except `RunIds.newRunId` and
- * `RunIds.newQueryId`, which are random by design.
+ * Stable identifier functions. All are pure and deterministic, except `RunIds.newRunId`,
+ * `RunIds.newQueryId` and `RunIds.newJobId`, which are random by design.
  *
  * Hash construction, used by every hashed ID:
  * {{{
@@ -128,7 +137,51 @@ object StableIds {
     val Community = "scholarchain/community/v1"
     val Path = "scholarchain/coauthor-path/v1"
     val SparkRun = "scholarchain/spark-run/v1"
+    val IdempotencyKey = "scholarchain/idempotency-key/v1"
   }
+
+  /**
+   * Shape of a raw `Idempotency-Key` value as a client sends it: 8 to 128 characters of ASCII
+   * letters, digits, '.', '_', ':' and '-' (a UUID fits). The raw value is untrusted data; it is
+   * only ever an input of [[idempotencyKeyHash]], never stored, logged or echoed.
+   */
+  val RawIdempotencyKey = "[A-Za-z0-9._:-]{8,128}".r
+
+  /** Longest caller scope accepted by [[idempotencyKeyHash]]. */
+  val MaxCallerScopeChars = 256
+
+  /**
+   * `idk:` + H("scholarchain/idempotency-key/v1", operation, callerScope, rawKey).
+   *
+   * @param operation
+   *   the wire name of the idempotent operation, for example `SUBMIT_QUERY`, so one key used on two
+   *   operations names two records
+   * @param callerScope
+   *   a stable, NON-SECRET name of the authenticated caller (for example the principal label the
+   *   authentication layer assigns); never a token or credential. It scopes keys per caller, so two
+   *   callers that choose the same key never see each other's result.
+   * @param rawKey
+   *   the client's key ([[RawIdempotencyKey]]); hashed, never kept
+   */
+  def idempotencyKeyHash(
+      operation: String,
+      callerScope: String,
+      rawKey: String
+  ): Either[String, String] =
+    if (operation == null || !"[A-Z][A-Z0-9_]*".r.matches(operation))
+      Left("operation must be an UPPER_SNAKE_CASE wire name")
+    else if (
+      callerScope == null || callerScope.trim.isEmpty ||
+      callerScope.length > MaxCallerScopeChars || callerScope.exists(_.isControl)
+    )
+      Left(
+        s"caller scope must be non-blank, at most $MaxCallerScopeChars characters, without " +
+          "control characters"
+      )
+    else if (rawKey == null || !RawIdempotencyKey.matches(rawKey))
+      // The raw key is never echoed back, not even in an error message.
+      Left("the idempotency key must be 8 to 128 characters of [A-Za-z0-9._:-]")
+    else Right("idk:" + hashFields(Tags.IdempotencyKey, operation, callerScope, rawKey))
 
   // ---- Shapes -----------------------------------------------------------------------------------
 
@@ -155,6 +208,7 @@ object StableIds {
   private val WindowShape = "(yearly-[0-9]{4}|range-[0-9]{4}-[0-9]{4})".r
   private val RunShape = s"run-$Uuid4".r
   private val QueryShape = s"qry-$Uuid4".r
+  private val JobShape = s"job-$Uuid4".r
 
   private def after(s: String, prefix: String): Option[String] =
     if (s.startsWith(prefix)) Some(s.substring(prefix.length)) else None
@@ -205,6 +259,8 @@ object StableIds {
     case IdKind.Run => RunShape.matches(s)
     case IdKind.Query => QueryShape.matches(s)
     case IdKind.ContentHash => ContentHashShape.matches(s)
+    case IdKind.Job => JobShape.matches(s)
+    case IdKind.IdempotencyKey => hashed("idk").matches(s)
   }
 
   /** The node class an ID belongs to, from its shape. Graph node IDs are entity IDs. */
@@ -758,12 +814,13 @@ object CanonicalPair {
 }
 
 /**
- * Run and query IDs: `run-` or `qry-` + a random (version 4) UUID in lowercase hex. A version 4
- * UUID has 122 random bits from `java.util.UUID.randomUUID` (a SecureRandom) and no time component,
- * unlike versions 1 and 7. Uniqueness comes from randomness; comparability of two runs comes from
- * the run manifest's reproducibility key, which excludes the run ID. That key compares the values
- * it was given (see [[scholarchain.core.model.RunManifest]]); it is not a promise of equal code or
- * equal output.
+ * Run, query and job IDs: `run-`, `qry-` or `job-` + a random (version 4) UUID in lowercase hex. A
+ * job ID is random rather than derived from the query, so that a job record never reveals more than
+ * its own identity; the query a job runs is a field of the record. A version 4 UUID has 122 random
+ * bits from `java.util.UUID.randomUUID` (a SecureRandom) and no time component, unlike versions 1
+ * and 7. Uniqueness comes from randomness; comparability of two runs comes from the run manifest's
+ * reproducibility key, which excludes the run ID. That key compares the values it was given (see
+ * [[scholarchain.core.model.RunManifest]]); it is not a promise of equal code or equal output.
  */
 object RunIds {
   def newRunId(): String =
@@ -772,8 +829,13 @@ object RunIds {
   def newQueryId(): String =
     queryIdFrom(UUID.randomUUID()).fold(e => throw new IllegalStateException(e), identity)
 
+  /** `job-` + a random version 4 UUID: the id of one [[scholarchain.core.model.QueryJob]]. */
+  def newJobId(): String =
+    jobIdFrom(UUID.randomUUID()).fold(e => throw new IllegalStateException(e), identity)
+
   def runIdFrom(u: UUID): Either[String, String] = fromUuid("run-", u)
   def queryIdFrom(u: UUID): Either[String, String] = fromUuid("qry-", u)
+  def jobIdFrom(u: UUID): Either[String, String] = fromUuid("job-", u)
 
   private def fromUuid(prefix: String, u: UUID): Either[String, String] =
     if (u == null) Left("UUID is null")

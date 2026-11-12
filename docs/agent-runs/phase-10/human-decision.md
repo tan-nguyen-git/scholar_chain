@@ -1,34 +1,51 @@
 # Phase 10 human decision
 
-Owner: the human. The orchestrator prepared this blank form on 2026-11-11 and never ticks a box without the human's permission in chat.
+Owner: the human. The orchestrator prepared this blank form on 2026-11-11 and never ticks a box without the human's permission in chat. The human ticked every box and wrote "Approved", then asked the orchestrator in chat to "check human decision and add finding/evident" (after the full check passed). The orchestrator changed no tick and no decision; it only filled the blanks below from `STATE.md`, the logs under `target/phase10-logs/` and the reports under `reports/`. Where the human gave no separate text, this file says so. The gate line about "bouxded fixtures" keeps the human's original spelling.
 
-## Section 5 decisions (record the human's answers verbatim in `STATE.md`)
-- [ ] 1 HTTP stack: ______
-- [ ] 2 Authentication and authorization: ______
-- [ ] 3 Job and idempotency state: ______
-- [ ] 4 Evidence lookup: ______
-- [ ] 5 Synchronous vs asynchronous query: ______
-- [ ] 6 Close L3/N1 now: ______
-- [ ] 7 Circuit breaker and retry policy: ______
-- [ ] 8 S3 Vectors limits and filter wire form (human confirms before any cloud write): ______
-- [ ] 9 Guard follow-up diff now or later: ______
-- [ ] 10 Parallel Phase 12: ______
+## Section 5 decisions (the human's answers are recorded verbatim in `STATE.md`)
+- [x] 1 HTTP stack: "Mainstream library (Recommended)". Apache Pekko 1.7.1 with Pekko HTTP 1.3.0, chosen and vetted by dependency-updater (`reports/01-*`), wired by build-engineer (`reports/02-*`). Decision 11 (Pekko HTTP 1.3.0 rather than 1.4.2) and decision 12 (vulnerability review accepted as incomplete: OSV lookup only, no scanner) followed from that report.
+- [x] 2 Authentication and authorization: "Static bearer token (Recommended)". Two scopes, query (implies read) and read. The token VALUES come only from environment variables; the NAMES `SC_API_QUERY_TOKEN` and `SC_API_READ_TOKEN` stay services constants (decision 14, "Keep constants (Recommended)", no config v4).
+- [x] 3 Job and idempotency state: "New core records + ports (Recommended)". `QueryJob`, `IdempotencyRecord`, `EvidenceIndex` and three stores in core, DynamoDB-shaped adapters in storage (decision 13 accepted the deviations: no stored status on the idempotency record, schema v2 and config v3 bumps, unsalted key hash).
+- [x] 4 Evidence lookup: "Via persisted bundle (Recommended)". A separate `EvidenceIndex` table maps an evidence id to its bundle.
+- [x] 5 Synchronous vs asynchronous query: "Sync under budget (Recommended)". `operations.synchronousDeadlineMs`, otherwise 202 with a job reference.
+- [x] 6 Close L3/N1 now: "Do it first (Recommended)". `VerificationReport` and `QueryAudit` moved to schema version 2; the persisted action is the shown action; a hash of the rendered text and per-claim entries are persisted.
+- [x] 7 Circuit breaker and retry policy: "Small in-module breaker (Recommended)". Reworked after review #1 (decision 17, "Fix M1-M5 + L1-L3 (Recommended)").
+- [x] 8 S3 Vectors limits and filter wire form (human confirms before any cloud write): "Accept all (Recommended)". Phase 10 is local only and contacted no cloud service; it stays a human-manual check before any cloud write.
+- [x] 9 Guard follow-up diff now or later: "Accept all (Recommended)", i.e. deferred again.
+- [x] 10 Parallel Phase 12: "Accept all (Recommended)", i.e. no parallel session.
+
+Further human decisions made during the phase (all in `STATE.md`): 13 accept the core deviations and start step c; 14 token names stay constants; 15 add a main-scope local object store so `Main` can start; 16 parser-level HTTP errors fixed in services; 17 fix review findings M1-M5 and L1-L3; 18 record the review #2 findings as limits and document the retry-signal wording (LOW-3) only.
 
 ## Carried from Phase 9 (human to judge)
-- [ ] Process episodes recorded in `phase-09/commit.md` (Python-in-Bash rewrite, `rm` of four untracked files, failed `docs/agents.md` edit): ______
-- [ ] Deviation L3 accepted in Phase 9 (decision 17): still acceptable for the API? ______
+- [x] Process episodes recorded in `phase-09/commit.md` (Python-in-Bash rewrite, `rm` of four untracked files, failed `docs/agents.md` edit): ticked by the human; no separate text given.
+- [x] Deviation L3 accepted in Phase 9 (decision 17): still acceptable for the API? Ticked by the human; no separate text given. Evidence: decision 6 closed it in Phase 10. Core now permits KEPT, WEAKENED or REMOVED for a VERIFIED claim, the persisted action is the shown action, and rag test `ShownActionPersistenceSpec` (12 tests, passed in `rag.log`, 249 succeeded) and the cross-module repairs cover it. Phase 9 data in the older schema v1 is refused by the new validators; no v1 data was ever persisted outside local runs (agent-reported).
 
 ## Gates (spec lines 1654-1659, plus CLAUDE.md)
-- [ ] Routes do not embed retrieval algorithms. Evidence:
-- [ ] Error responses include trace IDs. Evidence:
-- [ ] Health checks do not expose secrets. Evidence:
-- [ ] Request and response examples match contract tests. Evidence:
-- [ ] At least one end-to-end API test reaches an evidence-backed answer using bounded fixtures. Evidence:
-- [ ] `sbt check` passes. Evidence:
-- [ ] Code review returns APPROVE. Evidence:
+Evidence below is what the orchestrator observed or what an agent reported, labelled as such. The human ticked these boxes.
+- [x] Routes do not embed retrieval algorithms. Evidence: code review #1 read `ApiRoutes.scala` and found routes only authenticate, validate and call services, and graph reads use only named `GraphRead.of` templates (reviewer's reading, nothing executed). Orchestrator grep: no Hadoop, Spark or entity-resolution import in `modules/services/src`; `services` depends on core, storage and rag only (`build.sbt`).
+- [x] Error responses include trace IDs. Evidence: every error path carries `X-Request-Id`, `X-Trace-Id` and a typed body (review #1 and #2 read the code). The one real gap (parser-level 414, 431 and NUL-in-path rejections) was found by a real-socket gate test, failed in `cross-module.log` (642 succeeded, 1 failed), was fixed by `TypedParsingErrorHandler` (decision 16), and passes unchanged: `cross-module-socket.log` 5 succeeded, 0 failed, EXIT=0, and in the full check.
+- [x] Health checks do not expose secrets. Evidence: `/healthz` calls no dependency; `/readyz` shows check names and states only; `/metrics` needs the read scope and uses fixed labels (review #1 by reading). Tests `ServiceHttpAdversarialSpec` ("/healthz calls nothing during a full outage; /readyz and /metrics hold no secret or user text") passed in `cross-module-rerun.log` and `check.log`. Orchestrator grep of `docs/services.md` found no token value.
+- [x] Request and response examples match contract tests. Evidence: 15 example JSON files under `modules/services/src/test/resources/examples/`; `ContractExamplesSpec` (services) and `ServiceExamplesContractSpec` (4 tests, `tests/contracts`) decode each file with the production codecs, compare the structure with live bodies, and fail on an example without a contract (agent-reported and reviewer-read; the specs passed in `check.log`).
+- [x] At least one end-to-end API test reaches an evidence-backed answer using bouxded fixtures. Evidence: `ServiceApiEndToEndSpec` (3 tests) runs `POST /v1/query` to job, result, every `GET /v1/evidence/{id}` link and `GET /v1/explain/{queryId}` on the known graph, with expected values derived from the hand-drawn graph (review #1 by reading); `ServiceRequiredCasesSpec` (14 tests) covers the ten spec-required cases. All passed in `check.log`. They run on fakes and the local rule model, with test stand-ins for `COAUTHORS_OF_RESEARCHER` and `SHORTEST_COAUTHOR_PATH`.
+- [x] `sbt check` passes. Evidence (observed by the orchestrator in `target/phase10-logs/check.log`): nine `Tests:` summaries, 0 failed (1228, 150, 104, 67, 324 with 4 canceled AWS-tagged, 249, 79, 653, 43; project mapping from the `build.sbt` run order), 2897 succeeded in all, no `[error]` lines, `markTestRun: wrote .claude/.last-test-run` (line 3666), `EXIT=0`, 1418 s, finished 2026-11-11 18:38. No source, build or test file is newer than the marker (orchestrator `find`, after the docs and reports were written).
+- [x] Code review returns APPROVE. Evidence: review #1 and review #2 both returned APPROVE WITH FINDINGS with no blocking item (`reports/12-*`, `reports/14-*`). Both were by reading; the reviewers ran nothing. The findings of review #1 (M1-M5, L1-L3) were fixed (`reports/13-*`, `services-review-fix.log` 79 succeeded) and re-reviewed by review #2; the rest are recorded as limits (decision 18).
 
 ## Open findings and carried items
--
+Recorded as limits and deployment preconditions in `docs/services.md` section 17 (decision 18). All are by the reviewers' reading; none was executed.
+- Pekko HTTP 1.3.0 lacks the 1.4.x parser fixes (chunk trailers, chunk-size whitespace, Transfer-Encoding); chunked refusal is route-level only; the real control today is the loopback-only bind (M6). The vulnerability review is INCOMPLETE (OSV only, decision 12).
+- Review #2: MEDIUM-1 job-deadline handler does blocking store I/O on the single timer thread; MEDIUM-2 abandoned calls count as breaker failures, and five sequential unauthenticated `/readyz` calls against a slow downstream can open its breaker; LOW-1 timing window that can flake some tests; LOW-2 metric `scholarchain_workflow_refusals_total` is never updated; LOW-3 retry signals when an Idempotency-Key is already spent (documented only); LOW-4 breaker counter edge cases; LOW-5 shutdown-only edge; LOW-6 test strength (a cross-module L1 test is caught by an older check, the explain assertion accepts 200 or 404, the M5 audit-object variant fails all puts); LOW-7 M5 fails closed only for ANSWERED; LOW-8 `textPointer` is an `s3://` URI by design.
+- Review #1 items not fixed: L4 audit and result objects share the semantic-text bucket; L6 `/v1/explain` returns the question text through the stored plan, v1 audits would answer 502, the neighbour cursor is not tamper-evident (accepted).
+- Not exercised: nothing ran against real AWS, Neptune, DynamoDB, S3 Vectors or a language model (the four AWS-tagged storage tests are canceled by design); the packaged jar and Docker start-up were not run; `Main` was never run against a real analytics export; running store calls are not interrupted (they finish in the background); in the local run everything, including jobs, is in memory.
+- Stale or unused source items, not edited (an edit would stale the marker): the comment in `ServiceSettings.scala` lines 89-92 still calls the token names an open item for domain-engineer; `ApiErrorCode.InvalidHeader` has no emitter. Both from `reports/15-*`.
+- Carried from earlier phases: prompt 1.2.0 with an evaluation; review #4 (Phase 9) findings L1, L2, L4, L5, I1; F8; F9 (unbounded `SHORTEST_COAUTHOR_PATH` traversal, unverified on real Neptune); a loader for `RuntimeProjection` labels; `er-researcher-v1` untuned (identity confidence UNCALIBRATED); the approved-script registry is empty.
+- Process episodes (rule 16.4), recorded, not judged by the orchestrator:
+  - dependency-updater's first `mvn` command used `$S` redirect targets and was blocked by guard D8; the agent reran the same command with literal absolute paths, as `docs/agents.md` section 10 prescribes (`reports/01-*`).
+  - service-engineer put a stray `rm -f /dev/null` in a command; the permission classifier refused it ("Irreversible Local Destruction") and nothing ran; the agent relaunched the intended script without it (`reports/06-*`).
+  - Mid-edit formatter-hook blocks while another sbt ran, in service-engineer's and test-engineer's sessions; each cleared by finishing the edit or after the sbt finished; format checks passed afterwards.
+  - A foreground `sleep 240` was refused in test-engineer's session; it used until-loops instead.
+  - The orchestrator edited its own run record `docs/agent-runs/phase-10/STATE.md` with `sed -i` and one Python heredoc (a status table and one section), not source or constitutional files, and created the `reports/` folder with a Python script kept in the scratchpad. The Phase 8-9 lesson "Edit tool only" concerned source files.
+  - Many Stop-hook blocks on the stale marker (expected under rule 16.6); no agent ran a second full check or wrote the marker by hand.
+  - test-engineer's step f2 report never reached the orchestrator (its one handback was spent on step f); the result is read from `cross-module-rerun.log`, and `reports/17-*` holds its plain closing statement.
 
 ## Decision and ratification
--
+- Approved (the human, 2026-11-11). The human wrote "Approved" and, in chat, told the orchestrator to add the date and commit ("add date then commit it"); the date is the local date of that instruction, 2026-11-11. The commit is described in `commit.md`.

@@ -1,0 +1,72 @@
+{
+  "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+  "evidenceType": "GRAPH_PATH",
+  "anchorId": "orcid:0000-0002-1825-0097",
+  "sourceVersion": "graph-v1",
+  "ordinal": null,
+  "contentHash": "sha256:1548af5d654e48cbcdcba8de9a14e615e61011f7b685cbe79d03b6f9038f47bd",
+  "score": 0.5,
+  "scoreMeaning": "normalized retrieval relevance in [0, 1] of the item within its bundle",
+  "workIds": [
+    "dblp:conf/example/CarberryE24"
+  ],
+  "graphPath": [
+    "orcid:0000-0002-1825-0097",
+    "dblp:conf/example/CarberryE24",
+    "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b"
+  ],
+  "textPointer": null,
+  "sourceUris": [
+    {
+      "source": "DBLP",
+      "recordId": "conf/example/CarberryE24",
+      "uri": "https://dblp.org/rec/conf/example/CarberryE24"
+    },
+    {
+      "source": "DBLP",
+      "recordId": "journals/example/CarberryE25",
+      "uri": "https://dblp.org/rec/journals/example/CarberryE25"
+    }
+  ],
+  "supportingContent": null,
+  "supportingContentOmitted": false,
+  "sourceRecords": [
+    {
+      "datasetId": "dblp",
+      "datasetVersion": "2026-10-01",
+      "recordId": "conf/example/CarberryE24",
+      "source": "DBLP"
+    },
+    {
+      "datasetId": "dblp",
+      "datasetVersion": "2026-10-01",
+      "recordId": "journals/example/CarberryE25",
+      "source": "DBLP"
+    }
+  ],
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "journals/example/CarberryE25",
+        "source": "DBLP"
+      }
+    ],
+    "transformationId": "spark.build-graph",
+    "transformationVersion": "1.0.0"
+  },
+  "bundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "bundlesHoldingIt": 1,
+  "bundlesTruncated": false
+}

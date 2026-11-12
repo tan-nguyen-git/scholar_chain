@@ -310,7 +310,18 @@ lazy val services = project
       // services/Runtime/fullClasspath held hadoop-client-api 3.4.2 but no hadoop-client-runtime.
       // services is the deployable, and the packaging/Dockerfile container supplies no Hadoop, so
       // without this line the fat jar ships Hadoop's API half with none of its implementation.
-      "org.apache.hadoop" % "hadoop-client-runtime" % L.value("hadoop.version") % Runtime
+      "org.apache.hadoop" % "hadoop-client-runtime" % L.value("hadoop.version") % Runtime,
+      // HTTP server: Apache Pekko HTTP on Pekko (reports/dependencies/phase-10-services-http.md
+      // section 7). pekko-http declares pekko-stream Provided, so pekko-stream, and pekko-actor at
+      // the same value, are declared here. Every Pekko jar ships a reference.conf; the assembly
+      // concatenates them through sbt-assembly's default reference.conf rule (see core).
+      "org.apache.pekko" %% "pekko-actor" % L.value("pekko.version"),
+      "org.apache.pekko" %% "pekko-stream" % L.value("pekko.version"),
+      "org.apache.pekko" %% "pekko-http" % L.value("pekko.http.version"),
+      // In-process route tests. pekko-http-testkit declares both Pekko testkits Provided.
+      "org.apache.pekko" %% "pekko-http-testkit" % L.value("pekko.http.version") % Test,
+      "org.apache.pekko" %% "pekko-stream-testkit" % L.value("pekko.version") % Test,
+      "org.apache.pekko" %% "pekko-testkit" % L.value("pekko.version") % Test
     ),
     // Inherited from storage's Compile dependencies, so this project needs the same exclusion and
     // the same security floors; see storageDependencyPolicy for the observed reason.

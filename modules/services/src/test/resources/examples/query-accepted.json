@@ -1,0 +1,11 @@
+{
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "jobId": "job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+  "state": "ACCEPTED",
+  "pollAfterMillis": 500,
+  "links": {
+    "job": "/v1/jobs/job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+    "result": "/v1/jobs/job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b/result",
+    "explain": "/v1/explain/qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+  }
+}

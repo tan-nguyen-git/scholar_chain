@@ -7,6 +7,7 @@ import scholarchain.core.ports.{
   BridgeRankingMeasure,
   EmbeddingPort,
   EvidenceBundleStore,
+  EvidenceIndexStore,
   GraphQueryName,
   GraphStorePort,
   ObjectStorePort,
@@ -25,8 +26,12 @@ object RuntimeVersions {
   val Fusion = "rag-fusion-v1"
   val Synthesis = "rag-synthesis-v1"
   // v2 (human decision 16): the shown claim text is rendered from the verified statements.
-  val Verifier = "rag-verify-v2"
-  val Audit = "rag-audit-v1"
+  // v3 (Phase 10, L3/N1): the report records the action actually shown (a VERIFIED claim shown
+  // in part is WEAKENED), the rendered shown-text hash and the answer ordinal.
+  val Verifier = "rag-verify-v3"
+  // v2 (Phase 10): the audit records one entry per drafted claim (QueryAudit version 2) and the
+  // stage writes the evidence index after the bundle.
+  val Audit = "rag-audit-v2"
 }
 
 /** Transformation identifiers of the runtime stages (Provenance.transformationId). */
@@ -39,6 +44,7 @@ object RuntimeTransformations {
   val Synthesis = "rag.synthesize-answer"
   val Verify = "rag.verify-claims"
   val Audit = "rag.audit-query"
+  val IndexEvidence = "rag.index-evidence"
 }
 
 /** Time source. Injected so that every latency and timeout is testable. */
@@ -273,6 +279,11 @@ final case class RuntimeConfig(
  * The core ports the workflow reads and writes. rag reaches storage only through these (CLAUDE.md).
  * Semantic retrieval and audit persistence are optional: without them the workflow reports the gap
  * instead of failing.
+ *
+ * @param evidenceIndex
+ *   the evidence-ID to bundle-ID index (Phase 10, human decision 4), written after the bundle
+ *   ([[AuditStage.persistIndex]]). `None` means not configured: nothing is indexed, which is not an
+ *   error (the index is rebuildable from the bundles), and [[AuditWrite.indexPersisted]] is false.
  */
 final case class RuntimePorts(
     graph: GraphStorePort,
@@ -282,7 +293,8 @@ final case class RuntimePorts(
     texts: Option[ObjectStorePort] = None,
     auditObjects: Option[ObjectStorePort] = None,
     bundles: Option[EvidenceBundleStore] = None,
-    sessions: Option[QuerySessionStore] = None
+    sessions: Option[QuerySessionStore] = None,
+    evidenceIndex: Option[EvidenceIndexStore] = None
 )
 
 /** Provenance construction shared by the stages. */

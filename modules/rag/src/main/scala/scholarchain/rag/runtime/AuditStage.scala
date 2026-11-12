@@ -4,6 +4,7 @@ import scholarchain.core.ids.StableIds
 import scholarchain.core.json.Json
 import scholarchain.core.model.*
 import scholarchain.core.ports.{
+  EvidenceIndexStore,
   ObjectContent,
   ObjectPutRequest,
   ObjectRef,
@@ -26,6 +27,16 @@ import scholarchain.core.validation.Validation
  *   true only when the audit object was actually written: the configured audit store accepted the
  *   put and reported it INSERTED or UNCHANGED (review finding LOW-4). False when no audit store is
  *   configured, when the put was refused or failed, and when another record holds the key.
+ * @param indexEntries
+ *   evidence index entries the configured index store holds for this query's bundle after the write
+ *   (inserted, unchanged, or an equal pointer already stored); 0 when nothing was indexed
+ * @param indexPersisted
+ *   true only when an evidence index store is configured, the bundle was persisted, and the store
+ *   holds an entry for EVERY item of the bundle ([[AuditStage.persistIndex]]). A failed or
+ *   conflicting entry write is also listed in `errors`, so it leaves the audit incomplete. An index
+ *   store that is NOT CONFIGURED is not an error (the index is rebuildable from the bundles,
+ *   [[EvidenceIndex]]): `indexPersisted` is false and [[complete]] is unaffected, so a caller that
+ *   needs evidence lookup by ID must check this flag itself.
  */
 final case class AuditWrite(
     auditObject: Option[ObjectVersion],
@@ -34,14 +45,35 @@ final case class AuditWrite(
     sessionOutcome: Option[IdempotencyOutcome],
     errors: Vector[String],
     metadataProvenance: Option[Provenance] = None,
-    auditPersisted: Boolean = false
+    auditPersisted: Boolean = false,
+    indexEntries: Int = 0,
+    indexPersisted: Boolean = false
 ) {
 
   /**
    * True when the audit object was written ([[auditPersisted]]) and nothing left the audit
-   * incomplete. A query with no audit store configured is never complete (LOW-4).
+   * incomplete (a failed bundle, index, audit or session write is in `errors`). A query with no
+   * audit store configured is never complete (LOW-4).
    */
   def complete: Boolean = auditPersisted && errors.isEmpty
+}
+
+/**
+ * The outcome of the evidence index write ([[AuditStage.persistIndex]]).
+ *
+ * @param entries
+ *   entries the store holds for the bundle after the write
+ * @param persisted
+ *   true when a configured store holds an entry for every bundle item
+ * @param errors
+ *   reasons the index is incomplete; each leaves the audit incomplete
+ */
+final case class IndexWrite(entries: Int, persisted: Boolean, errors: Vector[String])
+
+object IndexWrite {
+
+  /** Nothing indexed and nothing wrong: no index store, or no bundle. */
+  val none: IndexWrite = IndexWrite(0, persisted = false, Vector.empty)
 }
 
 /** The outcome of the evidence-bundle write; `persisted` only for an inserted or unchanged row. */
@@ -89,6 +121,8 @@ final case class AuditInput(
  *
  *   - the evidence bundle through [[scholarchain.core.ports.EvidenceBundleStore]], put-if-absent,
  *     FIRST, so the audit knows whether the per-item provenance is persisted (F7);
+ *   - then, only when the bundle was persisted, one evidence index entry per bundle item through
+ *     [[scholarchain.core.ports.EvidenceIndexStore]], put-if-absent ([[persistIndex]], Phase 10);
  *   - the audit record as canonical JSON at `query-audit/v1/<queryId>.json` in the configured audit
  *     bucket, through [[scholarchain.core.ports.ObjectStorePort]], put-if-absent;
  *   - the terminal query session through [[scholarchain.core.ports.QuerySessionStore]].
@@ -104,8 +138,10 @@ final case class AuditInput(
  *
  * The record holds the plan, the resolved researcher IDs, every evidence ID, the metric and logic
  * versions, the Spark runs read, the prompt and model versions, every model attempt with its token
- * counts where the model reported them, the latency per stage, the verification counts and the
- * answer hash. It holds no model reasoning: no model output field carries any.
+ * counts where the model reported them, the latency per stage, the verification counts, one entry
+ * per drafted claim with its status, the action actually shown and the shown-text hash and answer
+ * ordinal (QueryAudit version 2, [[ClaimAuditEntry.fromReport]]), and the answer hash. It holds no
+ * model reasoning and no claim text: no model output field carries any, and claims are hashes only.
  */
 object AuditStage {
   val KeyPrefix = "query-audit/v1"
@@ -235,6 +271,7 @@ object AuditStage {
             in.llmCalls,
             in.verification.map(_.verifierVersion),
             in.verification.fold(Map.empty[String, Long])(_.statusCounts),
+            in.verification.fold(Vector.empty[ClaimAuditEntry])(ClaimAuditEntry.fromReport),
             answerHash,
             math.max(in.completedMillis - in.startedMillis, 0L),
             in.stageLatencyMillis,
@@ -245,6 +282,17 @@ object AuditStage {
         )
         .left
         .map(e => s"the audit record is invalid: ${e.message}")
+      // The persisted claims must describe the returned answer: the same answer hash, one shown
+      // entry per AnswerClaim, and each shown entry's status, shown-text hash and uncertainty
+      // agree with the claim at its answer ordinal (QueryAudit.againstAnswer).
+      _ <- (in.verification, in.answer) match {
+        case (Some(_), Some(a)) =>
+          val e = QueryAudit.againstAnswer(audit, a)
+          if (e.isEmpty) Right(())
+          else
+            Left(s"the audit record disagrees with the answer: ${e.map(_.render).mkString("; ")}")
+        case _ => Right(())
+      }
     } yield (audit, audited)
   }
 
@@ -279,7 +327,88 @@ object AuditStage {
     }
 
   /**
-   * The bundle, then the audit record and the session (see [[persistBundle]], [[persistRecord]]).
+   * The provenance of an evidence index entry: the query source and the configured graph-run
+   * sources (run level, like [[metadataProvenance]]), under the runtime run, with the index
+   * transformation. An entry is a pointer: the item's own per-source provenance stays in the
+   * bundle, which a reader loads and checks the entry against ([[EvidenceIndex.againstBundle]]).
+   */
+  def indexProvenance(config: RuntimeConfig, queryId: String): Either[String, Provenance] =
+    RuntimeProvenance.runtime(
+      config,
+      queryId,
+      config.graphSources,
+      RuntimeTransformations.IndexEvidence,
+      RuntimeVersions.Audit
+    )
+
+  /**
+   * Writes one evidence index entry per bundle item ([[EvidenceIndex.entriesOf]]), put-if-absent,
+   * AFTER the bundle and only when the bundle was persisted (`bundleWrite.persisted`): an entry
+   * whose bundle is absent would point at nothing. No index store, or no bundle, is
+   * [[IndexWrite.none]], which is not an error. A bundle that was not persisted indexes nothing and
+   * adds no error here (the bundle problem already leaves the audit incomplete).
+   *
+   * Each entry is stamped `indexedAt` (the audit's completion time) with no time-to-live. Entries
+   * are immutable, so a rerun of the same query offers an entry that differs from the stored one in
+   * its stamp only, and the store answers CONFLICT: the stored entry is then read back and accepted
+   * when it points at this bundle with this item's type ([[EvidenceIndex.againstBundle]]). Anything
+   * else (a refused write, a failed read, a stored entry that does not match) is an error,
+   * summarised in one line, and leaves the audit incomplete.
+   */
+  def persistIndex(
+      config: RuntimeConfig,
+      ports: RuntimePorts,
+      bundle: Option[EvidenceBundle],
+      bundleWrite: BundleWrite,
+      indexedAt: String
+  ): IndexWrite =
+    (ports.evidenceIndex, bundle) match {
+      case (Some(store), Some(b)) if bundleWrite.persisted =>
+        val built = for {
+          prov <- indexProvenance(config, b.queryId)
+          es <- EvidenceIndex.entriesOf(b, indexedAt, None, prov).left.map(_.message)
+        } yield es
+        built match {
+          case Left(e) =>
+            IndexWrite(0, persisted = false, Vector(s"evidence index not written: $e"))
+          case Right(entries) =>
+            val failures = entries.flatMap(e => indexEntry(store, e, b).map(e.evidenceId -> _))
+            val held = entries.size - failures.size
+            IndexWrite(
+              held,
+              persisted = failures.isEmpty && entries.nonEmpty,
+              failures.headOption.toVector.map((id, why) =>
+                s"evidence index incomplete: ${failures.size} of ${entries.size} entr(ies) not " +
+                  s"written; first $id: $why"
+              )
+            )
+        }
+      case _ => IndexWrite.none
+    }
+
+  /** Writes one entry; `None` when the store now holds it, otherwise why not. */
+  private def indexEntry(
+      store: EvidenceIndexStore,
+      entry: EvidenceIndex,
+      bundle: EvidenceBundle
+  ): Option[String] =
+    store.write(entry, WriteCondition.IfAbsent) match {
+      case Left(e) => Some(s"refused: ${e.render}")
+      case Right(r) if r.outcome != IdempotencyOutcome.Conflict => None
+      case Right(_) =>
+        store.entry(entry.evidenceId, entry.bundleId) match {
+          case Left(e) => Some(s"conflict, and the stored entry could not be read: ${e.render}")
+          case Right(None) => Some("conflict, but no stored entry was found")
+          case Right(Some(stored)) =>
+            val e = EvidenceIndex.againstBundle(stored, bundle)
+            if (e.isEmpty) None
+            else Some(s"conflicts with a stored entry: ${e.map(_.render).mkString("; ")}")
+        }
+    }
+
+  /**
+   * The bundle, the evidence index, then the audit record and the session (see [[persistBundle]],
+   * [[persistIndex]], [[persistRecord]]).
    */
   def persist(
       config: RuntimeConfig,
@@ -287,16 +416,20 @@ object AuditStage {
       audit: QueryAudit,
       question: String,
       bundle: Option[EvidenceBundle]
-  ): AuditWrite =
-    persistRecord(config, ports, audit, question, persistBundle(ports, bundle), Vector.empty)
+  ): AuditWrite = {
+    val bundleWrite = persistBundle(ports, bundle)
+    val indexWrite = persistIndex(config, ports, bundle, bundleWrite, audit.completedAt)
+    persistRecord(config, ports, audit, question, bundleWrite, Vector.empty, indexWrite)
+  }
 
   /**
    * Writes the audit record and the terminal session. `bundleWrite` is the result of
-   * [[persistBundle]] and `problems` any reason the audit is incomplete (see [[auditSources]]);
-   * both are carried into the result's errors. The record's body (its canonical JSON) carries its
-   * full provenance; the object store receives the run-level [[metadataProvenance]]. A run-level
-   * provenance over `maxAuditProvenanceChars` (which [[RuntimeConfig.errors]] already refuses) is
-   * reported as a problem, and the put is still offered to the store, which decides.
+   * [[persistBundle]], `indexWrite` that of [[persistIndex]] and `problems` any reason the audit is
+   * incomplete (see [[auditSources]]); all are carried into the result's errors. The record's body
+   * (its canonical JSON) carries its full provenance; the object store receives the run-level
+   * [[metadataProvenance]]. A run-level provenance over `maxAuditProvenanceChars` (which
+   * [[RuntimeConfig.errors]] already refuses) is reported as a problem, and the put is still
+   * offered to the store, which decides.
    */
   def persistRecord(
       config: RuntimeConfig,
@@ -304,7 +437,8 @@ object AuditStage {
       audit: QueryAudit,
       question: String,
       bundleWrite: BundleWrite,
-      problems: Vector[String]
+      problems: Vector[String],
+      indexWrite: IndexWrite
   ): AuditWrite = {
     val errors = Vector.newBuilder[String]
     errors ++= problems
@@ -344,6 +478,7 @@ object AuditStage {
       case _ => (None, None)
     }
     errors ++= bundleWrite.errors
+    errors ++= indexWrite.errors
     val bundleOutcome = bundleWrite.outcome
     val sessionOutcome = ports.sessions match {
       case Some(store) if Option(question).exists(_.trim.nonEmpty) =>
@@ -394,7 +529,9 @@ object AuditStage {
       sessionOutcome,
       errors.result(),
       metadata.flatMap(_.toOption),
-      auditPersisted
+      auditPersisted,
+      indexWrite.entries,
+      indexWrite.persisted
     )
   }
 }

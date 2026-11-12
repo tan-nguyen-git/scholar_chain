@@ -6,6 +6,8 @@ Author: documentation-engineer (S19, step g), updated 2026-11-10 after the code 
 
 **Verification gap, stated plainly.** A full `sbt check` now covers the storage repairs: EXIT=0, 2026-11-10 14:57:38, 1,779 tests, 0 failed, 4 canceled (the 4 AWS integration tests, disabled by default), quoted from [command-output.md](agent-runs/phase-07/command-output.md). The author did not run it. The earlier gap (the 13:44:58 green run pre-dated the 14:13 to 14:22 edits to `load/`) is closed by that run. A fresh review verdict is in [report 08](agent-runs/phase-07/reports/08-code-re-review.md): APPROVE WITH FINDINGS. Gates are not ticked here; the human ticks them. Statements in section 8.1 and the other source-read sections remain read from source, not executed by the author.
 
+**Phase 10 update (2026-11-11, documentation-engineer, step h).** Sections 3.3, 3.5, 4, 10 and 13 were updated for the Phase 10 storage changes (three new operational tables, read-back verification on all eight stores, `LocalDynamoDbClient`, `LocalObjectStore`, configuration version 3). The Phase 10 work is UNCOMMITTED; base commit `c160087`. Phase 10 sources are marked SRC (read by the author, not executed), STATE ([Phase 10 STATE.md](agent-runs/phase-10/STATE.md), the orchestrator's ledger) and LOG (a file in `target/phase10-logs/`). The author ran no sbt and no test. The latest `storage/test` run is `storage-c2.log` line 433: "Tests: succeeded 324, failed 0, canceled 4, ignored 0, pending 0", line 439 `EXIT=0`. No full `sbt check` has run in Phase 10 yet. Everything else in this file is the Phase 7 text, unchanged. The REST services that use these stores are described in [services.md](services.md).
+
 | Mark | Meaning |
 |---|---|
 | REPORT-01 to REPORT-05 | quoted from `docs/agent-runs/phase-07/reports/0N-*.md`, with the section number. Agent-reported, not replayed by the author |
@@ -73,11 +75,32 @@ The openCypher statement text is UNVERIFIED against a real Neptune; it is exerci
 
 ### 3.3 Operational items (DynamoDB)
 
-Uniform shape across the five operational tables: `pk` (S), `sk` (S, only where the design has a sort key), `record` (M, the core record written from its canonical JSON), `contentHash` (S), `revision` (N), `recordType` (S), `sourceRunId` (S), `provenanceDepth` (S), and `expiresAt` (N) only where a time-to-live is permitted (REPORT-01 section 4).
+Uniform shape across the eight operational tables (five since Phase 7, three added in Phase 10): `pk` (S), `sk` (S, only where the design has a sort key), `record` (M, the core record written from its canonical JSON), `contentHash` (S), `revision` (N), `recordType` (S), `sourceRunId` (S), `provenanceDepth` (S), and `expiresAt` (N) only where a time-to-live is permitted (REPORT-01 section 4; for Phase 10, SRC `modules/storage/src/main/scala/scholarchain/storage/dynamodb/DynamoItems.scala` lines 61 to 108).
+
+**Phase 10 tables (updated 2026-11-11).** Core configuration version 3 adds the closed `OperationalTable` cases `QUERY_JOB`, `IDEMPOTENCY` and `EVIDENCE_INDEX` (SRC `modules/core/src/main/scala/scholarchain/core/model/Operational.scala` lines 151 to 188), each with its own store in `DynamoOperationalStore.scala` (SRC lines 452 to 536):
+
+| Table | Record | Config key | Keys (`pk` / `sk`) | Written how | Time-to-live |
+|---|---|---|---|---|---|
+| `QUERY_JOB` | `QueryJob` | `dynamodb.queryJobTable` | `jobId` / none | revisioned: first write `IfAbsent` at revision 1, every update `IfRevisionMatches(r)` with a record at `r + 1` that passes core `QueryJob.transitionErrors` against the stored job, checked before any write; a stale revision is a CONFLICT and the stored job is untouched | permitted; written exactly when the job carries `expiresAtEpochSeconds` |
+| `IDEMPOTENCY` | `IdempotencyRecord` | `dynamodb.idempotencyTable` | `keyHash` / none | immutable: `IfAbsent` only; of two writers on one new key exactly one is INSERTED, the other UNCHANGED (identical record) or CONFLICT | REQUIRED on every item (`DynamoItems.TimeToLiveRequired`); an item without it is refused on write and on read |
+| `EVIDENCE_INDEX` | `EvidenceIndex` | `dynamodb.evidenceIndexTable` | `evidenceId` / `bundleId` | immutable: `IfAbsent` only; `bundlesOf(evidenceId, limit)` is one bounded partition read in bundle-ID order | permitted; written exactly when the entry carries `expiresAtEpochSeconds` |
+
+An index entry is a pointer, never the evidence: the services read the item from the persisted bundle and check the entry against it (SRC `modules/core/src/main/scala/scholarchain/core/model/QueryJobs.scala` lines 540 to 646). rag writes the entries without a time-to-live (SRC `modules/rag/src/main/scala/scholarchain/rag/runtime/AuditStage.scala` line 369). The idempotency record holds no raw key, no request body and no status (human decision 13 of Phase 10, STATE step b).
+
+**Read-back verification on all eight stores (Phase 10).** Every point read and every partition read of every operational store decodes the record through its core codec and then checks it against the item that carried it (SRC `DynamoOperationalStore.scala` lines 92 to 101 and 224; `DynamoItems.verifiedRecordOf`, `DynamoItems.scala` lines 288 to 349). An item is refused when its `pk` and `sk` are not the key derived from the record's own identity fields or not the key it was read under, or when its `expiresAt` disagrees with the record's time-to-live field: present on an audit table, absent where the record carries a value or where the table requires one, present where the record carries none, or a different value. STATE step c records this as a risk: the check now also applies to the five Phase 7 stores, and rag and tests were not run against it at the time. Later runs passed: `rag/test` 249 succeeded (LOG `rag.log` line 277) and `crossModuleTests/test` 653 succeeded, 0 failed (LOG `cross-module-rerun.log` line 932).
+
+**Configuration version 3** (SRC `modules/core/src/main/scala/scholarchain/core/config/ScholarChainConfig.scala` lines 154 to 168): `CurrentVersion = 3`, and only version 3 is supported. It adds six REQUIRED keys: `dynamodb.queryJobTable`, `dynamodb.idempotencyTable`, `dynamodb.evidenceIndexTable`, `operations.jobDeadlineMs`, `operations.queryJobTtlSeconds`, `operations.idempotencyTtlSeconds`. A version 2 file is refused, as a version 1 file was refused by version 2. The loader requires `jobDeadlineMs >= synchronousDeadlineMs` and `idempotencyTtlSeconds <= queryJobTtlSeconds`, "a replay must find its job" (lines 645 to 664). The bearer token variable names are not configuration keys (human decision 14 of Phase 10, [services.md](services.md) section 7).
 
 ### 3.4 Analytics serving items (DynamoDB)
 
 `recordKey` (S), `windowId` (S), `outputTable` (S), `recordType` (S), `record` (M), `contentHash` (S), `identityPolicyVersion`, `graphPolicyVersion`, `sourceRunId`, `loadRunId`, `provenanceDepth` (REPORT-01 section 4).
+
+### 3.5 Local in-memory clients (Phase 10, added 2026-11-11)
+
+Two main-scope classes let the services composition root run with no AWS (STATE steps c and c2). Both are **memory-only, lose their state when dropped, and must not back a deployed service** (their own scaladocs say so).
+
+- **`LocalDynamoDbClient`** (SRC `modules/storage/src/main/scala/scholarchain/storage/dynamodb/LocalDynamoDbClient.scala` lines 17 to 42). An in-memory implementation of the SDK's own `DynamoDbClient` interface, so the same `DynamoOperationalStore` adapters run unchanged over it: the same key derivation, item shape, conditional writes and read-back checks. `putItem` evaluates the two condition forms the adapters send and refuses an unconditional put or any other expression. `getItem` is a point read; `query` reads one partition in sort-key order up to the limit. Every other operation throws `UnsupportedOperationException`: no delete, no update expression, no batch write, no table operation. All three operations synchronize on the client, so two concurrent put-if-absent writers of one key see exactly one INSERTED. The author found no time-to-live handling in it (AUTHOR, `grep` for `ttl`, `TTL` and `expires` found nothing), so a local item never expires (ASSUMPTION from that grep). STATE step c: added beyond the brief; the orchestrator accepted it as needed for the composition root.
+- **`LocalObjectStore`** (SRC `modules/storage/src/main/scala/scholarchain/storage/s3/LocalObjectStore.scala`). A no-argument `ObjectStorePort` that wraps the real `S3ObjectStore` over a private in-memory S3 client, so the request validation, the content-hash comparison (INSERTED, UNCHANGED, CONFLICT), the provenance metadata encoding and its 1,536-character cap, the read-back hash check and the page bound are those of the deployed adapter. Every method synchronizes on the store, so a put's read and write are one step. No delete. Memory is unbounded (STATE step c2). STATE step c2 records 12 new tests and the agent assumption that its "AuditStage port" test checks the port at the key layout only, not rag's `AuditStage`.
 
 ## 4. Partition and sort keys per table
 
@@ -90,12 +113,17 @@ Core fixes the identity fields; which field becomes which key half was storage-e
 | QUERY_SESSION | `queryId` | none | read and update one session |
 | EVIDENCE_BUNDLE | `bundleId` | none | read one bundle by its content-derived identifier |
 | ARTIFACT_REGISTRY | `bucket`, `objectKey` | `contentHash` | is this content registered and which run wrote it (get); every registered version of one key (query) |
+| QUERY_JOB (Phase 10) | `jobId` | none | read and update one job (SRC `DynamoItems.scala` lines 130 to 131) |
+| IDEMPOTENCY (Phase 10) | `keyHash` | none | look up one key hash (SRC lines 132 to 133) |
+| EVIDENCE_INDEX (Phase 10) | `evidenceId` | `bundleId` | the bundles that hold one evidence ID (bounded query); one entry (get) (SRC lines 134 to 135) |
 
 Stored attribute names are uniformly `pk` and `sk`. Composite values join with `#`; a key part containing `#` is refused (REPORT-01 section 5).
 
 **Analytics serving table `scholarchain-analytics`.** Partition key `recordKey = <table wire name>#<identity values>`, sort key `windowId` (the row's own `windowId`, else the manifest reference's window, else `all`). Both attribute names come from the Phase 6 manifest. The loader refuses a manifest whose partition key differs, and, after the step (f) repair, one whose sort key differs (section 8, defect 4). Identity fields per analytic table: CANONICAL_RESEARCHERS `researcherId`; COAUTHOR_EDGES `edgeId`; RESEARCHER_METRICS `researcherId`; COMPONENTS `componentId`; COMPONENT_SUMMARIES whole table (one row per window); COMMUNITY_MEMBERSHIPS `researcherId`; COMMUNITY_SUMMARIES `communityId`; CROSS_COMMUNITY_EDGES `communityA` plus `communityB`; BRIDGE_MEASURES `researcherId`; K_CORE_SUMMARIES whole table; PATH_EVIDENCE `pathId`; PATH_LENGTH_ESTIMATES `componentId` (REPORT-01 section 5).
 
 **Time to live.** `expiresAt` is written only for ENTITY_LINK_CACHE and QUERY_SESSION, the two rebuildable tables whose `OperationalTable.ttlField` is defined. The three audit tables (run ledger, evidence bundles, artifact registry) carry none, and a value on them is refused. The serving table has none (REPORT-01 section 5).
+
+*Updated 2026-11-11 for Phase 10:* the three Phase 10 tables also define `ttlField` (`expiresAtEpochSeconds`), so five tables now permit `expiresAt`: ENTITY_LINK_CACHE, QUERY_SESSION, QUERY_JOB, IDEMPOTENCY and EVIDENCE_INDEX. IDEMPOTENCY requires it on every item. The three audit tables still carry none (SRC `modules/core/src/main/scala/scholarchain/core/model/Operational.scala` lines 105 to 188; `DynamoItems.scala` lines 75 to 95). The stored value is checked against the record on every read (section 3.3).
 
 Observed key behaviour on real data: 12,810 serving items stored for 12,810 rows read, with no key collisions across 254 table references (REPORT-03 section 2). That is against in-memory fakes.
 
@@ -280,8 +308,8 @@ Stated as assumptions in REPORT-01 (assumptions paragraph): that the service acc
 
 There are none inside this module, by design (REPORT-01 section 12).
 
-- No port or adapter offers delete, truncate, drop, remove or purge. `Phase7GateSpec` reflects over the method names of the five core ports and four adapters and asserts none contains those words.
-- Rows leave a table only through its own time-to-live, which exists for the two rebuildable tables and is refused on the three audit tables.
+- No port or adapter offers delete, truncate, drop, remove or purge. `Phase7GateSpec` reflects over the method names of the five core ports and four adapters and asserts none contains those words. (That is the Phase 7 test as reported. The author did not check whether it was extended to the three Phase 10 stores. By reading, `LocalDynamoDbClient` and `LocalObjectStore` implement no delete, section 3.5.)
+- Rows leave a table only through its own time-to-live, which exists for the two rebuildable tables and is refused on the three audit tables. Since Phase 10 the time-to-live also exists for the query job, idempotency and evidence index tables (section 4).
 - A conflicting element is reported and left alone, never replaced.
 - The bulk-load generator writes files and a manifest and starts no loader job.
 - The integration tests delete nothing. Everything they write is run scoped under a prefix naming that test run, bounded to at most 4 objects, 4 vectors and 4 graph elements, so a rerun is idempotent.
@@ -331,7 +359,7 @@ These began as report 05's open findings 1 to 3. Items 1 to 4 are restated below
 
 ## 13. `ResearcherMetricCache`: a recommendation awaiting the human's decision
 
-This is storage-engineer's analysis and recommendation. It is NOT a decision. The decision is outstanding (STATE.md, open items). The table was not created, and `DynamoDbConfig` in core carries only the five tables, so adding it later is a core change with a reviewed diff (REPORT-01 section 13).
+This is storage-engineer's analysis and recommendation. It is NOT a decision. The decision is outstanding (STATE.md, open items). The table was not created, and `DynamoDbConfig` in core carries only the five tables, so adding it later is a core change with a reviewed diff (REPORT-01 section 13). *Updated 2026-11-11:* since Phase 10 `DynamoDbConfig` carries eight tables (section 3.3); `ResearcherMetricCache` is still not one of them (SRC `ScholarChainConfig.scala` lines 46 to 55).
 
 - **The access pattern:** collaboration metrics of researcher X in window W, as a bounded point read inside `operations.synchronousDeadlineMs`.
 - **What already answers it.** (1) The serving table: `recordKey = RESEARCHER_METRICS#<researcherId>`, sort key `windowId`, one point read of a row Spark precomputed. A test demonstrates the read returning a `ResearcherMetrics` equal to the input. (2) The graph query `GraphQueryName.ResearcherMetricsById`, which aggregates at query time: strictly more expensive, useful as a cross-check.
@@ -345,6 +373,8 @@ Whatever is decided, every metric row is conditional on the untuned `er-research
 ## 14. Link check
 
 Run by the author on 2026-11-10 after the update: every relative Markdown link target in this file was tested for existence with a shell `-e` check. All 12 distinct targets exist: `agent-runs/phase-07/STATE.md`, `command-output.md`, `human-decision.md`, reports `01`, `03`, `04`, `05`, `06`, `agents.md`, `entity-resolution.md`, `hadoop-jobs.md`, `spark-jobs.md`. No broken link. Section anchors were not used. No link-check tool exists in the repository tooling that the author found; the shell check is the method. Command replay: none. This document has no reproduction commands, and `sbt` was not run; the `sbt check` results are cited from `command-output.md`.
+
+Phase 10 update (2026-11-11): two links were added, `agent-runs/phase-10/STATE.md` and `services.md`. Both targets were checked to exist with the Read and Glob tools (no shell `-e` check this time). Command replay: none.
 
 ## 15. Contradictions and gaps in the sources
 

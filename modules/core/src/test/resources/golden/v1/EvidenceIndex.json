@@ -1,0 +1,24 @@
+{
+  "bundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+  "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+  "evidenceType": "GRAPH_PATH",
+  "expiresAtEpochSeconds": null,
+  "indexedAt": "2026-11-11T09:00:03Z",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "schemaVersion": 1
+}

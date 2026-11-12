@@ -110,10 +110,19 @@ class ClaimTextLimitSpec extends AnyFunSuite with Matchers with org.scalatest.Lo
     }
   }
 
-  /** The base review with `rendered` replaced, and one passed statement per sentence. */
+  /**
+   * The base review with `rendered` replaced, and one passed statement per sentence, settled at
+   * answer ordinal 0 so that its persisted action, shown-text hash and ordinal describe what the
+   * new sentences show (VerificationReport version 2).
+   */
   private def withSentences(rs: Vector[RenderedStatement]): ClaimReview = {
     val r = base.reviews.head
-    r.copy(passed = Vector.fill(rs.map(_.statements).sum)(r.passed.head), rendered = rs)
+    ClaimVerificationAgent
+      .settle(
+        r.copy(passed = Vector.fill(rs.map(_.statements).sum)(r.passed.head), rendered = rs),
+        0
+      )
+      .fold(e => throw new AssertionError(e), identity)
   }
 
   private def compose(reviews: ClaimReview*): AnswerResponse = {
@@ -164,16 +173,19 @@ class ClaimTextLimitSpec extends AnyFunSuite with Matchers with org.scalatest.Lo
     claim.text.split("(?<=more\\.) ").toVector shouldBe longSentences.take(k).map(_.text)
     longSentences.drop(k).foreach(s => claim.text should not include s.text)
     // VERIFIED statements, but the answer shows the claim WEAKENED with a fixed note that names
-    // how many statements are not shown.
+    // how many statements are not shown. Since VerificationReport version 2 (Phase 10, L3) the
+    // persisted action is the shown one, WEAKENED, not KEPT.
     claim.verificationStatus shouldBe VerificationStatus.Verified
-    review.verification.action shouldBe ClaimAction.Kept
+    review.verification.action shouldBe ClaimAction.Weakened
     review.shownAction shouldBe ClaimAction.Weakened
     review.notShownForLength shouldBe longSentences.size - k
     claim.uncertainty shouldBe Some(
       AnswerComposer.lengthUncertainty(longSentences.size - k, longSentences.size)
     )
     claim.uncertainty.get should include(s"${longSentences.size - k} of the ${longSentences.size}")
-    answer.uncertainty.get should include("leading whole sentences")
+    answer.uncertainty.get should include(
+      "shown only in part, as those of their whole sentences that fit the claim text limit"
+    )
     // Evidence: exactly the items of the shown sentences, none of the dropped ones.
     claim.evidenceIds.toSet shouldBe longSentences.take(k).flatMap(_.evidenceIds).toSet
     // The full rendering stays in the in-memory records.
@@ -225,6 +237,7 @@ class ClaimTextLimitSpec extends AnyFunSuite with Matchers with org.scalatest.Lo
     val r = withSentences(longSentences.take(2))
     r.shownText shouldBe Some(ClaimRenderer.join(longSentences.take(2)))
     r.shownAction shouldBe ClaimAction.Kept
+    r.verification.action shouldBe ClaimAction.Kept
     r.notShownForLength shouldBe 0
     compose(r).claims.loneElement.uncertainty shouldBe None
   }

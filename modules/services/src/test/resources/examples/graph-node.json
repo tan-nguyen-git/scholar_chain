@@ -1,0 +1,9 @@
+{
+  "nodeId": "orcid:0000-0002-1825-0097",
+  "nodeType": "Researcher",
+  "properties": {
+    "nodeLabel": "Researcher",
+    "sourceRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b"
+  },
+  "neighbors": "/v1/graph/nodes/orcid:0000-0002-1825-0097/neighbors"
+}

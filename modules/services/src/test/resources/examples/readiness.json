@@ -1,0 +1,8 @@
+{
+  "status": "ready",
+  "checks": [
+    { "name": "graph", "status": "ok", "breaker": "CLOSED" },
+    { "name": "query-jobs", "status": "ok", "breaker": "CLOSED" },
+    { "name": "language-model", "status": "not-probed", "breaker": "CLOSED" }
+  ]
+}

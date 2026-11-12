@@ -4,11 +4,14 @@ import scholarchain.core.model.{
   ArtifactRegistry,
   EntityLinkCache,
   EvidenceBundle,
+  EvidenceIndex,
   IdempotencyOutcome,
+  IdempotencyRecord,
   KeySpec,
   LinkKind,
   ObjectPointer,
   OperationalTable,
+  QueryJob,
   QuerySession,
   RunLedger
 }
@@ -79,7 +82,7 @@ object WriteResult {
  */
 trait OperationalStorePort[A] {
 
-  /** Which of the five tables this port serves. */
+  /** Which operational table this port serves. */
   def table: OperationalTable
 
   /** The logical table name from configuration (`table.configKey`), never an ARN. */
@@ -193,4 +196,45 @@ trait ArtifactRegistryStore extends OperationalStorePort[ArtifactRegistry] {
   final def table: OperationalTable = OperationalTable.ArtifactRegistry
 
   def byPointer(pointer: ObjectPointer): StorageResult[Option[ArtifactRegistry]]
+}
+
+/**
+ * Query jobs (Phase 10): one item per job. Access pattern the key design must support: read and
+ * update one job by its ID. Items are revisioned: the first write is `IfAbsent` at revision 1, and
+ * every update is `IfRevisionMatches(previous.revision)` with a record that passes
+ * [[scholarchain.core.model.QueryJob.transitionErrors]]. Disposable: the table may carry a
+ * time-to-live.
+ */
+trait QueryJobStore extends OperationalStorePort[QueryJob] {
+  final def table: OperationalTable = OperationalTable.QueryJob
+
+  def byJobId(jobId: String): StorageResult[Option[QueryJob]]
+}
+
+/**
+ * Idempotency records (Phase 10): one item per key hash. Access pattern: read one record by its key
+ * hash in one point read. Items are immutable, so `IfAbsent` is the only write: an INSERTED outcome
+ * claims the key, and a CONFLICT means another request holds it (read it and decide again,
+ * [[scholarchain.core.model.IdempotencyRecord.decide]]). Every item expires through its
+ * time-to-live field.
+ */
+trait IdempotencyStore extends OperationalStorePort[IdempotencyRecord] {
+  final def table: OperationalTable = OperationalTable.Idempotency
+
+  def byKeyHash(keyHash: String): StorageResult[Option[IdempotencyRecord]]
+}
+
+/**
+ * The evidence index (Phase 10): one item per (evidence ID, bundle ID). Access patterns: list the
+ * bundles that hold one evidence ID, bounded by `limit` ([[OperationalStorePort.MaxQueryLimit]]),
+ * and read one (evidence ID, bundle ID) entry. Items are immutable (`IfAbsent` only) and
+ * rebuildable from the bundles, so the table may carry a time-to-live. An entry is a pointer: the
+ * evidence is read from the bundle through [[EvidenceBundleStore]].
+ */
+trait EvidenceIndexStore extends OperationalStorePort[EvidenceIndex] {
+  final def table: OperationalTable = OperationalTable.EvidenceIndex
+
+  def bundlesOf(evidenceId: String, limit: Int): StorageResult[Vector[EvidenceIndex]]
+
+  def entry(evidenceId: String, bundleId: String): StorageResult[Option[EvidenceIndex]]
 }

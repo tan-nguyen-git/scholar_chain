@@ -145,18 +145,24 @@ object ShownTextSupport {
              else Vector(s"claim ${c.ordinal}: a length note on a claim shown whole"))
       }
     }
-    // A KEPT or WEAKENED review is shown exactly when one of its sentences fits whole.
-    val fitProblems = reviews
-      .filter(rv =>
-        rv.verification.action == ClaimAction.Kept || rv.verification.action == ClaimAction.Weakened
-      )
-      .flatMap { rv =>
-        expectedSentences(r, rv).toOption.toVector.flatMap { sentences =>
-          val fits = wholeSentenceFit(sentences)._1.nonEmpty
-          if (r.answer.isEmpty || rv.shown == fits) Vector.empty
-          else Vector(s"'${rv.modelText}': shown=${rv.shown}, but a whole sentence fits=$fits")
-        }
+    // A review whose STATUS allows showing it (VERIFIED, or PARTIALLY_SUPPORTED) is shown exactly
+    // when one of its sentences fits whole. Phase 10 (VerificationReport version 2): the filter
+    // reads the status, not the persisted action, because a claim with no fitting sentence is now
+    // persisted REMOVED, and an action filter would silently stop covering it.
+    val showable = reviews.filter(rv =>
+      rv.verification.status == VerificationStatus.Verified ||
+        rv.verification.status == VerificationStatus.PartiallySupported
+    )
+    val fitProblems = showable.flatMap { rv =>
+      expectedSentences(r, rv).toOption.toVector.flatMap { sentences =>
+        val fits = wholeSentenceFit(sentences)._1.nonEmpty
+        if (r.answer.isEmpty || rv.shown == fits) Vector.empty
+        else Vector(s"'${rv.modelText}': shown=${rv.shown}, but a whole sentence fits=$fits")
       }
+    }
+    val actionProblems =
+      if (r.answer.isEmpty) Vector.empty
+      else shownActionProblems(r, claims, reviews)
     val emptyShown = reviews
       .filter(rv => rv.passed.isEmpty && rv.shown)
       .map(rv => s"'${rv.modelText}' is shown with no passed statement")
@@ -172,8 +178,70 @@ object ShownTextSupport {
       t <- whole
       if rv.modelText.length >= 12 && t.contains(rv.modelText)
     } yield s"the model's text '${rv.modelText}' is in the answer summary or uncertainty"
-    countProblem ++ pairProblems ++ fitProblems ++ emptyShown ++ modelTextShown ++
-      modelTextInSummary
+    countProblem ++ pairProblems ++ fitProblems ++ actionProblems ++ emptyShown ++
+      modelTextShown ++ modelTextInSummary
+  }
+
+  /**
+   * The PERSISTED action of every review against the decided version 2 rule (Phase 10, core
+   * `ClaimVerification` and `permittedActions`), with the fit computed HERE ([[wholeSentenceFit]]):
+   *   - VERIFIED: KEPT when every sentence fits, WEAKENED when some but not all fit, REMOVED when
+   *     none fits (or nothing renders);
+   *   - PARTIALLY_SUPPORTED: WEAKENED when a sentence fits, REMOVED otherwise (never KEPT);
+   *   - UNSUPPORTED, CONTRADICTED, NOT_CHECKED: REMOVED (LABELLED is not used by the workflow);
+   *   - a shown review records `shownTextHash` = `StableIds.textHash` of exactly the AnswerClaim
+   *     text at its `shownOrdinal`, and the shown ordinals are 0..k-1 in draft order; a REMOVED
+   *     review records neither.
+   */
+  def shownActionProblems(
+      r: WorkflowResult,
+      claims: Vector[AnswerClaim],
+      reviews: Vector[ClaimReview]
+  ): Vector[String] = {
+    val perReview = reviews.flatMap { rv =>
+      val v = rv.verification
+      val sentences = expectedSentences(r, rv).getOrElse(Vector.empty)
+      val (in, out) = wholeSentenceFit(sentences)
+      val expected = v.status match {
+        case VerificationStatus.Verified =>
+          if (in.isEmpty) ClaimAction.Removed
+          else if (out.isEmpty) ClaimAction.Kept
+          else ClaimAction.Weakened
+        case VerificationStatus.PartiallySupported =>
+          if (in.isEmpty) ClaimAction.Removed else ClaimAction.Weakened
+        case _ => ClaimAction.Removed
+      }
+      val actionProblem =
+        if (v.action == expected) Vector.empty
+        else
+          Vector(
+            s"'${rv.modelText}': ${v.status.wire} persisted ${v.action.wire}, the rule gives " +
+              expected.wire
+          )
+      val hashProblem =
+        if (expected == ClaimAction.Removed)
+          (if (v.shownTextHash.isEmpty && v.shownOrdinal.isEmpty) Vector.empty
+           else Vector(s"'${rv.modelText}': REMOVED but records a shown text hash or ordinal"))
+        else
+          v.shownOrdinal match {
+            case Some(k) if k >= 0 && k < claims.size =>
+              val want = scholarchain.core.ids.StableIds.textHash(claims(k).text)
+              (if (v.shownTextHash.contains(want)) Vector.empty
+               else
+                 Vector(
+                   s"'${rv.modelText}': shownTextHash is not the hash of the answer claim $k text"
+                 )) ++
+                (if (claims(k).text == ClaimRenderer.join(in)) Vector.empty
+                 else Vector(s"'${rv.modelText}': answer claim $k is not this review's fit"))
+            case other => Vector(s"'${rv.modelText}': shown, but its answer ordinal is $other")
+          }
+      actionProblem ++ hashProblem
+    }
+    val ordinals = reviews.flatMap(_.verification.shownOrdinal)
+    val dense =
+      if (ordinals == ordinals.indices.toVector) Vector.empty
+      else Vector(s"shown ordinals $ordinals are not 0..k-1 in draft order")
+    perReview ++ dense
   }
 
   private def isWordChar(c: Char): Boolean = c.isLetterOrDigit || c == '_'

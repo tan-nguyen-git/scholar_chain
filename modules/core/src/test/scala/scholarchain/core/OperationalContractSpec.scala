@@ -8,8 +8,9 @@ import scholarchain.core.model.*
 import scholarchain.core.validation.{ErrorCode, Validation, Validator}
 
 /**
- * Module contract tests for the five operational tables: the table declarations, the key-design
- * contract, and the validators of the four new records.
+ * Module contract tests for the operational tables: the table declarations, the key-design
+ * contract, and the validators of the Phase 7 records. The Phase 10 records are tested in
+ * [[QueryJobContractSpec]].
  */
 class OperationalContractSpec extends AnyFunSuite with Matchers {
   import Fixtures.*
@@ -21,21 +22,57 @@ class OperationalContractSpec extends AnyFunSuite with Matchers {
 
   // ---- Table declarations ------------------------------------------------------------------------
 
-  test("the five tables of the spec are declared, and only those") {
+  test("the five tables of the spec and the three service tables are declared, and only those") {
     OperationalTable.values.map(_.wire).toSet shouldBe Set(
       "RUN_LEDGER",
       "ENTITY_LINK_CACHE",
       "QUERY_SESSION",
       "EVIDENCE_BUNDLE",
-      "ARTIFACT_REGISTRY"
+      "ARTIFACT_REGISTRY",
+      "QUERY_JOB",
+      "IDEMPOTENCY",
+      "EVIDENCE_INDEX"
     )
     OperationalTable.values.map(_.recordType).toSet shouldBe Set(
       "RunLedger",
       "EntityLinkCache",
       "QuerySession",
       "EvidenceBundle",
-      "ArtifactRegistry"
+      "ArtifactRegistry",
+      "QueryJob",
+      "IdempotencyRecord",
+      "EvidenceIndex"
     )
+  }
+
+  test("the service tables' identity fields, configuration keys and write modes") {
+    import OperationalTable.*
+    Vector(QueryJob, Idempotency, EvidenceIndex).map(t =>
+      (t.wire, t.configKey, t.identityFields, t.ttlField, t.revisioned)
+    ) shouldBe Vector(
+      ("QUERY_JOB", "dynamodb.queryJobTable", Vector("jobId"), Some("expiresAtEpochSeconds"), true),
+      (
+        "IDEMPOTENCY",
+        "dynamodb.idempotencyTable",
+        Vector("keyHash"),
+        Some("expiresAtEpochSeconds"),
+        false
+      ),
+      (
+        "EVIDENCE_INDEX",
+        "dynamodb.evidenceIndexTable",
+        Vector("evidenceId", "bundleId"),
+        Some("expiresAtEpochSeconds"),
+        false
+      )
+    )
+    valid(KeySpec(QueryJob, Vector("jobId"), Vector.empty)) shouldBe true
+    valid(KeySpec(Idempotency, Vector("keyHash"), Vector.empty)) shouldBe true
+    valid(KeySpec(EvidenceIndex, Vector("evidenceId"), Vector("bundleId"))) shouldBe true
+    codesOf(KeySpec(EvidenceIndex, Vector("evidenceId"), Vector.empty)) shouldBe
+      Set(ErrorCode.Invariant)
+    codesOf(KeySpec(Idempotency, Vector("keyHash"), Vector("requestFingerprint"))) shouldBe
+      Set(ErrorCode.Invariant)
   }
 
   test("every operational table names a core record type that has a schema family") {
@@ -56,7 +93,7 @@ class OperationalContractSpec extends AnyFunSuite with Matchers {
 
   test("a time-to-live is permitted only where the rows are rebuildable") {
     OperationalTable.values.filter(_.ttlPermitted).map(_.wire).toSet shouldBe
-      Set("ENTITY_LINK_CACHE", "QUERY_SESSION")
+      Set("ENTITY_LINK_CACHE", "QUERY_SESSION", "QUERY_JOB", "IDEMPOTENCY", "EVIDENCE_INDEX")
     OperationalTable.values.filter(_.ttlPermitted).foreach { t =>
       withClue(t.wire)(t.ttlField shouldBe Some("expiresAtEpochSeconds"))
     }
@@ -67,7 +104,7 @@ class OperationalContractSpec extends AnyFunSuite with Matchers {
 
   test("only the tables whose items are updated in place are revisioned") {
     OperationalTable.values.filter(_.revisioned).map(_.wire).toSet shouldBe
-      Set("RUN_LEDGER", "QUERY_SESSION")
+      Set("RUN_LEDGER", "QUERY_SESSION", "QUERY_JOB")
   }
 
   // ---- Key design --------------------------------------------------------------------------------

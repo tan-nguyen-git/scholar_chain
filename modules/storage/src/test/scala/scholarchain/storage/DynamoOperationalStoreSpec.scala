@@ -9,9 +9,10 @@ import scholarchain.storage.dynamodb.*
 import scholarchain.storage.fakes.FakeDynamoDbClient
 
 /**
- * The five operational tables: the declared key design, the conditional writes including the
- * failure path, the time-to-live rule, and the serialization round trip through the hand-written
- * `AttributeValue` maps.
+ * The operational tables (five since Phase 7, eight since Phase 10; the three Phase 10 tables have
+ * their own feature tests in `Phase10OperationalStoreSpec`): the declared key design, the
+ * conditional writes including the failure path, the time-to-live rule, and the serialization round
+ * trip through the hand-written `AttributeValue` maps.
  */
 final class DynamoOperationalStoreSpec extends AnyFreeSpec with Matchers {
   private val runLedgerTable = "scholarchain-run-ledger"
@@ -29,7 +30,11 @@ final class DynamoOperationalStoreSpec extends AnyFreeSpec with Matchers {
       new DynamoEntityLinkCacheStore(linkCacheTable, fake),
       new DynamoQuerySessionStore(sessionTable, fake),
       new DynamoEvidenceBundleStore(bundleTable, fake),
-      new DynamoArtifactRegistryStore(registryTable, fake)
+      new DynamoArtifactRegistryStore(registryTable, fake),
+      // Phase 10: the three tables of the REST services.
+      new DynamoQueryJobStore("scholarchain-query-job", fake),
+      new DynamoIdempotencyStore("scholarchain-idempotency", fake),
+      new DynamoEvidenceIndexStore("scholarchain-evidence-index", fake)
     )
     stores.foreach(store => OperationalStorePort.keyDesignMatchesTable(store) shouldBe empty)
     stores.map(_.table).distinct.size shouldBe OperationalTable.values.length
@@ -196,8 +201,12 @@ final class DynamoOperationalStoreSpec extends AnyFreeSpec with Matchers {
     val ledger = new DynamoRunLedgerStore(runLedgerTable, fake)
     val _ = ledger.write(Fixtures.runLedger, WriteCondition.IfAbsent)
     fake.items(runLedgerTable).head.contains(DynamoItems.TimeToLiveAttribute) shouldBe false
+    // Phase 10 (core step b) adds three disposable or rebuildable tables, each declaring
+    // `expiresAtEpochSeconds` as its time-to-live field; the audit tables are unchanged.
     OperationalTable.values.filter(_.ttlPermitted).map(_.wire).sorted.toVector shouldBe
-      Vector("ENTITY_LINK_CACHE", "QUERY_SESSION")
+      Vector("ENTITY_LINK_CACHE", "EVIDENCE_INDEX", "IDEMPOTENCY", "QUERY_JOB", "QUERY_SESSION")
+    OperationalTable.values.filterNot(_.ttlPermitted).map(_.wire).sorted.toVector shouldBe
+      Vector("ARTIFACT_REGISTRY", "EVIDENCE_BUNDLE", "RUN_LEDGER")
   }
 
   "the stages of one run are read in sort-key order" in {

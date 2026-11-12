@@ -4,6 +4,8 @@ Status: FINAL for Phase 9, dated 2026-11-11, branch `main`. Phase 9 is committed
 
 Author: documentation-engineer (S19, step f). The author did NOT run `sbt`, any test, or any benchmark. Every figure is quoted from a log under `target/phase9-logs/` or from [STATE.md](agent-runs/phase-09/STATE.md) (the orchestrator's evidence ledger), and is cited. Behavioural statements were also checked by reading the Scala source named in each section. Reading source is not executing it.
 
+**Phase 10 update (2026-11-11, documentation-engineer, step h).** Statements that the Phase 10 changes closed or changed are marked "*Phase 10 (2026-11-11)*" in place: section 0 item 4, section 1 (version labels), 3.3, 7.2, 7.5, 7.6, 9, 11 items 5 to 7 and 17, 11.1, and 13. The Phase 9 text is kept as history. Phase 10 sources: [Phase 10 STATE.md](agent-runs/phase-10/STATE.md) (marked STATE-10), logs in `target/phase10-logs/` (marked LOG-10), and the current source (SRC). The Phase 10 work is UNCOMMITTED (base commit `c160087`), and no full `sbt check` has run in Phase 10 yet. The REST services are described in [services.md](services.md).
+
 **File placement.** This is a new file, one per stage family, like [embeddings.md](embeddings.md) and [storage.md](storage.md). There is no docs index and no `README.md` in the repository, so no index link was added.
 
 | Mark | Meaning |
@@ -27,6 +29,7 @@ Related: [Embeddings](embeddings.md) (the vectors semantic retrieval reads), [St
    - **Latest full `sbt check`: the follow-up run, passed** (LOG `check-followup.log`, quoted in section 14.2): `EXIT=0` at line 3191, 1391 s, same eight `Tests:` counts, 0 failed. The earlier run (`check.log`, 1433 s, 13:09) is history (section 14.1). The two-line test edit behind the follow-up had no separate code review (STATE: the orchestrator read the diff).
    - **Code review #4 (narrow re-review of the B1 delta): APPROVE WITH FINDINGS, no blocking item** (STATE, "Review #4"). Review #3 had been REJECT with the one blocking item B1, which review #4 closed by reading. The reviewer ran nothing, so HIGH-1, HIGH-2 and MEDIUM-3 outside the parts it read remain UNVERIFIED by that review. Non-blocking findings L1 to L5 and I1 are not fixed in Phase 9 and are scheduled (section 11, item 17). **L3 is accepted by the human** (decision 17; section 7.6).
    - What the green check does not show: nothing ran against real AWS or Neptune (STATE, "Full `sbt check`"), and no language model was used (item 1).
+   - *Phase 10 (2026-11-11):* the Phase 9 gate status above is history for the tree at `d6c66b3`. Phase 10 changed core, rag, storage and tests (QueryAudit and VerificationReport version 2, sections 7 and 9). The last green full `sbt check` is still the Phase 9 follow-up run; the Phase 10 full check has not run yet (STATE-10, "Human decisions after review #2"). Single-project results since then: `rag/test` "Tests: succeeded 249, failed 0, canceled 0" (LOG-10 `rag.log` line 277, `EXIT=0` line 283) and `crossModuleTests/test` "Tests: succeeded 653, failed 0, canceled 0" (LOG-10 `cross-module-rerun.log` line 932, `EXIT=0` line 935). Deviation L3 is closed in code (section 7.6). Phase 10 code reviews #1 and #2: APPROVE WITH FINDINGS, no blocking item, by reading only (STATE-10).
 5. Every identity in this document is conditional on `er-researcher-v1`, which is untuned and has no gold labels (section 11, item 11).
 
 ## 1. The ten runtime stages
@@ -44,9 +47,9 @@ The workflow is `CollaborationWorkflow.run` (SRC `modules/rag/src/main/scala/sch
 | 7 | `EVIDENCE_BUILDER` | `EvidenceBuilderAgent`, `EvidenceBuilder.scala` | Builds the bounded core `EvidenceBundle` (at most `maxEvidenceItems` 80 items and 60,000 characters of evidence JSON for synthesis). Graph evidence is kept apart from semantic items. A bundle with no deterministic graph evidence beyond identity stops the query (`ABSTAINED_EVIDENCE`) before synthesis. | `rag.build-evidence` |
 | 8 | `ANSWER_SYNTHESIS` | `AnswerSynthesisAgent`, `AnswerSynthesis.scala` | Calls the model with prompt `answer-synthesis` and decodes an `answer-draft` (section 3.2): claims, cited evidence IDs and one typed assertion per checkable statement. The output is decoded strictly and retried within `maxAttempts` (3). | `rag.synthesize-answer` |
 | 9 | `CLAIM_VERIFICATION` | `ClaimVerificationAgent` in `ClaimVerifier.scala`, with `ClaimRenderer.scala` and `AnswerComposer.scala` | Checks every assertion against the bundle, sets a status and action per claim, and renders the shown text from the passed statements (section 7). | `rag.verify-claims` |
-| 10 | `AUDIT` | `AuditStage`, `AuditStage.scala` | Persists the bundle, then the `QueryAudit` record, then the session (section 9). Every outcome is audited, including abstentions and failures. | `rag.audit-query` |
+| 10 | `AUDIT` | `AuditStage`, `AuditStage.scala` | Persists the bundle, then the `QueryAudit` record, then the session (section 9). *Phase 10 (2026-11-11):* the evidence index entries are written between the bundle and the audit (section 9, item 6). Every outcome is audited, including abstentions and failures. | `rag.audit-query` |
 
-Version labels of the stage logic (SRC `RuntimeConfig.scala` lines 21 to 29): `rag-planner-v1`, `rag-resolver-v1`, `rag-graph-evidence-v1`, `rag-semantic-v1`, `rag-fusion-v1`, `rag-synthesis-v1`, `rag-verify-v2`, and `rag-audit-v1`. All of them are written into the audit's `metricVersions` (SRC `CollaborationWorkflow.scala` lines 107 to 119). The verifier label became `rag-verify-v2` in rag round 4 (STATE).
+Version labels of the stage logic (SRC `RuntimeConfig.scala` lines 21 to 29): `rag-planner-v1`, `rag-resolver-v1`, `rag-graph-evidence-v1`, `rag-semantic-v1`, `rag-fusion-v1`, `rag-synthesis-v1`, `rag-verify-v2`, and `rag-audit-v1`. All of them are written into the audit's `metricVersions` (SRC `CollaborationWorkflow.scala` lines 107 to 119). The verifier label became `rag-verify-v2` in rag round 4 (STATE). *Phase 10 (2026-11-11):* the verifier label is now `rag-verify-v3` and the audit label `rag-audit-v2` (SRC `RuntimeConfig.scala` lines 31 and 34; STATE-10 step d).
 
 Only stages 1 and 8 call a model (STATE row c). The workflow composes through core ports only. STATE rows c, "Rag fix" and "Rag review-fix" record orchestrator greps that found no storage, spark, hadoop, entity-resolution or services import in rag.
 
@@ -122,6 +125,8 @@ All are in SRC `RuntimeAgents.scala`:
 - `QueryAudit`.
 
 Five new golden files are under `modules/core/src/test/resources/golden/v1/`: `PromptVersionRecord.json`, `QueryAudit.json`, `ResearcherResolution-ambiguous.json`, `ResearcherResolution-resolved.json` and `VerificationReport.json`. STATE row a notes that `PromptVersionRecord` has no `Provenance`.
+
+*Phase 10 (2026-11-11):* `VerificationReport` and `QueryAudit` are now schema version 2, a breaking change accepted by Phase 10 human decision 13. Version 2 goldens `QueryAudit.json` and `VerificationReport.json` are under `modules/core/src/test/resources/golden/v2/` (AUTHOR, `ls`). STATE-10 step b records that the v1 goldens are kept and refused. `ClaimVerification` gains `shownTextHash` and `shownOrdinal`, and `QueryAudit` gains `claims` (sections 7.6 and 9).
 
 ## 4. Allowed plan operations
 
@@ -262,6 +267,8 @@ SRC `ClaimVerifier.scala`, `ClaimRenderer.scala`, `AnswerComposer.scala`, and co
 
 Permitted actions: `VERIFIED` may only be `KEPT`; `PARTIALLY_SUPPORTED` may be `WEAKENED`, `LABELLED` or `REMOVED`; every other status may be `LABELLED` or `REMOVED` (SRC lines 831 to 836).
 
+*Phase 10 (2026-11-11):* in VerificationReport version 2, `VERIFIED` may be `KEPT`, `WEAKENED` (only a whole-sentence prefix fits the claim text limit) or `REMOVED` (no sentence fits), never `LABELLED`. `KEPT` stays reserved to `VERIFIED`. The other rows are unchanged (SRC `modules/core/src/main/scala/scholarchain/core/model/RuntimeAgents.scala` lines 870 to 888, `ClaimVerification.permittedActions`).
+
 What the workflow does (STATE, rag round 4): `VERIFIED` is KEPT. `PARTIALLY_SUPPORTED` is WEAKENED, showing only the passed statements, or REMOVED if none can be shown. `CONTRADICTED`, `UNSUPPORTED` and `NOT_CHECKED` are REMOVED. **`LABELLED` is no longer used.** Review #3 accepted "removed or weakened" as meeting the spec's "removed, weakened, or explicitly labeled" (STATE).
 
 ### 7.3 Decision 10: unsupported numeric and path claims are removed
@@ -288,11 +295,14 @@ This replaced the earlier word-list and structural text gates, which reviews #1 
   - A claim with no fitting sentence is REMOVED and counted.
   - A claim shown in part gets the fixed note `AnswerComposer.lengthUncertainty`: "WEAKENED: <n> of the <m> supported statement(s) are not shown, because a claim text holds at most 2000 characters and a sentence is never cut; every statement is kept in the verification report." (SRC `AnswerComposer.scala` lines 81 to 84).
 - Shown evidence IDs are those of the shown sentences only (SRC `ClaimVerifier.scala` lines 74 to 79).
+- *Phase 10 (2026-11-11):* the action is now persisted as applied. `ClaimVerifier.shownActionOf` gives REMOVED when no whole sentence fits, and WEAKENED when some sentences are held back for length, also for a VERIFIED claim (SRC `ClaimVerifier.scala` lines 439 to 447). The notes follow the STATUS, not the action: a VERIFIED claim shown in part gets the length note only, with no partial-support note; a PARTIALLY_SUPPORTED claim held back for length gets both (SRC `AnswerComposer.scala` lines 66 to 74). The note text of `lengthUncertainty` is unchanged (SRC `AnswerComposer.scala` lines 91 to 94). STATE-10 step d reports that `ShownActionPersistenceSpec` (12 tests) covers this; that is agent-reported.
 - LOG `cross-module-round6.log` lines 174 to 175: "B1: an over-length path claim shows a whole-sentence prefix, WEAKENED, ids and counts whole"; "B1: a single overlong sentence is dropped; a claim with no fitting sentence is REMOVED".
 
 ### 7.6 Deviation: VERIFIED but shown WEAKENED
 
 Review #4 recorded this as finding L3. The human accepted it on 2026-11-11 (decision 17) until the scheduled core change (section 11, item 17). Core permits only `KEPT` for a `VERIFIED` claim. A fully verified claim that is too long to show whole therefore keeps `VERIFIED` and `KEPT` in the persisted report. The answer carries the WEAKENED note, and `ClaimReview.shownAction` and `ClaimRecord.shownAction` record `WEAKENED` **in memory only** (SRC `ClaimVerifier.scala` lines 50 to 59; STATE rag round 5: "agent-reported, accepted by the orchestrator, scheduled"). Recording WEAKENED in the persisted report needs a core change (section 11, item 7).
+
+*Phase 10 (2026-11-11): closed in code.* Phase 10 human decision 6 ("Do it first") scheduled the core change, and it is done: the persisted action is the action shown. A fully verified claim shown in part is persisted as `VERIFIED` and `WEAKENED`, with `shownTextHash` (the hash of the rendered text shown) and `shownOrdinal` (its answer ordinal) (SRC `modules/core/src/main/scala/scholarchain/core/model/RuntimeAgents.scala` lines 810 to 846; `ClaimVerifier.settle`, SRC `ClaimVerifier.scala` lines 449 to 460). The workflow FAILS the query, with no answer, when the report does not match the answer (`VerificationReport.againstAnswer`; SRC `CollaborationWorkflow.scala` lines 337 to 352). The paragraph above is kept as the Phase 9 history. Evidence: STATE-10 steps b and d (agent-reported contracts and tests); `rag/test` 249 succeeded, 0 failed (LOG-10 `rag.log` line 277). No full `sbt check` has run on it yet.
 
 ## 8. Abstention behaviour
 
@@ -331,6 +341,8 @@ Core `QueryAudit` (SRC `RuntimeAgents.scala` lines 1047 to 1070) records:
 
 The spec's audit list (spec line 1549) maps onto these fields. No field is missing from the code the author read.
 
+*Phase 10 (2026-11-11):* `QueryAudit` is now version 2 and adds `claims`: one `ClaimAuditEntry` per drafted claim, in draft order, holding the claim ID, draft ordinal, status, the action the answer applied, the hash of the model's drafted text, and, for a shown claim, the shown-text hash and answer ordinal. Hashes only, never text. Its status tally equals `verificationCounts`, and an ANSWERED audit shows at least one claim (SRC `RuntimeAgents.scala` lines 1182 to 1207, 1289 to 1325). `AuditStage` checks the audit against the answer (`QueryAudit.againstAnswer`, SRC `AuditStage.scala` lines 287 to 290).
+
 Decision 13 and fix F7 (STATE, rag round 3, and SRC `AuditStage.scala`):
 
 1. **The bundle is written first**, then the audit, then the session. An audit whose bundle store is configured but whose bundle write failed is incomplete.
@@ -342,6 +354,8 @@ Decision 13 and fix F7 (STATE, rag round 3, and SRC `AuditStage.scala`):
    - The persisted report holds only `claimTextHash`, the hash of the model's text (STATE rag round 4).
    - The persisted audit object does not contain the model text, because core `QueryAudit` has no field for it (section 11, item 5).
    - LOG `cross-module-round6.log`, `RenderedAnswerAdversarialSpec`, tests that "persisted audit/S3/Dynamo hold no model text, hash only in report" (STATE round 5). This was checked on fakes only.
+6. *Phase 10 (2026-11-11): the evidence index.* The write order is now the bundle, then the evidence index entries, then the audit record, then the session (SRC `AuditStage.scala` lines 410 to 421). One `EvidenceIndex` entry is written per bundle item, put-if-absent, through the optional `RuntimePorts.evidenceIndex` port, with no time-to-live (SRC `AuditStage.scala` lines 358 to 387). `AuditWrite` gains `indexEntries` and `indexPersisted`. `indexPersisted` is true only when an index store is configured, the bundle was persisted, and the store holds an entry for every bundle item. A failed or conflicting entry write is listed in `errors`, so it leaves the audit incomplete. An index store that is NOT configured is not an error and does not affect `complete`; a caller that needs lookup by evidence ID must check `indexPersisted` itself (SRC `AuditStage.scala` lines 30 to 39). That an absent store is not fatal is the rag-engineer's assumption (STATE-10 step d).
+7. *Phase 10 (2026-11-11): the services fail closed.* For an ANSWERED outcome whose `AuditWrite.complete` or `AuditWrite.indexPersisted` is false, the services record the job FAILED with `DOWNSTREAM_UNAVAILABLE` and return no answer (review finding M5; SRC `modules/services/src/main/scala/scholarchain/services/app/QueryService.scala` lines 354 to 368). Abstentions and rejected plans with an incomplete audit stay SUCCEEDED (review #2 LOW-7, [services.md](services.md) section 17).
 
 Observed sizes, DBLP 1k (LOG `cross-module-round6.log` lines 494 to 512):
 - All 14 questions: "audit metadata provenance base64=624 chars (cap 1536), run-level=true ... complete=true".
@@ -416,9 +430,9 @@ Carried from STATE. None of them is closed by this file.
    - The fake has no `SHORTEST_COAUTHOR_PATH`, and tests use a BFS stand-in (STATE row d).
    - The statement uses an unbounded `COAUTHORED_WITH*` traversal filtered afterwards by `WHERE length(path) <= $maxHops` (SRC `NeptuneStatements.scala` lines 170 to 173). That is finding F9, UNVERIFIED on real Neptune and scheduled for storage-engineer.
    - Phase 7's `maxHops` parameter has no declared constraint (F8, domain-engineer).
-5. **The model text is not persisted.** Only its hash is in the report (section 9). Persisting it needs a core field or an approved extra object (STATE rag round 4, scheduled).
-6. **`claimTextHash` covers the model's text, while the status covers the statements** (N1). The core doc is stale. A rendered-text hash is suggested (STATE review #3, scheduled, core-owned).
-7. **The persisted report cannot say WEAKENED** for a VERIFIED claim shown in part (section 7.6; core-owned, scheduled with N1).
+5. **The model text is not persisted.** Only its hash is in the report (section 9). Persisting it needs a core field or an approved extra object (STATE rag round 4, scheduled). *Phase 10 (2026-11-11): still open as written.* The model text is still persisted by hash only. What changed (N2): the audit now persists one entry per claim with its status, applied action and hashes (section 9), so an explain view no longer needs the in-memory report for those. The per-claim checks and the draft are still not persisted.
+6. **`claimTextHash` covers the model's text, while the status covers the statements** (N1). The core doc is stale. A rendered-text hash is suggested (STATE review #3, scheduled, core-owned). *Phase 10 (2026-11-11): closed in code.* `ClaimVerification.shownTextHash` and `ClaimAuditEntry.shownTextHash` hash the rendered text shown, and the core doc of `claimTextHash` now says it hashes the model's drafted text, which is never shown (SRC `RuntimeAgents.scala` lines 820 to 832).
+7. **The persisted report cannot say WEAKENED** for a VERIFIED claim shown in part (section 7.6; core-owned, scheduled with N1). *Phase 10 (2026-11-11): closed in code* (section 7.6).
 8. **Prompt 1.1.0 is stale** since decision 16. A prompt 1.2.0 with an evaluation is scheduled (N6). STATE also records an open question for the human: whether the strict claim rules suit a hosted model.
 9. **`textPointerBuckets` must be set by the services composition root.** The default is empty and fails closed, so without it semantic retrieval reads nothing (SRC `RuntimeConfig.scala` lines 162 to 167). A pointer to another bucket is dropped as `FOREIGN_POINTER` and never read. LOG `cross-module-round6.log` lines 204 to 212 (`SemanticPointerAdversarialSpec`, in the run that reported 0 failed): "with no allowlisted text bucket (the default), nothing is read and the gap is reported"; "mixed: 3 matches, 2 kept, dropped Map(FOREIGN_POINTER -> 1)".
 10. **The S3 metadata cap of 1,536 is a copy** of `S3ObjectStore.MaxProvenanceMetadataChars`. rag cannot import it, so the composition root must keep the two equal. It is not confirmed against AWS (SRC `RuntimeConfig.scala` lines 79 to 88; storage service limits are UNSOURCED, [storage.md](storage.md) section 9).
@@ -439,6 +453,7 @@ Carried from STATE. None of them is closed by this file.
     - L4 (test): the `ShownTextSupport` oracle reuses the production render, distinct and passed logic, and its `oddCharacters` set is narrower than the N3 set.
     - L5 (test): the wording "re-derivable" in `derive/README.md` overstates what was replayed.
     - I1 (rag, information): `fmt` prints NaN or Infinity. STATE says this is probably unreachable. Listed as scheduled.
+    - *Phase 10 (2026-11-11):* L3 is closed in code (section 7.6). L1, L2, L4, L5 and I1 are not named in the Phase 10 record as done (STATE-10 records no step for them), so they stay scheduled. The test-engineer's Phase 10 shown-text oracles still use the production renderer, as L4 says (STATE-10 step f).
 18. **Rendered-text tests use the production renderer** to rebuild the expected text. They prove "shown = rendering of the passed statements", not that the templates are right. Exact sentences are pinned in a few tests only (STATE round 5).
 
 ### 11.1 Handoff to Phase 10
@@ -450,6 +465,10 @@ Sources: the [Phase 10 work order](agent-runs/phase-10/prompt.md) (a draft until
 - The per-claim report and the draft are not persisted (N2, section 9 item 5). An explain endpoint can show only what the persisted audit holds.
 - Scheduled, not done: L1, L2, L4, L5 and I1 (section 11, item 17); prompt 1.2.0 with an evaluation (item 8); F8 (section 6.2); F9 (item 4); the core change for N1, N2 and L3 (items 5 to 7).
 - Details: [docs/agent-runs/phase-10/prompt.md](agent-runs/phase-10/prompt.md).
+
+*Phase 10 (2026-11-11): what was delivered, and what remains.* The list above is the Phase 9 handoff, kept as history.
+- Delivered (uncommitted, no full `sbt check` yet): `modules/services` now holds the REST services and the composition root ([services.md](services.md)). The composition root sets `textPointerBuckets` to `{storage.ragBucket}` and `maxAuditProvenanceChars` to the S3 adapter's cap (SRC `modules/services/src/main/scala/scholarchain/services/ServiceComposition.scala` lines 85 to 140), so items 9 and 10 are wired there. Items 6 and 7 (N1, L3) are closed in code. The explain endpoint returns only the persisted audit (version 2), and states that it does not re-verify claims ([services.md](services.md) section 11). The services bound F9 by the job deadline: a test "should bound an unbounded shortest-path traversal inside the workflow by the job deadline (F9)" passed on fakes (LOG-10 `services-review-fix.log` line 184). The Neptune statement itself is unchanged and UNVERIFIED on real Neptune.
+- Still open: item 5 (model text persisted by hash only); L1, L2, L4, L5 and I1 (item 17); prompt 1.2.0 with an evaluation (item 8); F8 (section 6.2); the unbounded `SHORTEST_COAUTHOR_PATH` statement itself (item 4); a loader for `RuntimeProjection` labels (item 3); no real language model (item 1).
 
 ## 12. Process notes for the human (STATE, not judged here)
 
@@ -484,7 +503,7 @@ Copied from STATE. Option labels are as chosen by the human in the dialog.
 The note in row 14 is the author's reading: STATE records that rag round 4 deleted the structural gate files under decision 16.
 
 Other recorded deviations:
-- **VERIFIED but shown WEAKENED** (section 7.6). Agent-reported, accepted by the orchestrator, accepted by the human (decision 17), scheduled.
+- **VERIFIED but shown WEAKENED** (section 7.6). Agent-reported, accepted by the orchestrator, accepted by the human (decision 17), scheduled. *Phase 10 (2026-11-11): closed in code; the persisted action is now the action shown (section 7.6).*
 - **`LABELLED` is unused** (section 7.2). Review #3 accepted this.
 - **The model text is persisted by hash only**, although the decision 16 wording says it is "kept only in the audit". In memory and in the report it is kept as text and hash respectively. The persisted audit object holds neither (section 9). Scheduled.
 
@@ -546,3 +565,5 @@ Rules for running them: one sbt JVM at a time, through a launch script under `no
 ## 15. Link check
 
 The relative links in this file were checked with a shell loop on 2026-11-11. The result is in the author's report and is not repeated here as a standing claim.
+
+*Phase 10 (2026-11-11):* the links added in the Phase 10 update (`agent-runs/phase-10/STATE.md`, `services.md`) were checked to exist with the Read and Glob tools. The result is in that author's report.

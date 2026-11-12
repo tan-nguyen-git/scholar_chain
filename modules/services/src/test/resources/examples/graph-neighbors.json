@@ -1,0 +1,21 @@
+{
+  "nodeId": "orcid:0000-0002-1825-0097",
+  "windowId": "range-2015-2025",
+  "depth": 1,
+  "edgeTypes": [
+    "COAUTHORED_WITH"
+  ],
+  "limit": 2,
+  "items": [
+    {
+      "nodeId": "scr:v1:b2e8e463e64e01efa219441f469328dfd439ebe60f8a0ff20d1a57c7953efc4b",
+      "edgeType": "COAUTHORED_WITH",
+      "edgeId": "ge:00000000000000000000000000000000000000000000000000000000000000a1",
+      "jointPublicationCount": 2,
+      "firstCollaborationYear": 2024,
+      "lastCollaborationYear": 2025
+    }
+  ],
+  "nextCursor": "djF8cmFuZ2UtMjAxNS0yMDI1fHNjcjp2MTpiMmU4ZTQ2M2U2NGUwMWVmYTIxOTQ0MWY0NjkzMjhkZmQ0MzllYmU2MGY4YTBmZjIwZDFhNTdjNzk1M2VmYzRi",
+  "scanTruncated": false
+}

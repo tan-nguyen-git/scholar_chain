@@ -6,6 +6,7 @@ import scholarchain.adversarial.ShownTextSupport.*
 import scholarchain.core.ids.StableIds
 import scholarchain.core.json.Json
 import scholarchain.core.model.*
+import scholarchain.endtoend.RuntimeWorlds
 import scholarchain.endtoend.RuntimeWorlds.{Known, queryId}
 import scholarchain.rag.runtime.*
 
@@ -612,6 +613,10 @@ final class RenderedAnswerAdversarialSpec extends AnyFunSuite with Matchers {
     // The report keeps the hash of the model's text, not the text.
     val inReport = r.verification.get.report.results.filter(_.claimId == rv.verification.claimId)
     inReport.map(_.claimTextHash) shouldBe Vector(StableIds.textHash(text))
+    // Phase 10 (N1): the report also pins the text the user SAW, which is the rendering, never the
+    // model's text; the two hashes differ.
+    inReport.map(_.shownTextHash) shouldBe Vector(rv.shownText.map(StableIds.textHash))
+    inReport.flatMap(_.shownTextHash) should not contain StableIds.textHash(text)
     Json.encode(r.verification.get.report).fold(e => fail(e.toString), identity) should
       not include marker
     // The answer, the audit record and every stored object or item hold no model text.
@@ -628,7 +633,7 @@ final class RenderedAnswerAdversarialSpec extends AnyFunSuite with Matchers {
         new String(o.bytes, java.nio.charset.StandardCharsets.UTF_8) should not include marker
       )
     }
-    val tables = Vector("scholarchain-evidence-bundle", "scholarchain-query-session")
+    val tables = RuntimeWorlds.Tables
     tables.map(w.stores.dynamo.size).sum should be > 0
     tables.foreach(t =>
       w.stores.dynamo.items(t).foreach(i => withClue(s"$t: ")(i.toString should not include marker))

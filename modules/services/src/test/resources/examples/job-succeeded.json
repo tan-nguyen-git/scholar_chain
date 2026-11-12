@@ -1,0 +1,25 @@
+{
+  "jobId": "job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "state": "SUCCEEDED",
+  "recordedState": "SUCCEEDED",
+  "stage": "AUDIT",
+  "createdAt": "2026-11-11T09:00:00Z",
+  "updatedAt": "2026-11-11T09:00:03Z",
+  "deadlineAt": "2026-11-11T09:02:00Z",
+  "completedAt": "2026-11-11T09:00:03Z",
+  "overdue": false,
+  "error": null,
+  "result": {
+    "outcome": "ANSWERED",
+    "evidenceBundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+    "answerHash": "sha256:3c33c9e12bf7c6035f7eb5ea5a20d48d5c5d90d7376fbecc42ea1d6bb5c27b69",
+    "answerStored": true,
+    "auditStored": true
+  },
+  "links": {
+    "job": "/v1/jobs/job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+    "result": "/v1/jobs/job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b/result",
+    "explain": "/v1/explain/qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f"
+  }
+}

@@ -438,7 +438,7 @@ class CollaborationWorkflowSpec extends AnyFunSuite with Matchers {
         queryId(124),
         itemSources.toVector,
         RuntimeTransformations.Audit,
-        "rag-audit-v1"
+        RuntimeVersions.Audit
       )
       .toOption
       .get

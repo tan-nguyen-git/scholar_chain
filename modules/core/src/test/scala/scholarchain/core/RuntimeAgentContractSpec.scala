@@ -507,7 +507,9 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
       claim1.evidenceIds,
       Vector.empty,
       existsOnly,
-      action
+      action,
+      if (action.shown) Some(claim1.text) else None,
+      if (action.shown) Some(1) else None
     )
     val labelled = ok(create(ClaimAction.Labelled))
     labelled.status shouldBe VerificationStatus.Unsupported
@@ -548,12 +550,176 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
     codesOf(verification1.copy(status = VerificationStatus.Verified)) should contain(
       ErrorCode.Invariant
     )
-    codesOf(verification2.copy(action = ClaimAction.Kept)) shouldBe Set(ErrorCode.Invariant)
-    codesOf(verification0.copy(action = ClaimAction.Weakened)) shouldBe Set(ErrorCode.Invariant)
+    // UNSUPPORTED may not be KEPT; a KEPT claim is shown, so it also needs its shown text hash
+    codesOf(verification2.copy(action = ClaimAction.Kept)) shouldBe
+      Set(ErrorCode.Invariant, ErrorCode.Missing)
+    codesOf(
+      verification2.copy(
+        action = ClaimAction.Kept,
+        shownTextHash = Some(StableIds.textHash("x")),
+        shownOrdinal = Some(2)
+      )
+    ) shouldBe Set(ErrorCode.Invariant)
+    codesOf(verification0.copy(action = ClaimAction.Labelled)) shouldBe Set(ErrorCode.Invariant)
+    codesOf(verification1.copy(action = ClaimAction.Kept)) shouldBe Set(ErrorCode.Invariant)
     ClaimVerification.permittedActions(VerificationStatus.Unsupported) should not contain
       ClaimAction.Kept
     ClaimVerification.permittedActions(VerificationStatus.Contradicted) should not contain
       ClaimAction.Weakened
+  }
+
+  test("L3: the permitted shown actions per status (VerificationReport version 2)") {
+    import ClaimAction.*
+    ClaimVerification.permittedActions(VerificationStatus.Verified) shouldBe
+      Set(Kept, Weakened, Removed)
+    ClaimVerification.permittedActions(VerificationStatus.PartiallySupported) shouldBe
+      Set(Weakened, Labelled, Removed)
+    for (
+      s <- Vector(
+        VerificationStatus.Unsupported,
+        VerificationStatus.Contradicted,
+        VerificationStatus.NotChecked
+      )
+    ) withClue(s.wire)(ClaimVerification.permittedActions(s) shouldBe Set(Labelled, Removed))
+    // KEPT stays reserved to VERIFIED
+    VerificationStatus.values
+      .filter(_ != VerificationStatus.Verified)
+      .foreach(s => ClaimVerification.permittedActions(s) should not contain Kept)
+    ClaimAction.values.filter(_.shown).toSet shouldBe Set(Kept, Weakened, Labelled)
+  }
+
+  test("L3: a VERIFIED claim shown only as a whole-sentence prefix is recorded as WEAKENED") {
+    val prefix = "Josiah Carberry has 1 distinct coauthor in the 2024 to 2025 window."
+    val partial = ok(
+      ClaimVerification.create(
+        claim0.claimId,
+        0,
+        ModelDraftText0,
+        claim0.evidenceIds,
+        Vector.empty,
+        verification0.checks,
+        ClaimAction.Weakened,
+        Some(prefix),
+        Some(0)
+      )
+    )
+    partial.status shouldBe VerificationStatus.Verified
+    partial.action shouldBe ClaimAction.Weakened
+    partial.shownTextHash shouldBe Some(StableIds.textHash(prefix))
+    // a verified claim none of whose sentences fits is REMOVED, with nothing shown
+    val removed = ok(
+      ClaimVerification.create(
+        claim0.claimId,
+        0,
+        ModelDraftText0,
+        claim0.evidenceIds,
+        Vector.empty,
+        verification0.checks,
+        ClaimAction.Removed,
+        None,
+        None
+      )
+    )
+    removed.status shouldBe VerificationStatus.Verified
+    removed.shownTextHash shouldBe None
+    val report = verificationReport.copy(results =
+      Vector(partial, verification1.copy(shownOrdinal = Some(1)), verification2)
+    )
+    valid(report) shouldBe true
+    ClaimAuditEntry.of(partial).action shouldBe ClaimAction.Weakened
+  }
+
+  test("N1: the model-text hash and the shown-text hash are separate fields") {
+    verification0.claimTextHash shouldBe StableIds.textHash(ModelDraftText0)
+    verification0.shownTextHash shouldBe Some(StableIds.textHash(claim0.text))
+    verification0.claimTextHash should not be verification0.shownTextHash.get
+    verification2.shownTextHash shouldBe None
+    verification2.shownOrdinal shouldBe None
+  }
+
+  test("the shown text hash and answer ordinal are present exactly when the claim is shown") {
+    codesOf(verification0.copy(shownTextHash = None)) shouldBe Set(ErrorCode.Missing)
+    codesOf(verification0.copy(shownOrdinal = None)) shouldBe Set(ErrorCode.Missing)
+    codesOf(verification2.copy(shownTextHash = Some(StableIds.textHash("x")))) shouldBe
+      Set(ErrorCode.Invariant)
+    codesOf(verification2.copy(shownOrdinal = Some(2))) shouldBe Set(ErrorCode.Invariant)
+    codesOf(verification0.copy(shownOrdinal = Some(-1))) shouldBe Set(ErrorCode.NumericRange)
+    codesOf(verification0.copy(shownTextHash = Some("sha256:xyz"))) shouldBe
+      Set(ErrorCode.MalformedId)
+    codesOf(verification0.copy(shownTextHash = null)) should contain(ErrorCode.Missing)
+    // the factory refuses a blank shown text instead of hashing it
+    ClaimVerification
+      .create(
+        claim0.claimId,
+        0,
+        ModelDraftText0,
+        claim0.evidenceIds,
+        Vector.empty,
+        verification0.checks,
+        ClaimAction.Kept,
+        Some("  "),
+        Some(0)
+      )
+      .fold(_.codes, _ => Set.empty) shouldBe Set(ErrorCode.Blank)
+  }
+
+  test("report: the answer ordinals of the shown results are exactly 0..k-1 in draft order") {
+    codesOf(
+      verificationReport.copy(results =
+        Vector(verification0.copy(shownOrdinal = Some(1)), verification1, verification2)
+      )
+    ) shouldBe Set(ErrorCode.Invariant)
+    codesOf(
+      verificationReport.copy(results =
+        Vector(
+          verification0.copy(shownOrdinal = Some(1)),
+          verification1.copy(shownOrdinal = Some(0)),
+          verification2
+        )
+      )
+    ) shouldBe Set(ErrorCode.Invariant)
+    // removing the first claim moves the second to answer ordinal 0
+    val first = verification0.copy(
+      action = ClaimAction.Removed,
+      shownTextHash = None,
+      shownOrdinal = None
+    )
+    valid(
+      verificationReport.copy(results =
+        Vector(first, verification1.copy(shownOrdinal = Some(0)), verification2)
+      )
+    ) shouldBe true
+  }
+
+  test("a report is checked against the answer it describes") {
+    VerificationReport.againstAnswer(verificationReport, answer) shouldBe empty
+    VerificationReport
+      .againstAnswer(
+        verificationReport,
+        answer.copy(claims = Vector(claim0, claim1.copy(text = "Another sentence.")))
+      )
+      .map(_.code) shouldBe Vector(ErrorCode.IdMismatch)
+    VerificationReport
+      .againstAnswer(verificationReport, answer.copy(claims = Vector(claim0)))
+      .map(_.code) shouldBe Vector(ErrorCode.Invariant)
+    VerificationReport
+      .againstAnswer(
+        verificationReport,
+        answer.copy(claims =
+          Vector(claim0, claim1.copy(verificationStatus = VerificationStatus.Verified))
+        )
+      )
+      .map(_.code) shouldBe Vector(ErrorCode.Invariant)
+    // a WEAKENED claim must say so in the answer
+    VerificationReport
+      .againstAnswer(
+        verificationReport,
+        answer.copy(claims = Vector(claim0, claim1.copy(uncertainty = None)))
+      )
+      .map(_.code) shouldBe Vector(ErrorCode.Missing)
+    VerificationReport
+      .againstAnswer(verificationReport.copy(evidenceBundleId = "evb:" + "b" * 64), answer)
+      .map(_.code) shouldBe Vector(ErrorCode.IdMismatch)
   }
 
   test("every cited evidence ID is checked for existence, and missing IDs are the failed ones") {
@@ -581,7 +747,9 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
         Vector.empty,
         Vector.empty,
         Vector(chk(ClaimCheckKind.EvidenceExists, CheckOutcome.Failed, None)),
-        ClaimAction.Removed
+        ClaimAction.Removed,
+        None,
+        None
       )
     )
     uncited.status shouldBe VerificationStatus.Unsupported
@@ -604,7 +772,9 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
         claim1.evidenceIds,
         Vector.empty,
         Vector.empty,
-        ClaimAction.Labelled
+        ClaimAction.Labelled,
+        Some(claim1.text),
+        Some(1)
       )
     )
     nc.status shouldBe VerificationStatus.NotChecked
@@ -616,7 +786,9 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
         claim1.evidenceIds,
         Vector.empty,
         Vector.empty,
-        ClaimAction.Kept
+        ClaimAction.Kept,
+        Some(claim1.text),
+        Some(1)
       )
       .isLeft shouldBe true
   }
@@ -654,7 +826,9 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
         chk(ClaimCheckKind.CoauthorCount, CheckOutcome.Passed, Some(AbsentEvidenceId))
       ),
       VerificationStatus.Verified,
-      ClaimAction.Kept
+      ClaimAction.Kept,
+      Some(StableIds.textHash("Researcher shown from absent evidence.")),
+      Some(2)
     )
     valid(passOnAbsent) shouldBe true
     VerificationReport
@@ -695,9 +869,67 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
   test("an ANSWERED audit needs its bundle, answer hash and verification") {
     codesOf(queryAudit.copy(answerHash = None)) shouldBe Set(ErrorCode.Missing)
     codesOf(queryAudit.copy(evidenceBundleId = None)) shouldBe Set(ErrorCode.Missing)
-    codesOf(queryAudit.copy(verifierVersion = None, verificationCounts = Map.empty)) shouldBe
+    codesOf(
+      queryAudit.copy(
+        verifierVersion = None,
+        verificationCounts = Map.empty,
+        claims = Vector.empty
+      )
+    ) shouldBe
       Set(ErrorCode.Missing)
     codesOf(queryAudit.copy(verifierVersion = None)) shouldBe Set(ErrorCode.Invariant)
+  }
+
+  test("an audit persists one claim entry per drafted claim, projected from the report") {
+    queryAudit.claims shouldBe ClaimAuditEntry.fromReport(verificationReport)
+    queryAudit.claims.map(_.action) shouldBe
+      Vector(ClaimAction.Kept, ClaimAction.Weakened, ClaimAction.Removed)
+    queryAudit.claims.map(_.shownOrdinal) shouldBe Vector(Some(0), Some(1), None)
+    QueryAudit.againstAnswer(queryAudit, answer) shouldBe empty
+    // the status tally must equal the recorded counts
+    codesOf(
+      queryAudit.copy(claims =
+        queryAudit.claims
+          .updated(2, queryAudit.claims(2).copy(status = VerificationStatus.NotChecked))
+      )
+    ) shouldBe Set(ErrorCode.Invariant)
+    // claims in draft order with derived IDs
+    codesOf(queryAudit.copy(claims = queryAudit.claims.reverse)) should contain(ErrorCode.Invariant)
+    codesOf(
+      queryAudit.copy(claims =
+        queryAudit.claims.updated(0, queryAudit.claims(0).copy(claimId = verification1.claimId))
+      )
+    ) shouldBe Set(ErrorCode.IdMismatch)
+    // an entry follows the shown rules of a ClaimVerification
+    codesOf(
+      queryAudit.copy(claims =
+        queryAudit.claims.updated(1, queryAudit.claims(1).copy(action = ClaimAction.Kept))
+      )
+    ) shouldBe Set(ErrorCode.Invariant)
+    codesOf(
+      queryAudit.copy(claims =
+        queryAudit.claims.updated(2, queryAudit.claims(2).copy(shownOrdinal = Some(2)))
+      )
+    ) shouldBe Set(ErrorCode.Invariant)
+    // an ANSWERED query shows at least one claim
+    val noneShown = queryAudit.claims.map(
+      _.copy(action = ClaimAction.Removed, shownTextHash = None, shownOrdinal = None)
+    )
+    codesOf(queryAudit.copy(claims = noneShown)) shouldBe Set(ErrorCode.Missing)
+  }
+
+  test("an audit is checked against the answer it records") {
+    QueryAudit
+      .againstAnswer(queryAudit, answer.copy(summary = "Another summary."))
+      .map(_.code) shouldBe Vector(ErrorCode.IdMismatch)
+    val other = answer.copy(claims = Vector(claim0, claim1.copy(text = "Another sentence.")))
+    QueryAudit
+      .againstAnswer(queryAudit.copy(answerHash = Some(ok(QueryAudit.answerHashOf(other)))), other)
+      .map(_.code) shouldBe Vector(ErrorCode.IdMismatch)
+    val fewer = answer.copy(claims = Vector(claim0))
+    QueryAudit
+      .againstAnswer(queryAudit.copy(answerHash = Some(ok(QueryAudit.answerHashOf(fewer)))), fewer)
+      .map(_.code) shouldBe Vector(ErrorCode.Invariant)
   }
 
   test("an audit agrees with its plan, prompts, statuses and stage timings") {
@@ -710,8 +942,9 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
       Set(ErrorCode.Invariant)
     codesOf(queryAudit.copy(verificationCounts = Map("CONFLICTING" -> 1L))) shouldBe
       Set(ErrorCode.Invariant)
+    // a negative count, which also no longer tallies the claims
     codesOf(queryAudit.copy(verificationCounts = Map("VERIFIED" -> -1L))) shouldBe
-      Set(ErrorCode.NumericRange)
+      Set(ErrorCode.NumericRange, ErrorCode.Invariant)
     codesOf(queryAudit.copy(stageLatencyMillis = Map("QUERY_PLANNER" -> 251L))) shouldBe
       Set(ErrorCode.Invariant)
     codesOf(queryAudit.copy(stageLatencyMillis = Map("planner" -> 1L))) shouldBe
@@ -729,9 +962,11 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
       resolvedResearcherIds = Vector.empty,
       answerHash = None,
       verifierVersion = None,
-      verificationCounts = Map.empty
+      verificationCounts = Map.empty,
+      claims = Vector.empty
     )
     valid(abstained) shouldBe true
+    codesOf(abstained.copy(claims = queryAudit.claims)) shouldBe Set(ErrorCode.Invariant)
     codesOf(abstained.copy(unresolvedNameCount = 0)) shouldBe Set(ErrorCode.Invariant)
     val rejected = abstained.copy(
       outcome = QueryOutcome.RejectedPlan,
@@ -747,7 +982,7 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
 
   // ---- Schema families ---------------------------------------------------------------------------
 
-  test("the Phase 9 schema families exist at version 1") {
+  test("the Phase 9 schema families; VerificationReport and QueryAudit are at version 2 only") {
     Vector(
       PromptVersionRecord.family,
       ResearcherResolution.family,
@@ -756,8 +991,8 @@ class RuntimeAgentContractSpec extends AnyFunSuite with Matchers {
     ).map(f => (f.wire, f.current, f.supported)) shouldBe Vector(
       ("PromptVersionRecord", 1, Set(1)),
       ("ResearcherResolution", 1, Set(1)),
-      ("VerificationReport", 1, Set(1)),
-      ("QueryAudit", 1, Set(1))
+      ("VerificationReport", 2, Set(2)),
+      ("QueryAudit", 2, Set(2))
     )
   }
 }

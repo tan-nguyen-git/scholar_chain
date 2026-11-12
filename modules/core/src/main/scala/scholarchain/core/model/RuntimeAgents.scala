@@ -3,7 +3,14 @@ package scholarchain.core.model
 import scholarchain.core.ids.{IdKind, StableIds}
 import scholarchain.core.json.{Codecs, Json, Utf8Order, WireEnum}
 import scholarchain.core.json.Codecs.given
-import scholarchain.core.validation.{ErrorCode, Validated, Validation, ValidationErrors, Validator}
+import scholarchain.core.validation.{
+  ErrorCode,
+  Validated,
+  Validation,
+  ValidationError,
+  ValidationErrors,
+  Validator
+}
 import scholarchain.core.validation.Rules.*
 import upickle.default.{ReadWriter, macroRW}
 import upickle.implicits.allowUnknownKeys
@@ -136,12 +143,24 @@ object CheckOutcome {
 }
 
 /**
- * What the workflow did with a claim after verification (spec gate: "unsupported claims are
- * removed, weakened, or explicitly labeled"). Only a VERIFIED claim may be KEPT unchanged.
+ * What the answer actually did with a claim (spec gate: "unsupported claims are removed, weakened,
+ * or explicitly labeled"). Since VerificationReport and QueryAudit version 2 (Phase 10, L3) this is
+ * the SHOWN action, not a verifier intention: a VERIFIED claim shown only as a whole-sentence
+ * prefix (claim text limit) is WEAKENED, and one with no sentence that fits is REMOVED. Only a
+ * VERIFIED claim may be KEPT. [[ClaimVerification.permittedActions]] is the rule.
  */
 enum ClaimAction(val wire: String, val description: String) extends WireEnum {
-  case Kept extends ClaimAction("KEPT", "Kept unchanged; only for VERIFIED claims")
-  case Weakened extends ClaimAction("WEAKENED", "Reworded to what the evidence supports")
+
+  /** True when the claim reaches the answer: every action except REMOVED. */
+  def shown: Boolean = this != ClaimAction.Removed
+
+  case Kept
+      extends ClaimAction("KEPT", "Shown whole: every verified statement; only for VERIFIED claims")
+  case Weakened
+      extends ClaimAction(
+        "WEAKENED",
+        "Shown in part: only the supported statements, or a whole-sentence prefix of them"
+      )
   case Labelled extends ClaimAction("LABELLED", "Kept with an explicit uncertainty label")
   case Removed extends ClaimAction("REMOVED", "Dropped from the answer")
 }
@@ -786,13 +805,31 @@ object ClaimCheck {
  *
  * Unless NOT_CHECKED, every cited evidence ID has an EVIDENCE_EXISTS check, and a claim citing
  * nothing has a failed EVIDENCE_EXISTS check without an evidence ID. `missingEvidenceIds` are the
- * cited IDs whose EVIDENCE_EXISTS check failed. Only a VERIFIED claim is KEPT; every other status
- * is WEAKENED, LABELLED or REMOVED as [[ClaimVerification.permittedActions]] allows.
+ * cited IDs whose EVIDENCE_EXISTS check failed.
+ *
+ * WHAT WAS SHOWN (VerificationReport version 2, Phase 10, review findings L3 and N1). The status
+ * says what the checks found; `action` says what the ANSWER did, and the two `shown*` fields pin
+ * the text the user saw:
+ *   - `action` is the action actually applied ([[ClaimVerification.permittedActions]]): a VERIFIED
+ *     claim shown whole is KEPT, one shown only as a whole-sentence prefix is WEAKENED, and one
+ *     with nothing that can be shown is REMOVED;
+ *   - `shownTextHash` is `StableIds.textHash` of the exact text shown (the AnswerClaim text), and
+ *     `shownOrdinal` the AnswerClaim ordinal it was shown at; both are present exactly when the
+ *     action is not REMOVED ([[ClaimAction.shown]]).
  *
  * @param claimId
- *   `StableIds.claimId(queryId, ordinal)` of the drafted claim
+ *   `StableIds.claimId(queryId, ordinal)` of the DRAFTED claim; `ordinal` is its draft position
  * @param claimTextHash
- *   `StableIds.textHash` of the drafted claim text that was checked
+ *   `StableIds.textHash` of the MODEL'S drafted claim text. The checks read the claim's statements,
+ *   not this text, and this text is never shown (Phase 9 human decision 16); the hash only lets a
+ *   reviewer match the report to the draft kept in memory. The shown text is `shownTextHash`.
+ * @param action
+ *   the action the answer applied (see above)
+ * @param shownTextHash
+ *   `StableIds.textHash` of the text shown for this claim; `None` exactly when REMOVED
+ * @param shownOrdinal
+ *   the ordinal of the AnswerClaim that shows this claim; `None` exactly when REMOVED. Answer
+ *   ordinals are dense, so they differ from draft ordinals once a claim is removed.
  */
 @allowUnknownKeys(false)
 final case class ClaimVerification(
@@ -803,7 +840,9 @@ final case class ClaimVerification(
     missingEvidenceIds: Vector[String],
     checks: Vector[ClaimCheck],
     status: VerificationStatus,
-    action: ClaimAction
+    action: ClaimAction,
+    shownTextHash: Option[String],
+    shownOrdinal: Option[Int]
 )
 
 object ClaimVerification {
@@ -828,11 +867,86 @@ object ClaimVerification {
     else VerificationStatus.PartiallySupported
   }
 
+  /**
+   * The actions an answer may apply to a claim of each status (VerificationReport version 2):
+   *   - VERIFIED: KEPT (every statement shown whole), WEAKENED (only a whole-sentence prefix fits
+   *     the claim text limit, so some verified statements are not shown) or REMOVED (no sentence
+   *     fits). Never LABELLED: a verified claim needs no uncertainty label.
+   *   - PARTIALLY_SUPPORTED: WEAKENED (only the supported statements are shown), LABELLED or
+   *     REMOVED. Never KEPT.
+   *   - UNSUPPORTED, CONTRADICTED, NOT_CHECKED: LABELLED or REMOVED. Never KEPT or WEAKENED.
+   *
+   * Version 1 allowed only KEPT for VERIFIED, so a verified claim shown in part had to be persisted
+   * as KEPT (Phase 9 deviation L3). KEPT remains reserved to VERIFIED.
+   */
   def permittedActions(status: VerificationStatus): Set[ClaimAction] = status match {
-    case VerificationStatus.Verified => Set(ClaimAction.Kept)
+    case VerificationStatus.Verified =>
+      Set(ClaimAction.Kept, ClaimAction.Weakened, ClaimAction.Removed)
     case VerificationStatus.PartiallySupported =>
       Set(ClaimAction.Weakened, ClaimAction.Labelled, ClaimAction.Removed)
     case _ => Set(ClaimAction.Labelled, ClaimAction.Removed)
+  }
+
+  /**
+   * The rules every per-claim record that states a shown action follows ([[ClaimVerification]] and
+   * [[ClaimAuditEntry]]): the action is permitted for the status, and the shown-text hash and the
+   * answer ordinal are present exactly when the action shows the claim.
+   */
+  private[model] def shownRules(
+      status: VerificationStatus,
+      action: ClaimAction,
+      shownTextHash: Option[String],
+      shownOrdinal: Option[Int]
+  ): Errors = {
+    val hash = Option(shownTextHash).flatten
+    val at = Option(shownOrdinal).flatten
+    present(status, "status") ++
+      present(action, "action") ++
+      check(
+        status == null || action == null || permittedActions(status).contains(action),
+        "action",
+        ErrorCode.Invariant,
+        s"a ${Option(status).fold("?")(_.wire)} claim must be " +
+          Option(status).fold("")(s =>
+            permittedActions(s).map(_.wire).toVector.sorted.mkString(" or ")
+          )
+      ) ++
+      optId(shownTextHash, IdKind.ContentHash, "shownTextHash") ++
+      present(shownOrdinal, "shownOrdinal") ++
+      at.toVector.flatMap(o => nonNegative(o.toLong, "shownOrdinal")) ++
+      (if (action == null) ok
+       else
+         check(
+           hash.isDefined == action.shown,
+           "shownTextHash",
+           if (action.shown) ErrorCode.Missing else ErrorCode.Invariant,
+           if (action.shown) s"a ${action.wire} claim is shown, so its shown text hash is required"
+           else "a REMOVED claim is not shown and has no shown text hash"
+         ) ++
+           check(
+             at.isDefined == action.shown,
+             "shownOrdinal",
+             if (action.shown) ErrorCode.Missing else ErrorCode.Invariant,
+             if (action.shown) s"a ${action.wire} claim is shown, so its answer ordinal is required"
+             else "a REMOVED claim is not shown and has no answer ordinal"
+           ))
+  }
+
+  /**
+   * Shown ordinals of the shown claims, in draft order, must be exactly 0..k-1: the answer shows
+   * the claims that were not removed, densely, in the order they were drafted.
+   */
+  private[model] def shownOrdinalsDense(
+      shown: Vector[(ClaimAction, Option[Int])],
+      path: String
+  ): Errors = {
+    val ordinals = shown.collect { case (a, o) if a != null && a.shown => Option(o).flatten }
+    check(
+      ordinals.forall(_.isDefined) && ordinals.flatten == ordinals.indices.toVector,
+      path,
+      ErrorCode.Invariant,
+      "the answer ordinals of the shown claims must be exactly 0..k-1 in draft order"
+    )
   }
 
   given Validator[ClaimVerification] = Validator.instance { v =>
@@ -892,20 +1006,22 @@ object ClaimVerification {
         ErrorCode.Invariant,
         s"the checks give ${expected.wire}"
       ) ++
-      present(v.action, "action") ++
-      check(
-        v.status == null || v.action == null || permittedActions(v.status).contains(v.action),
-        "action",
-        ErrorCode.Invariant,
-        s"a ${Option(v.status).fold("?")(_.wire)} claim must be " +
-          Option(v.status).fold("")(s =>
-            permittedActions(s).map(_.wire).toVector.sorted.mkString(" or ")
-          )
-      )
+      shownRules(v.status, v.action, v.shownTextHash, v.shownOrdinal)
   }
   given ReadWriter[ClaimVerification] = Codecs.validated(macroRW[ClaimVerification])
 
-  /** Derives the status from the checks; the caller chooses a permitted action. */
+  /**
+   * Derives the status from the checks; the caller passes the action the answer applied and, for a
+   * shown claim, the exact text shown and its answer ordinal.
+   *
+   * @param claimText
+   *   the MODEL'S drafted text; only its hash is kept (`claimTextHash`)
+   * @param shownText
+   *   the exact text the answer shows (the AnswerClaim text); `None` for a REMOVED claim. Only its
+   *   hash is kept (`shownTextHash`).
+   * @param shownOrdinal
+   *   the AnswerClaim ordinal; `None` for a REMOVED claim
+   */
   def create(
       claimId: String,
       ordinal: Int,
@@ -913,26 +1029,40 @@ object ClaimVerification {
       citedEvidenceIds: Vector[String],
       missingEvidenceIds: Vector[String],
       checks: Vector[ClaimCheck],
-      action: ClaimAction
-  ): Validated[ClaimVerification] =
-    Validation.validate(
-      ClaimVerification(
-        claimId,
-        ordinal,
-        Option(claimText).fold("")(StableIds.textHash),
-        citedEvidenceIds,
-        missingEvidenceIds,
-        checks,
-        expectedStatus(checks),
-        action
+      action: ClaimAction,
+      shownText: Option[String],
+      shownOrdinal: Option[Int]
+  ): Validated[ClaimVerification] = {
+    val shown = Option(shownText).flatten
+    val blankShown = shown.toVector.flatMap(t => nonBlank(t, "shownText"))
+    Validation
+      .validate(
+        ClaimVerification(
+          claimId,
+          ordinal,
+          Option(claimText).fold("")(StableIds.textHash),
+          citedEvidenceIds,
+          missingEvidenceIds,
+          checks,
+          expectedStatus(checks),
+          action,
+          shown.map(StableIds.textHash),
+          Option(shownOrdinal).flatten
+        )
       )
-    )
+      .flatMap(v => if (blankShown.isEmpty) Right(v) else Left(ValidationErrors(blankShown)))
+  }
 }
 
 /**
  * The verification report of one answer draft: a status per claim (spec, ClaimVerificationAgent).
  * Results are in claim order, ordinals exactly 0..n-1, each claimId derived from queryId and
- * ordinal. [[VerificationReport.againstBundle]] checks the report against the bundle it names.
+ * ordinal, and the answer ordinals of the shown results exactly 0..k-1 in that order.
+ * [[VerificationReport.againstBundle]] checks the report against the bundle it names and
+ * [[VerificationReport.againstAnswer]] against the answer it describes.
+ *
+ * Version 2 (Phase 10): each result records the action actually applied and the hash and answer
+ * ordinal of the text actually shown ([[ClaimVerification]]). Version 1 is not supported.
  */
 @allowUnknownKeys(false)
 final case class VerificationReport(
@@ -967,6 +1097,7 @@ object VerificationReport {
         ErrorCode.Invariant,
         "result ordinals must be exactly 0..n-1 in order"
       ) ++
+      ClaimVerification.shownOrdinalsDense(rs.map(v => (v.action, v.shownOrdinal)), "results") ++
       nested(r.provenance, "provenance")
     if (base.nonEmpty || !IdKind.Query.isValid(r.queryId)) base
     else
@@ -1011,9 +1142,127 @@ object VerificationReport {
       )
     }
   }
+
+  /**
+   * Checks a report against the answer it describes: same query and bundle; the answer holds
+   * exactly one claim per shown result; the claim at each shown result's answer ordinal has that
+   * result's status and exactly the shown text (its hash equals `shownTextHash`); and a shown claim
+   * whose action is not KEPT carries an uncertainty, so a WEAKENED or LABELLED claim always says so
+   * in the answer.
+   */
+  def againstAnswer(report: VerificationReport, answer: AnswerResponse): Errors = {
+    val claims = Option(answer.claims).getOrElse(Vector.empty)
+    val shown = report.results.filter(v => v.action != null && v.action.shown)
+    check(
+      report.queryId == answer.queryId && report.evidenceBundleId == answer.evidenceBundleId,
+      "evidenceBundleId",
+      ErrorCode.IdMismatch,
+      "the report and the answer must name the same query and bundle"
+    ) ++ check(
+      shown.size == claims.size,
+      "results",
+      ErrorCode.Invariant,
+      s"the report shows ${shown.size} claim(s) but the answer holds ${claims.size}"
+    ) ++ report.results.zipWithIndex.flatMap { (v, i) =>
+      Option(v.shownOrdinal).flatten.filter(_ < claims.size).toVector.flatMap { k =>
+        ClaimAuditEntry.matchesAnswerClaim(
+          v.status,
+          v.action,
+          v.shownTextHash,
+          claims(k),
+          s"results[$i]"
+        )
+      }
+    }
+  }
 }
 
 // ---- Audit --------------------------------------------------------------------------------------
+
+/**
+ * The persisted summary of one drafted claim (QueryAudit version 2, Phase 10, findings L3, N1, N2):
+ * what the checks found and what the answer did with the claim. It holds hashes only, never text:
+ * not the model's text (Phase 9 human decision 16), not the shown text (the answer holds it), and
+ * no check detail. It is a projection of one [[ClaimVerification]] ([[ClaimAuditEntry.of]]), so an
+ * explain view can state each claim's status and shown action without the in-memory report.
+ *
+ * @param ordinal
+ *   the draft position; `claimId` is `StableIds.claimId(queryId, ordinal)`
+ * @param claimTextHash
+ *   hash of the model's drafted text ([[ClaimVerification.claimTextHash]])
+ * @param shownTextHash
+ *   hash of the text shown; `None` exactly when REMOVED
+ * @param shownOrdinal
+ *   the AnswerClaim ordinal; `None` exactly when REMOVED
+ */
+@allowUnknownKeys(false)
+final case class ClaimAuditEntry(
+    claimId: String,
+    ordinal: Int,
+    status: VerificationStatus,
+    action: ClaimAction,
+    claimTextHash: String,
+    shownTextHash: Option[String],
+    shownOrdinal: Option[Int]
+)
+
+object ClaimAuditEntry {
+
+  given Validator[ClaimAuditEntry] = Validator.instance { e =>
+    id(e.claimId, IdKind.Claim, "claimId") ++
+      nonNegative(e.ordinal.toLong, "ordinal") ++
+      id(e.claimTextHash, IdKind.ContentHash, "claimTextHash") ++
+      ClaimVerification.shownRules(e.status, e.action, e.shownTextHash, e.shownOrdinal)
+  }
+  given ReadWriter[ClaimAuditEntry] = Codecs.validated(macroRW[ClaimAuditEntry])
+
+  /** The audit entry of one verified claim: the same status, action and hashes. */
+  def of(v: ClaimVerification): ClaimAuditEntry =
+    ClaimAuditEntry(
+      v.claimId,
+      v.ordinal,
+      v.status,
+      v.action,
+      v.claimTextHash,
+      v.shownTextHash,
+      v.shownOrdinal
+    )
+
+  /** The audit entries of a report, in claim order. */
+  def fromReport(report: VerificationReport): Vector[ClaimAuditEntry] =
+    Option(report.results).getOrElse(Vector.empty).map(of)
+
+  /**
+   * One shown claim against the AnswerClaim at its answer ordinal: equal status, the shown-text
+   * hash of exactly that claim's text, and an uncertainty unless the claim is KEPT.
+   */
+  private[model] def matchesAnswerClaim(
+      status: VerificationStatus,
+      action: ClaimAction,
+      shownTextHash: Option[String],
+      claim: AnswerClaim,
+      path: String
+  ): Errors =
+    if (claim == null) Vector(ValidationError(path, ErrorCode.Missing, "no answer claim"))
+    else
+      check(
+        claim.verificationStatus == status,
+        s"$path.status",
+        ErrorCode.Invariant,
+        s"the answer shows this claim as ${Option(claim.verificationStatus).fold("?")(_.wire)}"
+      ) ++ check(
+        claim.text != null && Option(shownTextHash).flatten
+          .contains(StableIds.textHash(claim.text)),
+        s"$path.shownTextHash",
+        ErrorCode.IdMismatch,
+        "must equal textHash of the answer claim's text"
+      ) ++ check(
+        action == ClaimAction.Kept || Option(claim.uncertainty).flatten.isDefined,
+        s"$path.action",
+        ErrorCode.Missing,
+        s"a ${Option(action).fold("?")(_.wire)} claim must carry an uncertainty in the answer"
+      )
+}
 
 /**
  * The audit record of one query (spec, Audit stage): the plan, resolved researcher IDs, evidence
@@ -1038,6 +1287,11 @@ object VerificationReport {
  *   role wire name to model label
  * @param verificationCounts
  *   claims per verification status wire name; present when an answer was verified
+ * @param claims
+ *   (version 2) one [[ClaimAuditEntry]] per drafted claim, in draft order: status, the action the
+ *   answer applied, the model-text hash, and the shown-text hash and answer ordinal of a shown
+ *   claim. Empty when no verification ran; otherwise its status tally equals `verificationCounts`
+ *   for every status, and an ANSWERED audit shows at least one claim.
  * @param answerHash
  *   [[QueryAudit.answerHashOf]] of the returned AnswerResponse; required when ANSWERED
  * @param stageLatencyMillis
@@ -1061,6 +1315,7 @@ final case class QueryAudit(
     llmCalls: Vector[LlmCallRecord],
     verifierVersion: Option[String],
     verificationCounts: Map[String, Long],
+    claims: Vector[ClaimAuditEntry],
     answerHash: Option[String],
     latencyMillis: Long,
     stageLatencyMillis: Map[String, Long],
@@ -1086,6 +1341,45 @@ object QueryAudit {
   def answerHashOf(answer: AnswerResponse): Either[ValidationErrors, String] =
     Json.encode(answer).map(StableIds.textHash)
 
+  /**
+   * Checks an audit against the answer it records: the answer hash matches, the bundle and query
+   * agree, the answer holds exactly one claim per shown entry, and each shown entry agrees with the
+   * AnswerClaim at its answer ordinal (status, shown-text hash, uncertainty unless KEPT). This is
+   * what lets an explain view state a persisted claim's shown action truthfully.
+   */
+  def againstAnswer(audit: QueryAudit, answer: AnswerResponse): Errors = {
+    val claims = Option(answer.claims).getOrElse(Vector.empty)
+    val entries = Option(audit.claims).getOrElse(Vector.empty)
+    val shown = entries.filter(e => e.action != null && e.action.shown)
+    check(
+      answerHashOf(answer).toOption.exists(h => Option(audit.answerHash).flatten.contains(h)),
+      "answerHash",
+      ErrorCode.IdMismatch,
+      "must equal answerHashOf(answer)"
+    ) ++ check(
+      audit.queryId == answer.queryId &&
+        Option(audit.evidenceBundleId).flatten.contains(answer.evidenceBundleId),
+      "evidenceBundleId",
+      ErrorCode.IdMismatch,
+      "the audit and the answer must name the same query and bundle"
+    ) ++ check(
+      shown.size == claims.size,
+      "claims",
+      ErrorCode.Invariant,
+      s"the audit shows ${shown.size} claim(s) but the answer holds ${claims.size}"
+    ) ++ entries.zipWithIndex.flatMap { (e, i) =>
+      Option(e.shownOrdinal).flatten.filter(_ < claims.size).toVector.flatMap { k =>
+        ClaimAuditEntry.matchesAnswerClaim(
+          e.status,
+          e.action,
+          e.shownTextHash,
+          claims(k),
+          s"claims[$i]"
+        )
+      }
+    }
+  }
+
   given Validator[QueryAudit] = Validator.instance { a =>
     val plan = Option(a.plan).flatten
     val calls = Option(a.llmCalls).getOrElse(Vector.empty).filter(_ != null)
@@ -1093,6 +1387,8 @@ object QueryAudit {
     val counts = Option(a.verificationCounts).getOrElse(Map.empty)
     val stages = Option(a.stageLatencyMillis).getOrElse(Map.empty)
     val answered = a.outcome == QueryOutcome.Answered
+    val entries = Option(a.claims).getOrElse(Vector.empty).filter(_ != null)
+    val verified = Option(a.verifierVersion).flatten.isDefined
     schemaVersion(a.schemaVersion, family) ++
       id(a.queryId, IdKind.Query, "queryId") ++
       present(a.outcome, "outcome") ++
@@ -1151,6 +1447,42 @@ object QueryAudit {
         ErrorCode.Invariant,
         "present exactly when verification counts are recorded"
       ) ++
+      eachNested(a.claims, "claims") ++
+      check(
+        entries.map(_.ordinal) == entries.indices.toVector,
+        "claims",
+        ErrorCode.Invariant,
+        "claim ordinals must be exactly 0..n-1 in draft order"
+      ) ++
+      (if (!IdKind.Query.isValid(a.queryId)) ok
+       else
+         entries.zipWithIndex.flatMap((e, i) =>
+           check(
+             StableIds.claimId(a.queryId, e.ordinal).toOption.contains(e.claimId),
+             s"claims[$i].claimId",
+             ErrorCode.IdMismatch,
+             "must equal claimId(queryId, ordinal)"
+           )
+         )) ++
+      ClaimVerification.shownOrdinalsDense(
+        entries.map(e => (e.action, e.shownOrdinal)),
+        "claims"
+      ) ++
+      check(
+        verified || entries.isEmpty,
+        "claims",
+        ErrorCode.Invariant,
+        "claims are recorded only when verification ran"
+      ) ++
+      (if (!verified) ok
+       else
+         check(
+           VerificationStatus.values
+             .forall(s => counts.getOrElse(s.wire, 0L) == entries.count(_.status == s).toLong),
+           "verificationCounts",
+           ErrorCode.Invariant,
+           "must equal the per-status tally of claims"
+         )) ++
       optId(a.answerHash, IdKind.ContentHash, "answerHash") ++
       (if (!answered) ok
        else
@@ -1160,7 +1492,13 @@ object QueryAudit {
            "outcome",
            ErrorCode.Missing,
            "an ANSWERED query records its bundle, its answer hash and its verification"
-         )) ++
+         ) ++
+           check(
+             entries.exists(e => e.action != null && e.action.shown),
+             "claims",
+             ErrorCode.Missing,
+             "an ANSWERED query shows at least one claim"
+           )) ++
       nonNegative(a.latencyMillis, "latencyMillis") ++
       longMap(a.stageLatencyMillis, "stageLatencyMillis") ++
       check(

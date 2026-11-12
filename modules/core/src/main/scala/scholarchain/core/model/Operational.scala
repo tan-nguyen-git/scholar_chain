@@ -11,7 +11,9 @@ import upickle.implicits.allowUnknownKeys
 import AnalyticsSupport.*
 
 // Phase 7 storage contracts, part 2 of 3: the records of the five operational key-value tables the
-// spec names (RunLedger, EntityLinkCache, QuerySession, EvidenceBundle, ArtifactRegistry).
+// spec names (RunLedger, EntityLinkCache, QuerySession, EvidenceBundle, ArtifactRegistry). Phase 10
+// adds three tables for the REST services (QueryJob, Idempotency, EvidenceIndex); their table
+// declarations are here and their records in `QueryJobs.scala`.
 //
 // WHAT THIS FILE OWNS AND WHAT IT DOES NOT.
 // This file defines each record, and for each table the IDENTITY FIELDS that its key must be
@@ -71,7 +73,10 @@ object ArtifactKind {
 }
 
 /**
- * The five operational tables of the spec, each with the contract a key design must respect.
+ * The operational tables, each with the contract a key design must respect: the five tables of the
+ * spec (Phase 7) and the three tables of the REST services (Phase 10 human decisions 3 and 4: query
+ * jobs, idempotency records, and the evidence index that links an evidence ID to the persisted
+ * bundles holding it). Their records are in `QueryJobs.scala`.
  *
  * @param recordType
  *   the [[SchemaFamily]] name of the record one item holds
@@ -140,6 +145,45 @@ enum OperationalTable(
         "dynamodb.artifactRegistryTable",
         Vector("bucket", "objectKey", "contentHash"),
         None,
+        false
+      )
+
+  /** One item per job; updated in place as the job advances; disposable once its TTL passes. */
+  case QueryJob
+      extends OperationalTable(
+        "QUERY_JOB",
+        "QueryJob",
+        "dynamodb.queryJobTable",
+        Vector("jobId"),
+        Some("expiresAtEpochSeconds"),
+        true
+      )
+
+  /**
+   * One item per (operation, caller, key), identified by the key hash alone; written once with
+   * put-if-absent, which is what makes a duplicate request detectable; it must expire.
+   */
+  case Idempotency
+      extends OperationalTable(
+        "IDEMPOTENCY",
+        "IdempotencyRecord",
+        "dynamodb.idempotencyTable",
+        Vector("keyHash"),
+        Some("expiresAtEpochSeconds"),
+        false
+      )
+
+  /**
+   * One item per (evidence ID, bundle ID): an evidence ID is content derived and may occur in many
+   * bundles. A projection of the persisted bundles, so rebuildable and allowed a TTL; immutable.
+   */
+  case EvidenceIndex
+      extends OperationalTable(
+        "EVIDENCE_INDEX",
+        "EvidenceIndex",
+        "dynamodb.evidenceIndexTable",
+        Vector("evidenceId", "bundleId"),
+        Some("expiresAtEpochSeconds"),
         false
       )
 

@@ -1,0 +1,44 @@
+{
+  "completedAt": "2026-11-11T09:00:03Z",
+  "createdAt": "2026-11-11T09:00:00Z",
+  "deadlineAt": "2026-11-11T09:02:00Z",
+  "error": null,
+  "expiresAtEpochSeconds": 1796000000,
+  "jobId": "job-3c9a1f0e-7b2d-4e5f-9a8b-1c2d3e4f5a6b",
+  "provenance": {
+    "codeVersion": null,
+    "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.plan-query",
+    "transformationVersion": "1.0.0"
+  },
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "result": {
+    "answer": {
+      "bucket": "scholarchain-rag",
+      "contentHash": "sha256:3c33c9e12bf7c6035f7eb5ea5a20d48d5c5d90d7376fbecc42ea1d6bb5c27b69",
+      "objectKey": "query-answer/v1/qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f.json"
+    },
+    "answerHash": "sha256:3c33c9e12bf7c6035f7eb5ea5a20d48d5c5d90d7376fbecc42ea1d6bb5c27b69",
+    "audit": {
+      "bucket": "scholarchain-rag",
+      "contentHash": "sha256:7b4514a50d6882d88f1796cab2f7deed0528aeea8caff0a23860b011dfc726d0",
+      "objectKey": "query-audit/v1/qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f.json"
+    },
+    "evidenceBundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+    "outcome": "ANSWERED"
+  },
+  "revision": 3,
+  "schemaVersion": 1,
+  "stage": "AUDIT",
+  "state": "SUCCEEDED",
+  "updatedAt": "2026-11-11T09:00:03Z"
+}

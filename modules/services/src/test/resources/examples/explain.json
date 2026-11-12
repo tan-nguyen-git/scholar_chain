@@ -1,0 +1,196 @@
+{
+  "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+  "outcome": "ANSWERED",
+  "startedAt": "2026-11-10T10:00:00Z",
+  "completedAt": "2026-11-10T10:00:00.250Z",
+  "latencyMillis": 250,
+  "plan": {
+    "constraints": {
+      "institutionTerms": [],
+      "researcherIds": [
+        "orcid:0000-0002-1825-0097"
+      ],
+      "topicTerms": [
+        "distributed systems"
+      ],
+      "venueTerms": [],
+      "yearFrom": 2024,
+      "yearTo": 2025
+    },
+    "graphLimit": 100,
+    "maxPathDepth": 6,
+    "operations": [
+      "DIRECT_COLLABORATION",
+      "COAUTHOR_BREADTH"
+    ],
+    "plannerVersion": "planner-v1",
+    "provenance": {
+      "codeVersion": null,
+      "pipelineRunId": "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b",
+      "schemaVersion": 1,
+      "sources": [
+        {
+          "datasetId": "scholarchain-api",
+          "datasetVersion": "v1",
+          "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+          "source": "SCHOLARCHAIN_QUERY"
+        }
+      ],
+      "transformationId": "rag.plan-query",
+      "transformationVersion": "1.0.0"
+    },
+    "queryId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+    "question": "Who has collaborated with Josiah Carberry since 2024?",
+    "rankingMetric": "DISTINCT_COAUTHOR_COUNT",
+    "schemaVersion": 1,
+    "vectorLimit": 30
+  },
+  "stagesExecuted": [
+    "QUERY_PLANNER",
+    "CLAIM_VERIFICATION"
+  ],
+  "stageLatencyMillis": {
+    "CLAIM_VERIFICATION": 12,
+    "QUERY_PLANNER": 7
+  },
+  "promptVersions": {
+    "answer-synthesis": "1.0.0",
+    "query-planner": "1.0.0"
+  },
+  "modelVersions": {
+    "ANSWER_SYNTHESIS": "local-scripted@1.0.0",
+    "QUERY_PLANNER": "local-scripted@1.0.0"
+  },
+  "metricVersions": {
+    "graphPolicyVersion": "graph-v1",
+    "identityPolicyVersion": "er-v1"
+  },
+  "resolvedResearcherIds": [
+    "orcid:0000-0002-1825-0097"
+  ],
+  "evidenceBundleId": "evb:fbd9339e1dd7a742c8282fcbfd5518a15139728bf6937061f626b6250ff6c525",
+  "evidenceIds": [
+    "ev:40c9b3d583ebae646832aef7f9dcac49f7d9aca8054fdcb32078f2f4ceff7e67",
+    "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5"
+  ],
+  "scoreComponents": [
+    {
+      "evidenceId": "ev:40c9b3d583ebae646832aef7f9dcac49f7d9aca8054fdcb32078f2f4ceff7e67",
+      "evidenceType": "TEXT_CHUNK",
+      "score": 0.9
+    },
+    {
+      "evidenceId": "ev:a4e4f0d39d875278e1d574f191d46aee6f2195819668fb64c41c0a7ec1941cb5",
+      "evidenceType": "GRAPH_PATH",
+      "score": 0.5
+    }
+  ],
+  "scoreComponentsAvailable": true,
+  "graphRunIds": [
+    "run-1b4e28ba-2fa1-4d3b-a3f5-ef19b5a7633b"
+  ],
+  "counters": {
+    "llmCalls": 2,
+    "inputTokens": 250,
+    "outputTokens": 100,
+    "evidenceItems": 2,
+    "resolvedResearchers": 1,
+    "unresolvedNames": 0,
+    "graphRuns": 1,
+    "claims": 3,
+    "shownClaims": 2
+  },
+  "verifierVersion": "verifier-v1",
+  "verificationCounts": {
+    "CONTRADICTED": 0,
+    "NOT_CHECKED": 0,
+    "PARTIALLY_SUPPORTED": 1,
+    "UNSUPPORTED": 1,
+    "VERIFIED": 1
+  },
+  "claims": [
+    {
+      "action": "KEPT",
+      "claimId": "clm:15b38e646b103d20b7a5ab2326574b6d1541ea10ab4ead7347c0f18f3778cb6b",
+      "claimTextHash": "sha256:be8b6df5e8b761820e1b171267ab83998d80ba8ee0e6c37ece69c210d36b5c80",
+      "ordinal": 0,
+      "shownOrdinal": 0,
+      "shownTextHash": "sha256:d134799b8ad67f29ef867578e1be43848004c3bb8328c8698de69859f35cec12",
+      "status": "VERIFIED"
+    },
+    {
+      "action": "WEAKENED",
+      "claimId": "clm:e46b6d25149e6b10964a563d7e3bda51c91a841269318fef9564b1c7efa8c4a4",
+      "claimTextHash": "sha256:1da8a08e6720863abe1d9f6298fe35ab161d5859c083470849ae6e8ca608cb64",
+      "ordinal": 1,
+      "shownOrdinal": 1,
+      "shownTextHash": "sha256:1da8a08e6720863abe1d9f6298fe35ab161d5859c083470849ae6e8ca608cb64",
+      "status": "PARTIALLY_SUPPORTED"
+    },
+    {
+      "action": "REMOVED",
+      "claimId": "clm:4e72be1327cb20d1dc37875f08546fb5ffc4ec45ff5261644cb467fc40e3dd27",
+      "claimTextHash": "sha256:960fc184343c0cdc67af823435135579d4f741b79e23b249b674a4f392a93350",
+      "ordinal": 2,
+      "shownOrdinal": null,
+      "shownTextHash": null,
+      "status": "UNSUPPORTED"
+    }
+  ],
+  "llmCalls": [
+    {
+      "attempt": 1,
+      "inputTokens": 120,
+      "latencyMillis": 3,
+      "modelId": "local-scripted",
+      "modelVersion": "1.0.0",
+      "outcome": "REJECTED_OUTPUT",
+      "outputTokens": 40,
+      "promptName": "query-planner",
+      "promptVersion": "1.0.0",
+      "rejectionCode": "NOT_A_JSON_OBJECT",
+      "role": "QUERY_PLANNER"
+    },
+    {
+      "attempt": 2,
+      "inputTokens": 130,
+      "latencyMillis": 4,
+      "modelId": "local-scripted",
+      "modelVersion": "1.0.0",
+      "outcome": "ACCEPTED",
+      "outputTokens": 60,
+      "promptName": "query-planner",
+      "promptVersion": "1.0.0",
+      "rejectionCode": null,
+      "role": "QUERY_PLANNER"
+    }
+  ],
+  "answerHash": "sha256:3c33c9e12bf7c6035f7eb5ea5a20d48d5c5d90d7376fbecc42ea1d6bb5c27b69",
+  "provenance": {
+    "codeVersion": "git-0123abc",
+    "pipelineRunId": "run-4e7b51ed-6d6a-4c9b-9e3f-0a5c9d8f7e61",
+    "schemaVersion": 1,
+    "sources": [
+      {
+        "datasetId": "dblp",
+        "datasetVersion": "2026-10-01",
+        "recordId": "conf/example/CarberryE24",
+        "source": "DBLP"
+      },
+      {
+        "datasetId": "scholarchain-api",
+        "datasetVersion": "v1",
+        "recordId": "qry-6f1c2d3e-4a5b-4c6d-8e7f-9a0b1c2d3e4f",
+        "source": "SCHOLARCHAIN_QUERY"
+      }
+    ],
+    "transformationId": "rag.audit-query",
+    "transformationVersion": "1.0.0"
+  },
+  "notes": [
+    "This reports the persisted audit of the query, not the state of its job: a job can have FAILED (for example TIMED_OUT) although its audit records an outcome; the job and its result route are authoritative for the result.",
+    "No hidden reasoning and no model text is stored for a query, so none is returned.",
+    "Per-claim entries are the status, the action shown and the hashes recorded when the query ran; this endpoint does not re-verify claims.",
+    "Identity confidence is UNCALIBRATED; no confidence is a probability."
+  ]
+}

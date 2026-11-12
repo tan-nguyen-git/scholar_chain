@@ -28,12 +28,12 @@ class WireFormatSpec extends AnyFunSuite with Matchers {
       compact shouldBe ujson.write(ujson.read(c.golden))
     }
 
-    test(s"${c.name}: carries the current schemaVersion 1") {
-      ujson.read(c.golden)("schemaVersion").num shouldBe 1.0
+    test(s"${c.name}: carries the current schemaVersion ${c.version}") {
+      ujson.read(c.golden)("schemaVersion").num shouldBe c.version.toDouble
     }
 
     test(s"${c.name}: unsupported schema versions are rejected on read") {
-      for (v <- Seq(0, 2, -1, 999)) {
+      for (v <- (Seq(0, c.version + 1, -1, 999) ++ (1 until c.version)).distinct) {
         val codes = c.decodeCodes(set(c.golden, "schemaVersion", ujson.Num(v.toDouble)))
         withClue(s"schemaVersion $v: ") {
           codes should contain(ErrorCode.UnsupportedSchemaVersion)
@@ -92,12 +92,38 @@ class WireFormatSpec extends AnyFunSuite with Matchers {
     for (c <- wireCases) withClue(c.name)(sorted(ujson.read(c.golden)) shouldBe true)
   }
 
-  test("every schema family writes current = 1 and supports exactly {1}") {
+  test("every schema family supports exactly its current version; only listed families are > 1") {
     for (f <- SchemaFamily.values) {
       withClue(f.wire) {
-        f.current shouldBe 1
-        f.supported shouldBe Set(1)
+        f.current shouldBe bumpedFamilies.getOrElse(f.wire, 1)
+        f.supported shouldBe Set(f.current)
       }
+    }
+    bumpedFamilies.keySet.subsetOf(SchemaFamily.values.map(_.wire).toSet) shouldBe true
+  }
+
+  test("every wire case's golden sits under the directory of its family's current version") {
+    for (c <- wireCases) withClue(c.name) {
+      val family = c.name.takeWhile(_ != '-')
+      SchemaFamily.values.find(_.wire == family).map(_.current) match {
+        case Some(v) => c.version shouldBe v
+        case None => c.version shouldBe 1 // a nested value type such as Provenance
+      }
+    }
+  }
+
+  test("the superseded version 1 goldens of the bumped families are refused (breaking change)") {
+    // VerificationReport and QueryAudit version 2 add required fields (Phase 10, L3 and N1), so
+    // the version 1 wire form no longer decodes: first for its missing keys, and with the keys
+    // supplied, for its unsupported schemaVersion.
+    for ((name, v) <- retiredGoldens) withClue(s"$name v$v: ") {
+      val old = golden(name, v)
+      ujson.read(old)("schemaVersion").num shouldBe v.toDouble
+      val c = wireCases.find(_.name == name).get
+      c.decode(old).isLeft shouldBe true
+      c.decodeCodes(old) should contain(ErrorCode.Missing)
+      c.decodeCodes(set(c.golden, "schemaVersion", ujson.Num(v.toDouble))) shouldBe
+        Set(ErrorCode.UnsupportedSchemaVersion)
     }
   }
 

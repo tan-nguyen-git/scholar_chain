@@ -6,11 +6,20 @@ import scholarchain.core.json.Json
 import scholarchain.core.validation.{ErrorCode, Validated}
 import upickle.default.ReadWriter
 
-/** One frozen wire example: a fixture value and the golden file it must serialize to exactly. */
-final class WireCase[A](val name: String, val value: A, val hasProvenance: Boolean)(using
+/**
+ * One frozen wire example: a fixture value and the golden file it must serialize to exactly. The
+ * golden lives under `golden/v<version>/`, where `version` is the current schema version of the
+ * record's family.
+ */
+final class WireCase[A](
+    val name: String,
+    val value: A,
+    val hasProvenance: Boolean,
+    val version: Int = 1
+)(using
     ReadWriter[A]
 ) {
-  def golden: String = TestSupport.golden(name)
+  def golden: String = TestSupport.golden(name, version)
   def encodePretty: Either[String, String] = Json.encodePretty(value).left.map(_.message)
   def encode: Either[String, String] = Json.encode(value).left.map(_.message)
   def decode(json: String): Either[Json.DecodeError, A] = Json.decode[A](json)
@@ -95,14 +104,30 @@ object TestSupport {
     WireCase("PromptVersionRecord", plannerPrompt, hasProvenance = false),
     WireCase("ResearcherResolution-ambiguous", resolutionAmbiguous, hasProvenance = true),
     WireCase("ResearcherResolution-resolved", resolutionResolved, hasProvenance = true),
-    WireCase("VerificationReport", verificationReport, hasProvenance = true),
-    WireCase("QueryAudit", queryAudit, hasProvenance = true)
+    WireCase("VerificationReport", verificationReport, hasProvenance = true, version = 2),
+    WireCase("QueryAudit", queryAudit, hasProvenance = true, version = 2),
+    WireCase("QueryJob", queryJob, hasProvenance = true),
+    WireCase("QueryJob-failed", queryJobFailed, hasProvenance = true),
+    WireCase("IdempotencyRecord", idempotencyRecord, hasProvenance = true),
+    WireCase("EvidenceIndex", evidenceIndexEntry, hasProvenance = true)
   )
 
-  /** Reads `golden/v1/<name>.json` from the test classpath, without its final newline. */
-  def golden(name: String): String = {
-    val in = getClass.getResourceAsStream(s"/golden/v1/$name.json")
-    require(in != null, s"golden file missing: golden/v1/$name.json")
+  /**
+   * The schema families whose current version is above 1, with that version. Every other family is
+   * at version 1. A bump is a deliberate contract change, so it must be listed here.
+   */
+  val bumpedFamilies: Map[String, Int] = Map("VerificationReport" -> 2, "QueryAudit" -> 2)
+
+  /**
+   * Golden files of superseded versions, kept to prove that the old wire form is now refused:
+   * (golden name, superseded version).
+   */
+  val retiredGoldens: Vector[(String, Int)] = Vector("VerificationReport" -> 1, "QueryAudit" -> 1)
+
+  /** Reads `golden/v<version>/<name>.json` from the test classpath, without its final newline. */
+  def golden(name: String, version: Int = 1): String = {
+    val in = getClass.getResourceAsStream(s"/golden/v$version/$name.json")
+    require(in != null, s"golden file missing: golden/v$version/$name.json")
     try new String(in.readAllBytes(), UTF_8).stripSuffix("\n")
     finally in.close()
   }

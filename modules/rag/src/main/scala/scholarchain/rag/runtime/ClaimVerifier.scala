@@ -8,12 +8,26 @@ import scholarchain.core.validation.Validation
  * The verification of one drafted claim: the model's draft (kept for the audit and the report
  * only), the core verification record, the statements that passed, and the sentences rendered from
  * them ([[ClaimRenderer]]). Only `rendered` can reach a user (human decision 16).
+ *
+ * WHAT WAS SHOWN IS PERSISTED (VerificationReport version 2, Phase 10, review findings L3 and N1).
+ * `intended` is the action the STATUS allows before the claim text limit: KEPT for VERIFIED,
+ * WEAKENED (or REMOVED, with nothing to render) for PARTIALLY_SUPPORTED, REMOVED otherwise. The
+ * claim text limit then decides what the answer actually shows ([[ClaimVerificationAgent.settle]]),
+ * and THAT is `verification.action`: a VERIFIED claim shown whole is KEPT, one shown only as some
+ * of its whole sentences is WEAKENED, and one with no sentence that fits is REMOVED. For a shown
+ * claim `verification.shownTextHash` is the hash of [[shownText]] (the rendered text, not the
+ * model's; `claimTextHash` stays the hash of the model's draft) and `verification.shownOrdinal` its
+ * answer ordinal, dense over the shown claims in draft order.
+ *
+ * @param intended
+ *   the action the status allows before the claim text limit (see above)
  */
 final case class ClaimReview(
     draft: DraftClaim,
     verification: ClaimVerification,
     passed: Vector[ClaimAssertion],
-    rendered: Vector[RenderedStatement] = Vector.empty
+    rendered: Vector[RenderedStatement],
+    intended: ClaimAction
 ) {
   def failedDetails: Vector[String] =
     verification.checks
@@ -21,7 +35,7 @@ final case class ClaimReview(
       .map(c => s"${c.kind.wire} ${c.outcome.wire}: ${c.detail}")
 
   private def showable: Boolean =
-    verification.action == ClaimAction.Kept || verification.action == ClaimAction.Weakened
+    intended == ClaimAction.Kept || intended == ClaimAction.Weakened
 
   /**
    * The rendered sentences split by the claim text limit ([[ClaimRenderer.fit]]): only whole
@@ -30,37 +44,33 @@ final case class ClaimReview(
   lazy val fitted: FittedClaim = ClaimRenderer.fit(rendered)
 
   /**
-   * True when the claim is shown: KEPT or WEAKENED, with at least one whole rendered sentence that
-   * fits the claim text limit.
+   * True when the claim is shown: its persisted action is KEPT or WEAKENED. A settled review
+   * ([[ClaimVerificationAgent.settle]]) is shown exactly when its status allows showing it and at
+   * least one whole rendered sentence fits the claim text limit.
    */
-  def shown: Boolean = showable && fitted.shown.nonEmpty
+  def shown: Boolean = verification.action.shown
 
   /**
    * How many statements that passed are not shown because their sentences do not fit the claim text
-   * limit; 0 for a claim whose action is not KEPT or WEAKENED.
+   * limit; 0 for a claim whose status does not allow showing it.
    */
   def notShownForLength: Int = if (showable) fitted.notShownStatements else 0
 
   /**
-   * True for a KEPT or WEAKENED claim with rendered sentences none of which fits the claim text
-   * limit: it is REMOVED from the answer and kept in the report.
+   * True for a claim whose status allows showing it but none of whose rendered sentences fits the
+   * claim text limit: it is REMOVED from the answer and kept in the report.
    */
   def removedForLength: Boolean = showable && rendered.nonEmpty && fitted.shown.isEmpty
 
   /**
-   * What the answer did with the claim. Equal to the verification action, except that a claim with
-   * sentences not shown for length is WEAKENED (also when its statements are all VERIFIED, so its
-   * verification record stays KEPT, the only action core permits for VERIFIED), and a claim with no
-   * sentence that fits is REMOVED.
+   * What the answer did with the claim: the persisted `verification.action` (since Phase 10 the
+   * report records the shown action, so this no longer differs from it).
    */
-  def shownAction: ClaimAction =
-    if (!shown) ClaimAction.Removed
-    else if (fitted.notShown.nonEmpty) ClaimAction.Weakened
-    else verification.action
+  def shownAction: ClaimAction = verification.action
 
   /**
    * The text a user sees: the whole sentences rendered from the passed statements that fit the
-   * claim text limit; None when the claim is not shown.
+   * claim text limit; None when the claim is not shown. Its hash is `verification.shownTextHash`.
    */
   def shownText: Option[String] = if (shown) Some(ClaimRenderer.join(fitted.shown)) else None
 
@@ -86,8 +96,10 @@ final case class ClaimReview(
  * One line of the verification report as a reviewer reads it: what the MODEL wrote (audit only)
  * next to what the user was SHOWN (rendered from verified statements), with the status and action.
  * `fullRendering` is every sentence rendered from the passed statements, before the claim text
- * limit; `shownAction` is what the answer did with the claim (WEAKENED when sentences were held
- * back for length, [[ClaimReview.shownAction]]); `notShownForLength` counts those statements.
+ * limit; `action` is the persisted action, which since VerificationReport version 2 is what the
+ * answer did with the claim (WEAKENED when sentences were held back for length, also for a VERIFIED
+ * claim); `shownAction` equals it and is kept for readers of the Phase 9 shape; `notShownForLength`
+ * counts the statements held back.
  */
 final case class ClaimRecord(
     claimId: String,
@@ -159,11 +171,16 @@ final case class VerificationOutcome(report: VerificationReport, reviews: Vector
  *   5. A claim with no statement makes no checkable statement and cannot be VERIFIED.
  *
  * The status follows from the checks ([[ClaimVerification.expectedStatus]]; EVIDENCE_EXISTS alone
- * is no support, human decision 11), and the action from the status: VERIFIED is KEPT and shown as
- * the sentences of all its statements; PARTIALLY_SUPPORTED is WEAKENED and shown as the sentences
- * of the statements that passed, or REMOVED when none did; CONTRADICTED (the spec's CONFLICTING),
- * UNSUPPORTED and NOT_CHECKED claims are REMOVED and kept in the report only (human decision 10;
- * with nothing to render, no claim is LABELLED any more).
+ * is no support, human decision 11), and the intended action from the status: VERIFIED is KEPT and
+ * shown as the sentences of all its statements; PARTIALLY_SUPPORTED is WEAKENED and shown as the
+ * sentences of the statements that passed, or REMOVED when none did; CONTRADICTED (the spec's
+ * CONFLICTING), UNSUPPORTED and NOT_CHECKED claims are REMOVED and kept in the report only (human
+ * decision 10; with nothing to render, no claim is LABELLED any more).
+ *
+ * The PERSISTED action is the one the answer applies after the claim text limit ([[settle]]): a
+ * claim shown as only some of its whole sentences is WEAKENED, also when VERIFIED, and a claim with
+ * no sentence that fits is REMOVED. Each shown claim records the hash of its rendered text and its
+ * answer ordinal, 0..k-1 over the shown claims in draft order (VerificationReport version 2).
  */
 object ClaimVerificationAgent {
 
@@ -418,8 +435,63 @@ object ClaimVerificationAgent {
       rendered: Option[RenderedStatement]
   )
 
-  /** Verifies one claim and renders the statements that passed. */
+  /**
+   * The action the answer applies to a claim whose status allows `intended`, after the claim text
+   * limit: REMOVED when the status does not allow showing it or no whole sentence fits, WEAKENED
+   * when some sentences are held back for length (also for a VERIFIED claim), otherwise `intended`.
+   */
+  def shownActionOf(intended: ClaimAction, fitted: FittedClaim): ClaimAction =
+    if (intended != ClaimAction.Kept && intended != ClaimAction.Weakened) ClaimAction.Removed
+    else if (fitted.shown.isEmpty) ClaimAction.Removed
+    else if (fitted.notShown.nonEmpty) ClaimAction.Weakened
+    else intended
+
+  /**
+   * Records in the review's verification what the answer shows (VerificationReport version 2): the
+   * action after the claim text limit ([[shownActionOf]]), and for a shown claim the hash of its
+   * RENDERED shown text ([[ClaimReview.shownText]]) and the answer ordinal `nextShownOrdinal`. The
+   * status, checks and the model-text hash are unchanged. A REMOVED claim takes no ordinal.
+   */
+  def settle(review: ClaimReview, nextShownOrdinal: Int): Either[String, ClaimReview] = {
+    val v = review.verification
+    val action = shownActionOf(review.intended, review.fitted)
+    val text =
+      if (action.shown) Some(ClaimRenderer.join(review.fitted.shown)) else None
+    ClaimVerification
+      .create(
+        v.claimId,
+        v.ordinal,
+        review.draft.text,
+        v.citedEvidenceIds,
+        v.missingEvidenceIds,
+        v.checks,
+        action,
+        text,
+        if (action.shown) Some(nextShownOrdinal) else None
+      )
+      .left
+      .map(_.message)
+      .map(settled => review.copy(verification = settled))
+  }
+
+  /**
+   * Verifies one claim, renders the statements that passed and settles what is shown ([[settle]]):
+   * a shown claim gets the answer ordinal `nextShownOrdinal`.
+   */
   def review(
+      queryId: String,
+      ordinal: Int,
+      claim: DraftClaim,
+      bundle: EvidenceBundle,
+      nextShownOrdinal: Int
+  ): Either[String, ClaimReview] =
+    assess(queryId, ordinal, claim, bundle).flatMap(settle(_, nextShownOrdinal))
+
+  /**
+   * Verifies one claim and renders the statements that passed. The verification it returns is
+   * provisional: REMOVED, with nothing shown, until [[settle]] records what the answer shows.
+   */
+  private def assess(
       queryId: String,
       ordinal: Int,
       claim: DraftClaim,
@@ -534,7 +606,7 @@ object ClaimVerificationAgent {
     val passed = good.map(_.assertion)
     val rendered = ClaimRenderer.distinct(good.flatMap(_.rendered))
     val status = ClaimVerification.expectedStatus(checks)
-    val action = status match {
+    val intended = status match {
       case VerificationStatus.Verified => ClaimAction.Kept
       case VerificationStatus.PartiallySupported =>
         if (rendered.nonEmpty) ClaimAction.Weakened else ClaimAction.Removed
@@ -543,13 +615,26 @@ object ClaimVerificationAgent {
     for {
       cid <- StableIds.claimId(queryId, ordinal)
       v <- ClaimVerification
-        .create(cid, ordinal, claim.text, cited, cited.filterNot(present.contains), checks, action)
+        .create(
+          cid,
+          ordinal,
+          claim.text,
+          cited,
+          cited.filterNot(present.contains),
+          checks,
+          ClaimAction.Removed,
+          None,
+          None
+        )
         .left
         .map(_.message)
-    } yield ClaimReview(claim, v, passed, rendered)
+    } yield ClaimReview(claim, v, passed, rendered, intended)
   }
 
-  /** Verifies every claim of a draft and builds the report. */
+  /**
+   * Verifies every claim of a draft and builds the report. The shown claims get the answer ordinals
+   * 0..k-1 in draft order, the ordinals [[AnswerComposer]] gives their AnswerClaims.
+   */
   def verify(
       config: RuntimeConfig,
       queryId: String,
@@ -560,7 +645,8 @@ object ClaimVerificationAgent {
       reviews <- draft.claims.zipWithIndex
         .foldLeft[Either[String, Vector[ClaimReview]]](Right(Vector.empty)) {
           case (Left(e), _) => Left(e)
-          case (Right(acc), (c, i)) => review(queryId, i, c, bundle).map(acc :+ _)
+          case (Right(acc), (c, i)) =>
+            review(queryId, i, c, bundle, acc.count(_.shown)).map(acc :+ _)
         }
       citedSources = reviews
         .flatMap(_.verification.citedEvidenceIds)

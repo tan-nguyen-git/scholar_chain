@@ -77,8 +77,26 @@ enum SchemaFamily(val wire: String, val current: Int, val supported: Set[Int]) {
   case SemanticContextV extends SchemaFamily("SemanticContext", 1, Set(1))
   case PromptVersionRecordV extends SchemaFamily("PromptVersionRecord", 1, Set(1))
   case ResearcherResolutionV extends SchemaFamily("ResearcherResolution", 1, Set(1))
-  case VerificationReportV extends SchemaFamily("VerificationReport", 1, Set(1))
-  case QueryAuditV extends SchemaFamily("QueryAudit", 1, Set(1))
+
+  /**
+   * Version 2 (Phase 10, L3/N1): every result carries the action the answer actually applied, a
+   * hash of the text actually shown and the answer ordinal it was shown at. BREAKING: the new
+   * fields are required, so a version 1 report cannot be read. No version 1 report was ever
+   * persisted (the report is in-memory only; the audit holds its counts), so nothing stored becomes
+   * unreadable.
+   */
+  case VerificationReportV extends SchemaFamily("VerificationReport", 2, Set(2))
+
+  /**
+   * Version 2 (Phase 10, L3/N1/N2): the audit persists one compact [[ClaimAuditEntry]] per drafted
+   * claim (status, shown action, model-text hash, shown-text hash, answer ordinal). BREAKING: the
+   * `claims` field is required, so a version 1 audit cannot be read. Version 1 audits exist only in
+   * local test runs; no deployed store holds one.
+   */
+  case QueryAuditV extends SchemaFamily("QueryAudit", 2, Set(2))
+  case QueryJobV extends SchemaFamily("QueryJob", 1, Set(1))
+  case IdempotencyRecordV extends SchemaFamily("IdempotencyRecord", 1, Set(1))
+  case EvidenceIndexV extends SchemaFamily("EvidenceIndex", 1, Set(1))
 }
 
 /** Origin of a source record. Wire name equals the case's `wire` value. */

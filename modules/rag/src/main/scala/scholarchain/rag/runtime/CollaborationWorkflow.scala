@@ -196,6 +196,15 @@ final class CollaborationWorkflow(
             )
           } yield {
             val (audit, sources) = built
+            // Phase 10: the evidence index follows the bundle (only a persisted bundle is
+            // indexed) and precedes the audit record; a failed entry leaves the audit incomplete.
+            val indexWrite = AuditStage.persistIndex(
+              config,
+              ports,
+              evidence.map(_.bundle),
+              bundleWrite,
+              audit.completedAt
+            )
             val written =
               AuditStage.persistRecord(
                 config,
@@ -203,7 +212,8 @@ final class CollaborationWorkflow(
                 audit,
                 question,
                 bundleWrite,
-                sources.problems
+                sources.problems,
+                indexWrite
               )
             WorkflowResult(
               queryId,
@@ -324,6 +334,21 @@ final class CollaborationWorkflow(
                                   r.prompts.toMap
                                 ) match {
                                   case Left(e) => finish(QueryOutcome.Failed, Some(s"answer: $e"))
+                                  case Right(a)
+                                      if VerificationReport.againstAnswer(vo.report, a).nonEmpty =>
+                                    // The persisted report must describe exactly what is shown
+                                    // (VerificationReport version 2); a mismatch is a defect,
+                                    // and no answer is returned.
+                                    finish(
+                                      QueryOutcome.Failed,
+                                      Some(
+                                        "answer: the answer disagrees with its verification " +
+                                          "report: " + VerificationReport
+                                            .againstAnswer(vo.report, a)
+                                            .map(_.render)
+                                            .mkString("; ")
+                                      )
+                                    )
                                   case Right(a) =>
                                     answer = Some(a)
                                     // Answered only when a claim is SHOWN: rendered from

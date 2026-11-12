@@ -11,7 +11,8 @@ import software.amazon.awssdk.services.dynamodb.model.AttributeValue
 import upickle.default.ReadWriter
 
 /**
- * The key design of the five operational tables, and the item shape every one of them stores.
+ * The key design of the eight operational tables (the five of Phase 7 and the three of the Phase 10
+ * REST services), and the item shape every one of them stores.
  *
  * THE KEY DESIGN IS DECLARED HERE AND CHECKED BY CORE. Core fixes the IDENTITY FIELDS of each table
  * ([[OperationalTable.identityFields]]) and refuses a [[KeySpec]] that is not built from exactly
@@ -35,11 +36,18 @@ import upickle.default.ReadWriter
  *                                                                     and which run wrote it (get);
  *                                                                     every registered version of
  *                                                                     one key (query)
+ * QUERY_JOB           jobId                         (none)            read and update one job
+ * IDEMPOTENCY         keyHash                       (none)            read one record by its key
+ *                                                                     hash in one point read
+ * EVIDENCE_INDEX      evidenceId                    bundleId          the bundles that hold one
+ *                                                                     evidence ID (bounded query);
+ *                                                                     one (evidence, bundle) entry
+ *                                                                     (get)
  * }}}
  *
  * THE STORED ATTRIBUTE NAMES ARE UNIFORM. Every table uses `pk` for the partition key and `sk` for
- * the sort key, so one table definition shape serves all five and the infrastructure that creates
- * them does not need five different schemas. The composite values are joined with
+ * the sort key, so one table definition shape serves all eight and the infrastructure that creates
+ * them does not need eight different schemas. The composite values are joined with
  * [[CompositeKey.Separator]], and a key part that already holds the separator is REFUSED, so two
  * items can never share one key.
  *
@@ -65,13 +73,26 @@ object DynamoItems {
   val ProvenanceDepthAttribute = "provenanceDepth"
 
   /**
-   * The time-to-live attribute. It is written ONLY for the two tables whose rows are rebuildable
-   * from durable data ([[OperationalTable.ttlField]]): the entity-link cache, which is a projection
-   * of the match decisions in the curated store, and the query sessions, which hold no auditable
-   * claim. The run ledger, the evidence bundles and the artifact registry are audit records and
+   * The time-to-live attribute. It is written ONLY for the tables whose rows are disposable or
+   * rebuildable from durable data ([[OperationalTable.ttlField]]): the entity-link cache, which is
+   * a projection of the match decisions in the curated store; the query sessions and the query
+   * jobs, which hold no auditable claim; the idempotency records, which must expire
+   * ([[TimeToLiveRequired]]); and the evidence index, which is a projection of the persisted
+   * bundles. The run ledger, the evidence bundles and the artifact registry are audit records and
    * never carry one; writing a time-to-live on them is refused.
+   *
+   * The attribute always equals the record's own time-to-live field, so it is written from that
+   * field and CHECKED against it on every read ([[verifiedRecordOf]]).
    */
   val TimeToLiveAttribute = "expiresAt"
+
+  /**
+   * The tables whose every item must carry a time-to-live. An idempotency record binds a key to a
+   * request only for a bounded time, and its record field is required in core
+   * ([[scholarchain.core.model.IdempotencyRecord.expiresAtEpochSeconds]]), so an item of this table
+   * without the attribute is refused on write and on read.
+   */
+  val TimeToLiveRequired: Set[OperationalTable] = Set(OperationalTable.Idempotency)
 
   /** Every attribute name an item of an operational table may hold. */
   val Attributes: Vector[String] = Vector(
@@ -105,7 +126,13 @@ object DynamoItems {
         OperationalTable.ArtifactRegistry,
         Vector("bucket", "objectKey"),
         Vector("contentHash")
-      )
+      ),
+    OperationalTable.QueryJob ->
+      KeySpec(OperationalTable.QueryJob, Vector("jobId"), Vector.empty),
+    OperationalTable.Idempotency ->
+      KeySpec(OperationalTable.Idempotency, Vector("keyHash"), Vector.empty),
+    OperationalTable.EvidenceIndex ->
+      KeySpec(OperationalTable.EvidenceIndex, Vector("evidenceId"), Vector("bundleId"))
   )
 
   /** The key design of one table. */
@@ -239,8 +266,15 @@ object DynamoItems {
     case None => Right(None)
     case Some(field) =>
       fields.getOrElse(field, ujson.Null) match {
+        case ujson.Null if TimeToLiveRequired.contains(table) =>
+          Left(
+            StorageError.invalidRequest(
+              resource,
+              s"every ${table.wire} item expires, so the time-to-live field '$field' is required"
+            )
+          )
         case ujson.Null => Right(None)
-        case ujson.Num(n) if n > 0.0 => Right(Some(n.toLong))
+        case ujson.Num(n) if n > 0.0 && n == n.floor && !n.isInfinite => Right(Some(n.toLong))
         case _ =>
           Left(
             StorageError.invalidRequest(
@@ -250,6 +284,69 @@ object DynamoItems {
           )
       }
   }
+
+  /**
+   * The record a stored item holds, decoded through its own codec (so it passes its core validator)
+   * and then CHECKED against the item that carried it. A stored item is refused when:
+   *   - its record does not decode, or fails its core validator ([[recordOf]]);
+   *   - its `pk` and `sk` attributes are not the key derived from the record's own identity fields,
+   *     or not the key it was read under (`expected`), so a misplaced item is never returned as the
+   *     item of another key;
+   *   - its time-to-live attribute disagrees with the record's time-to-live field: present on an
+   *     audit table, absent on a table whose items must expire ([[TimeToLiveRequired]]), absent
+   *     where the record carries a value, present where it carries none, or a different value. An
+   *     item whose control attribute disagrees with its record would expire at the wrong time, or
+   *     never.
+   *
+   * @param expectedPartition
+   *   the partition value the item was read under; with `expectedSort`, when a point read named one
+   */
+  def verifiedRecordOf[A: ReadWriter](
+      resource: String,
+      table: OperationalTable,
+      item: Map[String, AttributeValue],
+      expectedPartition: String,
+      expectedSort: Option[Option[String]]
+  ): StorageResult[A] =
+    for {
+      record <- recordOf[A](resource, item)
+      derived <- keyOf(resource, table, record)
+      stored = ItemKey(
+        item.get(PartitionKeyAttribute).flatMap(a => Option(a.s)).getOrElse(""),
+        item.get(SortKeyAttribute).flatMap(a => Option(a.s))
+      )
+      _ <-
+        if (
+          stored == derived && derived.partitionValue == expectedPartition &&
+          expectedSort.forall(_ == derived.sortValue)
+        ) Right(())
+        else
+          Left(
+            StorageError.invalidRequest(
+              resource,
+              "the stored item's key is not the key of the record it holds or of the read"
+            )
+          )
+      json <- Json
+        .encode(record)
+        .left
+        .map(errors =>
+          StorageError
+            .invalidRequest(resource, s"the stored record does not re-encode: ${errors.message}")
+        )
+      expectedTtl <- timeToLiveOf(resource, table, ujson.read(json).obj)
+      storedTtl = item.get(TimeToLiveAttribute).map(a => Option(a.n).flatMap(_.toLongOption))
+      _ <-
+        if (storedTtl == expectedTtl.map(Some.apply)) Right(())
+        else
+          Left(
+            StorageError.invalidRequest(
+              resource,
+              s"the stored item's '$TimeToLiveAttribute' attribute does not match the record's " +
+                "time-to-live field"
+            )
+          )
+    } yield record
 
   /** The record an item holds, decoded through its own codec. */
   def recordOf[A: ReadWriter](
