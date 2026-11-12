@@ -1,0 +1,11 @@
+Phase 8 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+b257fda|2026-11-10|tan-nguyen-git|phase-08 step 0: ratified guard, stop-hook and operating-rule changes
+5bce742|2026-11-10|tan-nguyen-git|phase-08: embedding generation and vector index population
+286d3f5|2026-11-10|tan-nguyen-git|phase-08: record commit hash
+
+Note: b257fda is Phase 8 step 0 (ratified guard, stop-hook and operating-rule changes); 5bce742 is the Phase 8 implementation.
+
+commit.md hash row: Commit hash | `5bce742` *(recorded by the orchestrator in the follow-up commit)* |

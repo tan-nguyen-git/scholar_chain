@@ -1,0 +1,8 @@
+Phase 3 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+67f0556|2026-11-04|tan-nguyen-git|phase-03: contracts, configuration, dataset manifests
+f45ea43|2026-11-04|tan-nguyen-git|phase-03: record human decision and commit hash
+
+commit.md hash row: Commit hash | 67f05566af65ab45a860dfa6b837e7fa5adde8e3 |

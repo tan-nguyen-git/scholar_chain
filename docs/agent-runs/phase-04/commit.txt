@@ -1,0 +1,11 @@
+Phase 4 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+b15f3f5|2026-11-05|tan-nguyen-git|phase-04: Hadoop MapReduce ingestion, identifier join, team and pair expansion, Spark export
+587f0dd|2026-11-05|tan-nguyen-git|phase-04: record commit hash
+8ba50e6|2026-11-05|tan-nguyen-git|phase 4 human decision fix
+
+Note: 8ba50e6 ('phase 4 human decision fix') is the human's correction of the Phase 4 decision record.
+
+commit.md hash row: Commit hash | b15f3f5a21e06d61b0abb4b94e6708208e4390f6 |

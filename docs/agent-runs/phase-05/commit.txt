@@ -1,0 +1,8 @@
+Phase 5 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+8a92caa|2026-11-05|tan-nguyen-git|phase-05: entity resolution policy, features, adjudication port, review queue, Hadoop blocking and candidate join
+ac129cb|2026-11-05|tan-nguyen-git|phase-05: record commit hash
+
+commit.md hash row: Commit hash | 8a92caa379c6a2f764da71a8c88c762ae59a49ff |

@@ -1,0 +1,10 @@
+Phase 1 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+6f9eb78|2026-10-09|tan-nguyen-git|phase-01 factory-engineer: ScholarChain agent system (incl. phase-00 record)
+bdfa81f|2026-10-13|tan-nguyen-git|fix report for phase 00 and 01, running probe for phase 01
+
+Note: bdfa81f ('fix report for phase 00 and 01, running probe for phase 01') is a later correction commit for phases 0 and 1.
+
+commit.md hash row: Commit hash | 6f9eb78fa4422c4fa4e2fb89c26386439a8bea09 |

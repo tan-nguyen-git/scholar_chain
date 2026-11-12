@@ -1,0 +1,8 @@
+Phase 10 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+52eaa35|2026-11-11|tan-nguyen-git|phase-10: RESTful microservices over the runtime
+f55d39d|2026-11-11|tan-nguyen-git|phase-10: record commit hash
+
+commit.md hash row: Commit hash | `52eaa35` *(recorded by the orchestrator in the follow-up commit)* |

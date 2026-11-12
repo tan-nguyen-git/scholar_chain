@@ -1,0 +1,10 @@
+Phase 0 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+eceeca4|2026-10-09|tan-nguyen-git|phase-00 factory-engineer: add seed agent
+6f9eb78|2026-10-09|tan-nguyen-git|phase-01 factory-engineer: ScholarChain agent system (incl. phase-00 record)
+
+Note: phase 0 was committed first as eceeca4; its record was committed again with phase 1 in 6f9eb78 (message: 'phase-01 ... (incl. phase-00 record)').
+
+commit.md hash row: Commit hash | eceeca4ffa566c872355837ef801fe69fe55aa35 |

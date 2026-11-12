@@ -1,0 +1,8 @@
+Phase 7 accepted commits (spec name: commit.txt)
+Assembled by the orchestrator on 2026-11-11 from `git log`; the human-recorded commit statement is in commit.md (unchanged).
+
+hash|date|author|subject
+806b679|2026-11-10|tan-nguyen-git|phase-07: storage adapters and loading
+8d908b1|2026-11-10|tan-nguyen-git|phase-07: record commit hash
+
+commit.md hash row: Commit hash | `806b679` |
