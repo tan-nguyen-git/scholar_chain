@@ -4,7 +4,7 @@ The human ticked every box of `human-decision.md` and wrote "Approved", then tol
 
 | Field | Value |
 |---|---|
-| Commit hash | *(recorded by the orchestrator in the follow-up commit)* |
+| Commit hash | `52eaa35` *(recorded by the orchestrator in the follow-up commit)* |
 | Commit message | `phase-10: RESTful microservices over the runtime` |
 | Branch | `main` |
 | Base | `c160087` (`phase-09: finalize report; add phase-10 work order and blank decision form`) |
