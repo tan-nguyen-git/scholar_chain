@@ -50,11 +50,12 @@ final case class Recorded(
  * map). It owns the job lifecycle and the idempotency semantics of core (human decisions 3 and 5):
  *
  *   1. A request's key hash (operation SUBMIT_QUERY, the caller's principal label, the client's
- *      key) and its body fingerprint are looked up in the idempotency store and decided by core
- *      (`IdempotencyRecord.decide`): a replay returns the stored job, a mismatch or a spent key is
- *      `409`, a new key creates a query ID, a job (ACCEPTED, put-if-absent) and the idempotency
- *      record (put-if-absent). A lost race is decided again from the winner's record, and the loser
- *      never starts a workflow.
+ *      key) and the fingerprint of the normalized request (`QueryRequest.fingerprintSource`: the
+ *      question, the effective mode, empty constraints) are looked up in the idempotency store and
+ *      decided by core (`IdempotencyRecord.decide`): a replay returns the stored job, a mismatch or
+ *      a spent key is `409`, a new key creates a query ID, a job (ACCEPTED, put-if-absent) and the
+ *      idempotency record (put-if-absent). A lost race is decided again from the winner's record,
+ *      and the loser never starts a workflow.
  *   2. The workflow runs on the bounded workflow pool. The job moves to RUNNING, then to SUCCEEDED
  *      (any recorded outcome but FAILED) or FAILED with a core error code, by revisioned writes.
  *   3. A synchronous request waits up to `operations.synchronousDeadlineMs`; after that it gets
@@ -128,7 +129,7 @@ final class QueryService(
       request: QueryRequest
   ): Either[ApiError, Admission] = {
     val op = IdempotentOperation.SubmitQuery
-    val fingerprint = IdempotencyRecord.fingerprintOf(request.parsed)
+    val fingerprint = IdempotencyRecord.fingerprintOf(request.fingerprintSource)
     for {
       keyHash <- StableIds
         .idempotencyKeyHash(op.wire, principal.label, rawKey)

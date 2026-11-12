@@ -156,8 +156,11 @@ final class SemanticContextAgent(
           EmbeddingPort.checkOutput(embedder.model, Vector(planned.plan.question), out)
         ) match {
         case Left(e) =>
+          // Phase 11 D4/C1: a fixed phrase with the error kind only (RETRYABLE or FINAL), never
+          // the embedder's detail text, which the answer would show to the client.
           SemanticOutcome.gap(
-            s"semantic retrieval skipped: the query could not be embedded (${e.render})"
+            "semantic retrieval skipped: the query could not be embedded " +
+              s"(${if (e.retryable) "RETRYABLE" else "FINAL"})"
           )
         case Right(vs) =>
           val qv = vs.head
@@ -171,7 +174,9 @@ final class SemanticContextAgent(
                 vectors
                   .query(q)
                   .left
-                  .map(e => s"${index.wire}: vector query failed: ${e.render}")
+                  // Phase 11 D4: the index name and the error kind code only; never the
+                  // resource name, the SDK class or the adapter detail (shown to the client).
+                  .map(e => s"${index.wire}: vector query failed: ${e.kind.wire}")
                   .map(index -> _)
             }
           }

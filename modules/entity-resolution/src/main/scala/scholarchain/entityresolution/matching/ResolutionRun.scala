@@ -8,6 +8,7 @@ import scholarchain.core.json.Json
 import scholarchain.core.model.{
   ClusterAssignment,
   ExactIdentifierConflict,
+  IdentifierScheme,
   MatchDecision,
   MatchOutcome,
   MatchPolicy,
@@ -139,6 +140,7 @@ object ResolutionRun {
     val accepted = scala.collection.mutable.LinkedHashMap.empty[(String, String), PairEvaluation]
     val cannotLink = Vector.newBuilder[(String, String)]
     val conflictKeys = scala.collection.mutable.Set.empty[(String, String)]
+    val unresolvedKeys = Vector.newBuilder[(String, String)]
     val eligibleForAdjudication =
       (e: PairEvaluation) => adjudicator.exists(_.isEligible(e))
 
@@ -149,7 +151,7 @@ object ResolutionRun {
         case MatchOutcome.Accepted => accepted(k) = e
         case MatchOutcome.Rejected => cannotLink += k
         case MatchOutcome.Conflict => cannotLink += k; conflictKeys += k
-        case MatchOutcome.Unresolved => ()
+        case MatchOutcome.Unresolved => unresolvedKeys += k
       }
     }
 
@@ -193,6 +195,48 @@ object ResolutionRun {
     }
     val assign = clustering.assignment
     val acceptedByCluster = accepted.values.toVector.groupBy(e => assign(e.source.mentionId))
+    // A-3: member pairs of a merged cluster with no direct ACCEPTED pair. Each pair is evaluated
+    // at most once, so for a member m of a cluster of size n: notEvaluated = (n - 1) - (accepted
+    // pairs of m inside the cluster) - (UNRESOLVED pairs of m inside the cluster). A merged
+    // cluster holds no REJECTED or CONFLICT pair. Cost O(mentions + evaluated pairs); no cap.
+    val chained: Map[String, ChainedPairs] = {
+      val mergedId: Map[String, String] = clustering.clusters
+        .filter(_.members.size > 1)
+        .flatMap(c => c.members.map(_.mentionId -> c.researcherId))
+        .toMap
+      def inside(keys: Iterable[(String, String)]): Map[String, Int] =
+        keys.iterator
+          .filter((s, t) => mergedId.get(s).exists(id => mergedId.get(t).contains(id)))
+          .flatMap((s, t) => Iterator(s, t))
+          .toVector
+          .groupMapReduce(identity)(_ => 1)(_ + _)
+      val acc = inside(accepted.keys.toSet)
+      val unr = inside(unresolvedKeys.result().toSet)
+      clustering.clusters
+        .filter(_.members.size > 1)
+        .flatMap { c =>
+          val n = c.members.size
+          c.members.map { m =>
+            val a = acc.getOrElse(m.mentionId, 0)
+            val u = unr.getOrElse(m.mentionId, 0)
+            m.mentionId -> ChainedPairs(n - 1 - a - u, u)
+          }
+        }
+        .toMap
+    }
+    val chainedPairsNotEvaluated = chained.values.map(_.notEvaluated.toLong).sum / 2
+    val chainedPairsUnresolved = chained.values.map(_.unresolved.toLong).sum / 2
+    count("cluster_member_pairs_not_evaluated", chainedPairsNotEvaluated)
+    count("cluster_member_pairs_unresolved", chainedPairsUnresolved)
+    count("mentions_chained_in_merged_clusters", chained.values.count(_.isChained).toLong)
+    count(
+      "clusters_merged_chained",
+      clustering.clusters
+        .filter(_.members.size > 1)
+        .count(_.members.exists(m => chained(m.mentionId).isChained))
+        .toLong
+    )
+    count("clusters_orcid_disputed", clustering.clusters.count(_.disputedOrcid.isDefined).toLong)
     val clusterDecisions = scala.collection.mutable.Map.empty[String, MatchDecision]
     clustering.clusters.filter(_.members.size > 1).foreach { c =>
       Decisions
@@ -200,7 +244,8 @@ object ResolutionRun {
           c,
           acceptedByCluster.getOrElse(c.researcherId, Vector.empty),
           policy,
-          ctx
+          ctx,
+          chained
         )
         .foreach { d =>
           sink.decision(d)
@@ -248,6 +293,17 @@ object ResolutionRun {
     count(
       "assignments_orcid_identity",
       assignments.count(_.researcherId.startsWith("orcid:")).toLong
+    )
+    // A-2 audit: ORCID values whose asserting mentions ended under two or more identities (merged
+    // clusters with a disputed ORCID and one-mention identities that share an ORCID).
+    val researcherOf = assignments.map(a => a.mentionId -> a.researcherId).toMap
+    count(
+      "orcids_split_across_identities",
+      mentions
+        .flatMap(m => m.ids(IdentifierScheme.Orcid).toVector.map(_ -> researcherOf(m.mentionId)))
+        .groupMap(_._1)(_._2)
+        .count(_._2.distinct.size > 1)
+        .toLong
     )
     count("mentions_distinct", mentions.map(_.mentionId).distinct.size.toLong)
     if (

@@ -21,7 +21,7 @@ import scholarchain.core.model.{
 }
 import scholarchain.core.ports.*
 import scholarchain.core.validation.Validation
-import scholarchain.storage.{AwsFailures, CompositeKey, Retry, RetryPolicy}
+import scholarchain.storage.{AwsFailures, CompositeKey, LogicalResourceName, Retry, RetryPolicy}
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.{
   AttributeValue,
@@ -59,6 +59,10 @@ abstract class DynamoOperationalStore[A](
     retryPolicy: RetryPolicy = RetryPolicy.default
 )(using codec: ReadWriter[A])
     extends OperationalStorePort[A] {
+
+  // The table name becomes StorageError.resource, so an endpoint or ARN is refused here, once,
+  // for every operational store built on this class.
+  LogicalResourceName.require(tableName, "tableName")
 
   private val retry = new Retry(retryPolicy)
 

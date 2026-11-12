@@ -201,6 +201,51 @@ object AwsFailures {
 }
 
 /**
+ * The one check every adapter applies to the LOGICAL resource name it is constructed with (a graph,
+ * table or vector-bucket name), because that name becomes [[StorageError.resource]] and core's
+ * contract says a resource is a logical name, never an endpoint, ARN or URL.
+ *
+ * A name is accepted when it:
+ *   - matches `[A-Za-z0-9][A-Za-z0-9._-]{0,254}`, the union of the logical-name, bucket and table
+ *     grammars core's configuration already enforces (so no `:`, `/`, `@` or whitespace, which
+ *     every ARN, URL, user-information form and host-with-port needs);
+ *   - passes [[SafeText.isSafe]];
+ *   - names no AWS service host (`amazonaws` anywhere, or a `.aws` suffix such as `api.aws`);
+ *   - holds no account-shaped token: twelve digits standing alone between separators.
+ *
+ * A refused name throws [[IllegalArgumentException]] at construction, so a misconfigured adapter
+ * never runs. The message names WHAT was refused and never repeats the rejected value, because that
+ * value is exactly the endpoint or ARN that must not reach a message or a log line.
+ */
+object LogicalResourceName {
+
+  private val Grammar = "[A-Za-z0-9][A-Za-z0-9._-]{0,254}".r
+  private val AwsHost = "(?i)(amazonaws|\\.aws$)".r
+  private val AccountToken = "(^|[._-])[0-9]{12}($|[._-])".r
+
+  /** True when `name` is a logical resource name under the rules above. */
+  def isLogical(name: String): Boolean =
+    name != null &&
+      Grammar.matches(name) &&
+      SafeText.isSafe(name) &&
+      AwsHost.findFirstIn(name).isEmpty &&
+      AccountToken.findFirstIn(name).isEmpty
+
+  /**
+   * Returns `name` when it is logical; otherwise throws [[IllegalArgumentException]] naming only
+   * `what` (for example "graphName"), never the value.
+   */
+  def require(name: String, what: String): String =
+    if (isLogical(name)) name
+    else
+      throw new IllegalArgumentException(
+        s"$what must be a logical resource name (letters, digits, '.', '_' or '-'), never an " +
+          "endpoint, ARN, URL or account identifier; the configured value was refused and is " +
+          "not repeated here"
+      )
+}
+
+/**
  * How deep the provenance of a loaded element reaches.
  *
  * This exists because Phase 6 aggregate rows carry the SNAPSHOT-LEVEL source reference

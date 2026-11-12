@@ -15,7 +15,8 @@ import scholarchain.entityresolution.features.MentionView
  * One [[ClusterAssignment]] per mention seen, so that anchors and singletons, which have no
  * CLUSTER_ASSIGNMENT decision, still carry a stable reference.
  *
- *   - researcherId: the Clusterer's own cluster id for a merged cluster. For a one-mention identity
+ *   - researcherId: the Clusterer's own cluster id for a merged cluster (which is `orcid:<id>` only
+ *     when no mention outside the cluster asserts that ORCID, A-2). For a one-mention identity
  *     (singleton, or a mention of a contradicted component, which is not merged) `orcid:<id>` only
  *     when the mention asserts exactly one ORCID AND no other mention in the run asserts that
  *     ORCID; otherwise the Clusterer's own id for it, the hypothesis id of the mention. So a

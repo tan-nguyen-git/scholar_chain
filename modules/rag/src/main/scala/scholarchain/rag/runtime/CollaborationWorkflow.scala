@@ -43,7 +43,10 @@ final case class WorkflowResult(
  * holds no deterministic graph evidence beyond identity (ABSTAINED_EVIDENCE). Semantic context
  * alone never answers. A plan that maps to no allowlisted operation is REJECTED_PLAN. A failed
  * stage is FAILED. An answer with no shown claim that the evidence supports is ABSTAINED_EVIDENCE,
- * with every claim kept in the verification report for the record.
+ * with every claim kept in the verification report for the record. So is an answer whose shown
+ * claims state no collaboration fact (human decision 11, Phase 11 C3): a query is ANSWERED only
+ * when at least one shown sentence is [[RenderedStatement.substantive]] and cites substantive graph
+ * evidence ([[EvidencePackage.substantiveGraphIds]]).
  *
  * SHOWN TEXT (human decision 16). The answer's claim texts are rendered from verified statements
  * ([[ClaimRenderer]]); the model's own claim texts are in `draft` and in `verification.records`
@@ -89,13 +92,16 @@ final class CollaborationWorkflow(
    * The versions the audit names. `observedGraphPolicyVersions` lists every graph policy a
    * policy-carrying graph row named, used or refused (review finding F5): a value other than the
    * configured `graphPolicyVersion` shows that the store held rows of another policy, which were
-   * not used and are reported as gaps.
+   * not used and are reported as gaps. `evidenceOmittedForContextBudget` (Phase 11 C2) is present
+   * only when the synthesis left evidence items out of the model's context budget, and is their
+   * count; the same count is a gap in the answer's uncertainty.
    */
   private def metricVersions(
       planned: Option[PlannedQuery],
       resolutions: Vector[ResearcherResolution],
       evidence: Option[EvidencePackage],
-      observedPolicies: Vector[String]
+      observedPolicies: Vector[String],
+      omittedForBudget: Int
   ): Map[String, String] = {
     val algorithms = evidence.toVector
       .flatMap(_.facts.values)
@@ -124,6 +130,8 @@ final class CollaborationWorkflow(
       planned.map(p => "windowId" -> p.windowId) ++
       resolutions.headOption.map(r => "directoryVersion" -> r.directoryVersion) ++
       (if (algorithms.isEmpty) None else Some("communityAlgorithms" -> algorithms.mkString(","))) ++
+      (if (omittedForBudget <= 0) None
+       else Some(CollaborationWorkflow.OmittedForBudgetKey -> omittedForBudget.toString)) ++
       (if (observedPolicies.isEmpty) None
        else
          Some(
@@ -152,6 +160,7 @@ final class CollaborationWorkflow(
         var answer: Option[AnswerResponse] = None
         var gate: Option[GraphGate] = None
         var observedPolicies = Vector.empty[String]
+        var omittedForBudget = 0
 
         def finish(
             outcome: QueryOutcome,
@@ -177,7 +186,8 @@ final class CollaborationWorkflow(
           // The audit's own stage latency covers assembling the record; persisting it cannot be
           // timed inside the record it writes.
           val auditStart = clock.nowMillis()
-          val versions = metricVersions(planned, resolutions, evidence, observedPolicies)
+          val versions =
+            metricVersions(planned, resolutions, evidence, observedPolicies, omittedForBudget)
           val end = clock.nowMillis()
           val stages = r.stages.toMap + (AgentRole.Audit.wire -> math.max(end - auditStart, 0L))
           // F7: the bundle is written first; an audit whose bundle was not persisted is marked
@@ -295,19 +305,19 @@ final class CollaborationWorkflow(
                       .build(config, queryId, identity ++ graph.facts, sem, graph.gaps)
                   ) match {
                     case Left(e) => finish(QueryOutcome.Failed, Some(s"evidence: $e"))
-                    case Right(ev) =>
-                      evidence = Some(ev)
-                      if (ev.substantiveGraphIds.isEmpty)
+                    case Right(ev0) =>
+                      evidence = Some(ev0)
+                      if (ev0.substantiveGraphIds.isEmpty)
                         finish(
                           QueryOutcome.AbstainedEvidence,
                           Some(
                             "no deterministic graph evidence answers the question" +
-                              (if (ev.gaps.isEmpty) "" else s": ${ev.gaps.mkString("; ")}")
+                              (if (ev0.gaps.isEmpty) "" else s": ${ev0.gaps.mkString("; ")}")
                           )
                         )
                       else {
                         val syn = r.timed(AgentRole.AnswerSynthesis)(
-                          synthesis.synthesize(pq, ev, ro.resolutions)
+                          synthesis.synthesize(pq, ev0, ro.resolutions)
                         )
                         syn.call.foreach(c =>
                           r.llmCall(
@@ -315,6 +325,13 @@ final class CollaborationWorkflow(
                             c.callRecords(PromptRegistry.synthesis.record, llm.model)
                           )
                         )
+                        // Phase 11 C2: evidence left out of the model's context budget is a
+                        // reported gap, so the answer's uncertainty says so (a count, no
+                        // content) and the audit names it (metricVersions). The bundle is
+                        // unchanged: every item stays citable and persisted.
+                        val ev = AnswerSynthesisAgent.withBudgetGap(ev0, syn.omittedEvidence)
+                        evidence = Some(ev)
+                        omittedForBudget = syn.omittedEvidence
                         syn.draft match {
                           case None => finish(QueryOutcome.Failed, syn.failure)
                           case Some(d) =>
@@ -355,8 +372,25 @@ final class CollaborationWorkflow(
                                     // statements that passed (EVIDENCE_EXISTS alone is none,
                                     // human decision 11; a removed claim is not shown, human
                                     // decision 10; the shown text is rendered, decision 16).
-                                    val supported = vo.reviews.exists(_.shown)
+                                    // Phase 11 C3 (decision 11): a shown claim counts only when
+                                    // one of its shown sentences states a collaboration fact
+                                    // cited from substantive graph evidence; identity,
+                                    // time-window and identity-key sentences alone do not.
+                                    val substantive = ev.substantiveGraphIds.toSet
+                                    val supported = vo.reviews.exists(rv =>
+                                      rv.shownSubstantive &&
+                                        rv.shownEvidenceIds.exists(substantive.contains)
+                                    )
                                     if (supported) finish(QueryOutcome.Answered, None)
+                                    else if (vo.reviews.exists(_.shown))
+                                      finish(
+                                        QueryOutcome.AbstainedEvidence,
+                                        Some(
+                                          "no shown claim states a collaboration fact; " +
+                                            "identity or time-window statements alone do not " +
+                                            "answer the question"
+                                        )
+                                      )
                                     else
                                       finish(
                                         QueryOutcome.AbstainedEvidence,
@@ -371,4 +405,13 @@ final class CollaborationWorkflow(
             }
         }
       }
+}
+
+object CollaborationWorkflow {
+
+  /**
+   * The audit's `metricVersions` key that records how many evidence items the synthesis left out of
+   * the model's context budget (Phase 11 C2); absent when none was left out.
+   */
+  val OmittedForBudgetKey: String = "evidenceOmittedForContextBudget"
 }

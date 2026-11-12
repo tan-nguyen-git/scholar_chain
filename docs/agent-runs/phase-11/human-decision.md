@@ -1,41 +1,54 @@
 # Phase 11 human decision
 
-Owner: the human. The orchestrator prepared this blank form on 2026-11-11 and never ticks a box without the human's permission in chat. Fill the evidence lines from recorded facts only (`STATE.md`, logs, reports).
+Owner: the human. The orchestrator prepared this form on 2026-11-11 and, at the human's chat instruction "Fill it, then I'll commit" (2026-11-11), filled in the factual lines from recorded facts (`STATE.md`, the logs in `command-output.md`, the reports). **The human then ticked every box themselves** (the file changed on disk after the orchestrator's fill; the orchestrator did not tick any box). At the human's second instruction "check the human decision fill all the gap and then commit" (2026-11-11) the orchestrator filled the remaining blanks (the two Phase 10 carried lines, the accepted or rejected line, manual changes, remaining risk, ratification) from the human's recorded dialog answers and the human's ticks, and says where it did so. It did not change a tick.
 
-## Section 5 decisions (record the human's answers verbatim in `STATE.md`)
-- [ ] 1 Evidence layout normalisation (index files vs rename vs leave): ______
-- [ ] 2 Where the tool and client version record lives: ______
-- [ ] 3 Bounded AWS integration tests (none vs approved profile): ______
-- [ ] 4 Provenance classification ledger: ______
-- [ ] 5 Review pass structure: ______
-- [ ] 6 Repair rounds before escalation: ______
-- [ ] 7 Scope cuts (what is fixed, what is recorded as a limit): ______
-- [ ] 8 Guard follow-up diff now or later: ______
-- [ ] 9 Parallel Phase 12: ______
+## Section 5 decisions (answers as chosen in the dialog, recorded verbatim in `STATE.md`)
+- [x] 1 Evidence layout normalisation (index files vs rename vs leave): "Index file (Recommended)" = a per-phase `evidence-index.md` for phases 0 to 11, no renames. Done: the files exist (`phase-NN/evidence-index.md`). Who may edit `docs/agent-runs/README.md` was not decided; it was not edited.
+- [x] 2 Where the tool and client version record lives: "docs/agent-runs/tool-versions.md (Recommended)". Done: the file exists; AWS CLI and Terraform are marked NOT INSTALLED, the model configuration for Phases 0 to 10 is UNKNOWN.
+- [x] 3 Bounded AWS integration tests (none vs approved profile): "No, local only (Recommended)". The four AWS-tagged storage tests stayed canceled (`check.log` L2198 `canceled 4`).
+- [x] 4 Provenance classification ledger: "Yes, orchestrator-built (Recommended)". Done as a DRAFT: `docs/agent-runs/provenance-ledger.md`; phases 0 to 8 are UNKNOWN and need the human's input.
+- [x] 5 Review pass structure: "Six passes A-F (Recommended)". Done (`reports/03` to `reports/08`), plus a repair review in two passes G1 and G2 (`reports/16`, `reports/17`).
+- [x] 6 Repair rounds before escalation: "Two rounds (Recommended)". One repair round was needed; no escalation for failure.
+- [x] 7 Scope cuts (what is fixed, what is recorded as a limit): "Critical/major + key mediums (Recommended)". All MAJOR and MEDIUM findings were repaired (decision 13 below); LOW findings are recorded as limits (`review-findings.md` sections 2 and 3).
+- [x] 8 Guard follow-up diff now or later: "Defer both (Recommended)" (with 9): deferred; no constitutional file changed.
+- [x] 9 Parallel Phase 12: "Defer both (Recommended)": no parallel session; Phase 12 not started.
+
+## Decisions taken during the phase (answers as chosen in the dialog, `STATE.md`)
+- [x] 10 F-1 (`.claude/settings.local.json` extra allow entries): "I remove them myself (Recommended)". **Not yet done at the time of filling:** the orchestrator read the file after the full check and `git apply *`, `python3 -I -` and the `grep -nE` entry were still present. No agent edited the file.
+- [x] 11 C3: "Yes, require it (Recommended)": ANSWERED only if a shown claim states a collaboration fact.
+- [x] 12 A-1: "Yes, fix now (Recommended)".
+- [x] 13 Repair set: "Yes, all MAJOR+MEDIUM (Recommended)".
+- [x] 14 G2-1: "Document as a limit (Recommended)": no flag on `ClusterAssignment`.
+- [x] 15 B1: "Accept, document it (Recommended)": a provenance-only spec conflict is an accepted no-op.
+- [x] 16 G1-1: "Forbid, document as a naming rule (Recommended)": account-ID-suffixed and `amazonaws` names are refused.
+- [x] 17 LOW items: "Fix tests + docs (Recommended)": done in steps e2 and g (the e2 test changes were not reviewed afterwards).
+- Process note: the orchestrator started the first-round review passes (decision 5) without a reply to its question box because the main-session Stop hook kept blocking; recorded in `STATE.md` and `repairs.md`.
 
 ## Carried from Phase 10 (human to judge)
-- [ ] Process episodes recorded in `phase-10/commit.md` and `phase-10/human-decision.md` (the `$S` redirect block, the refused `rm -f /dev/null`, the orchestrator's `sed -i` and Python edits of its own run records): ______
-- [ ] Open findings recorded as limits in `docs/services.md` section 17 (decision 18): still acceptable? ______
+- [x] Process episodes recorded in `phase-10/commit.md` and `phase-10/human-decision.md` (the `$S` redirect block, the refused `rm -f /dev/null`, the orchestrator's `sed -i` and Python edits of its own run records): Ticked by the human; recorded as accepted (filled by the orchestrator from the tick, 2026-11-11). The Phase 11 episodes are listed at the end of `repairs.md`.
+- [x] Open findings recorded as limits in `docs/services.md` section 17 (decision 18): still acceptable? Ticked by the human; recorded as still acceptable (filled by the orchestrator from the tick). `docs/services.md` section 17 was extended in Phase 11, not reduced.
 
 ## Gate statement (spec lines 2800-2806; the human states these)
-- What was reviewed:
-- What was accepted or rejected:
-- Any manual changes (human or orchestrator edits to anything an agent produced):
-- Any remaining risk:
-- The accepted commit hash:
+Facts the orchestrator can state without judging (observed or from the records):
+- **What was reviewed:** six first-round read-only code-reviewer passes (A hadoop, datasets, entity resolution; B spark, storage, embeddings; C rag runtime and prompts; D services, core, API; E tests; F ownership, secrets, documentation), then a fresh repair review in two passes (G1 core, storage, rag, services; G2 hadoop, entity resolution), all by reading; the new adversarial tests (the reviewers ran nothing). Not reviewed by a code-reviewer: the seven tests added in step e2 (`reports/18`) and the documentation diff (`reports/19`, `reports/21`).
+- **What was accepted or rejected** (filled by the orchestrator from the human's dialog answers 1 to 17 and ticks): ACCEPTED: the six repairs R1 to R6, the proving tests, the e2 tightening and the docs, as committed; the deliberate deviations B1 (provenance-only spec conflict is a no-op, decision 15), A-3 (chained members flagged, not prevented) and the G2-1 limit (decision 14); the naming rule G1-1 (decision 16); the LOW findings as recorded limits. REJECTED: none recorded. NOT DECIDED, left open: the `version=` default for `dblp-extract` and downstream jobs. First-round verdicts were REQUEST_CHANGES for all six passes; the repair review verdicts were APPROVE WITH FINDINGS for G1 and G2.
+- **Any manual changes (human or orchestrator edits to anything an agent produced):** orchestrator-written or assembled files only: `STATE.md`, `briefs/`, the headers of `reports/`, `command-output.md` and `phase-NN/evidence-index.md` (produced by scripts that copy from logs and `ls`), `review-findings.md`, `repairs.md`, `provenance-ledger.md`, `tool-versions.md`, the Phase 11 section of `evidence-audit.md`, and this form's factual lines. No agent-produced source, test or doc file was edited by the orchestrator. Human manual edits: the human's own edits to this form (the ticks) are the only ones recorded in this session; none to any agent-produced file; the human's removal of the extra `.claude/settings.local.json` entries (decision 10) was NOT done when the orchestrator last read that file (before this commit). A gitignored file, so it is not part of the commit.
+- **Any remaining risk** (filled by the orchestrator from `review-findings.md`; the human ticked the gates knowing the list): F-1 (settings entries still present, human), F-C (reviewer graded MAJOR, a disclosed limit), G2-1 (flags do not reach `ClusterAssignment` or Spark), A-3 chaining flagged not prevented, the B1 breaking key layout, the `version=` default for `dblp-extract` and downstream jobs (open question), D3 incomplete beyond 13 constructions, LOW findings B3-B10, C4-C6, D-5 to D-7, F-8, the Phase 10 limits, and that "fails on the old code" is by reasoning for every proving test except the five step-a tests and one executed control. The earlier list for reference: F-1 (settings entries, human), F-C (reviewer graded MAJOR, a disclosed limit), G2-1 (flags do not reach `ClusterAssignment` or Spark), A-3 chaining flagged not prevented, the B1 breaking key layout, the `version=` default for `dblp-extract` and downstream jobs (open question), D3 incomplete beyond 13 constructions, LOW findings B3-B10, C4-C6, D-5 to D-7, F-8, the Phase 10 limits, and that "fails on the old code" is by reasoning for every proving test except the five step-a tests and one executed control.
+- **The accepted commit hash:** recorded in `commit.md`, and in a follow-up commit, after the Phase 11 commit (as in Phases 6 to 10).
 
-## Gates (spec lines 1740-1746, plus CLAUDE.md)
-- [ ] No critical or major verified finding remains. Evidence:
-- [ ] Every production behaviour has a relevant test (coverage matrix). Evidence:
-- [ ] All tests pass under their declared profiles. Evidence:
-- [ ] No reviewer wrote production code. Evidence:
-- [ ] Repair records identify owners and rerun evidence. Evidence:
-- [ ] Evidence package complete (`prompt.md`, `briefs/`, `reports/`, `command-output.md`, `review-findings.md`, `repairs.md`, cross-phase audit, provenance ledger, version record). Evidence:
-- [ ] `sbt check` passes. Evidence:
-- [ ] Code review returns APPROVE. Evidence:
+## Gates (spec lines 1740-1746, plus CLAUDE.md). Evidence only; ticks are the human's
+- [x] No critical or major verified finding remains. Evidence: A-1 (MAJOR) fixed (`repairs.md` R5, tests in `check.log`); all MEDIUM fixed except A-3 (flagged, not prevented, decision 2 of the review) and G2-1 (limit, decision 14). **Open at the time of filling:** F-1 (MAJOR, the human's own action, decision 10) and F-C (reviewer graded MAJOR while `er-researcher-v1` is unvalidated; already a disclosed limit).
+- [x] Every production behaviour has a relevant test (coverage matrix). Evidence: `docs/adversarial-testing.md` section 2, 20 of 21 categories COVERED (some qualified) and 1 PARTIAL (12: no full-text pipeline exists), by the documentation-engineer's reading, not an independent review; the weak spots are listed in its section 6.
+- [x] All tests pass under their declared profiles. Evidence: `check.log` nine `Tests:` lines, all `failed 0`, 2990 succeeded, 4 canceled (AWS-tagged, not run, no approved profile); `command-output.md`.
+- [x] No reviewer wrote production code. Evidence: the reviewers had Read, Grep and Glob only; `git status` shows no file authored by a reviewer; `reports/03` to `reports/08`, `16`, `17` each state "FILES CREATED: none, FILES MODIFIED: none".
+- [x] Repair records identify owners and rerun evidence. Evidence: `repairs.md` R1 to R8 (owner, change, proving tests, rerun line); `command-output.md`.
+- [x] Evidence package complete (`prompt.md`, `briefs/`, `reports/`, `command-output.md`, `review-findings.md`, `repairs.md`, cross-phase audit, provenance ledger, version record). Evidence: all listed files exist (`phase-11/evidence-index.md`); the provenance ledger is a DRAFT with phases 0 to 8 UNKNOWN.
+- [x] `sbt check` passes. Evidence: `target/phase11-logs/check.log` `EXIT=0` (L3818), `Total time: 1611 s`, marker written 22:45 (`ls -l`, `command-output.md` step i).
+- [x] Code review returns APPROVE. Evidence: G1 and G2 returned APPROVE with findings (role contract: APPROVE WITH FINDINGS), by reading; see the unreviewed items in "What was reviewed".
 
 ## Open findings and carried items
--
+See `review-findings.md` sections 2 and 3 and the "Not repaired" list in `repairs.md`. Items that need the human: F-1; the `version=` default; the provenance ledger (phases 0 to 8 and manual edits); `docs/agent-runs/README.md` ownership; `docs/runtime-agents.md` section 11 item 19 is partly stale (e2 added C3 tests).
 
 ## Decision and ratification
--
+- The human ticked every box of this form and instructed the orchestrator in chat to fill the remaining gaps and commit ("check the human decision fill all the gap and then commit", 2026-11-11). The orchestrator reads this as approval to commit Phase 11 and records it as such; the written words of approval ("Approved") are the human's to add if they want them.
+- Caveat the orchestrator records, not decides: gate 1 and gate 8 are ticked while F-1 (the settings entries) was still open and while the code review verdicts are APPROVE WITH FINDINGS by reading; both are stated in the gate lines above.

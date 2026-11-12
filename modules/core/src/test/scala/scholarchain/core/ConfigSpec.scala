@@ -246,6 +246,166 @@ class ConfigSpec extends AnyFunSuite with Matchers {
       Set(ErrorCode.Missing)
   }
 
+  // Phase 11 D1 / D-1 / E1: a configuration error names the key and the rule, never the value.
+
+  private def refusal(r: Either[ValidationErrors, ScholarChainConfig]): String =
+    r.fold(_.message, c => fail(s"expected a refusal, got a configuration (digest ${c.digest})"))
+
+  /** Asserts that the refusal names `key` and contains none of the `markers`. */
+  private def valueFree(
+      r: Either[ValidationErrors, ScholarChainConfig],
+      key: String,
+      markers: String*
+  ): String = {
+    val msg = refusal(r)
+    paths(r) should contain(key)
+    msg should include(key)
+    markers.foreach(m => withClue(s"refusal echoes '$m': ")(msg should not include m))
+    msg
+  }
+
+  test("a malformed string value is refused by key and shape, without the value") {
+    // (key, rejected value, marker inside the value)
+    val cases = Vector(
+      ("neptune.endpoint", "svc-user:PWMARKQ7Z@db.example.internal", "PWMARKQ7Z"),
+      ("application.region", "MARKREGION-q7z", "MARKREGION"),
+      ("storage.rawBucket", "Bad_Bucket_MARKBKT", "MARKBKT"),
+      ("neptune.graphName", "Graph MARKGRAPH", "MARKGRAPH"),
+      ("dynamodb.runLedgerTable", "bad table MARKTBL", "MARKTBL"),
+      ("s3Vectors.indexes.paths", "IDX_MARKIDX", "MARKIDX"),
+      ("entityResolution.policyVersion", "er v1 MARKVER", "MARKVER"),
+      ("graph.policyVersion", "graph/MARKGPV", "MARKGPV")
+    )
+    for ((key, value, marker) <- cases) withClue(s"$key: ") {
+      val r = load(fileEnv + (envName(key) -> value))
+      codes(r) shouldBe Set(ErrorCode.MalformedId)
+      valueFree(r, key, value, marker) should include("is not a valid")
+    }
+    // the user information alone is not repeated either
+    valueFree(
+      load(fileEnv + (envName("neptune.endpoint") -> "svc-user:PWMARKQ7Z@host")),
+      "neptune.endpoint",
+      "svc-user",
+      "PWMARKQ7Z"
+    ) should include("host name without scheme or port")
+  }
+
+  test("two tables with the same name are refused by key, without any table name") {
+    val shared = "ops-MARKDUP21X"
+    val r = load(
+      fileEnv + (envName("dynamodb.queryJobTable") -> shared) +
+        (envName("dynamodb.idempotencyTable") -> shared)
+    )
+    codes(r) shouldBe Set(ErrorCode.Invariant)
+    val msg = valueFree(r, "dynamodb.runLedgerTable", shared, "MARKDUP21X")
+    msg should include("dynamodb.queryJobTable")
+    msg should include("dynamodb.idempotencyTable")
+    // none of the other, distinct table values is echoed
+    Vector(
+      "test-run-ledger",
+      "test-entity-link-cache",
+      "test-query-session",
+      "test-evidence-bundle",
+      "test-artifact-registry",
+      "test-evidence-index"
+    ).foreach(v => msg should not include v)
+  }
+
+  test("an out-of-range port and other numeric refusals do not echo the number") {
+    val numeric = Vector(
+      ("neptune.port", "70493", ErrorCode.NumericRange),
+      ("retrieval.graphLimit", "-40917", ErrorCode.NumericRange),
+      ("operations.maxWorkflowRetries", "-40918", ErrorCode.NumericRange),
+      ("entityResolution.acceptThreshold", "1.73519", ErrorCode.ConfidenceRange),
+      ("configVersion", "40919", ErrorCode.UnsupportedSchemaVersion)
+    )
+    for ((key, value, code) <- numeric) withClue(s"$key: ") {
+      val r = load(fileEnv + (envName(key) -> value))
+      codes(r) should contain(code)
+      valueFree(r, key, value)
+    }
+    valueFree(
+      load(fileEnv + (envName("neptune.port") -> "70493")),
+      "neptune.port"
+    ) should include("must be in [1, 65535]")
+  }
+
+  test("cross-field refusals name the keys and the rule, without the values") {
+    val cross = Vector(
+      ("entityResolution.rejectThreshold", "0.93817"),
+      ("operations.jobDeadlineMs", "14917"),
+      ("operations.idempotencyTtlSeconds", "86417")
+    )
+    for ((key, value) <- cross) withClue(s"$key: ") {
+      val r = load(fileEnv + (envName(key) -> value))
+      codes(r) should contain(ErrorCode.Invariant)
+      valueFree(r, key, value)
+    }
+    // start after end (the file's end year is 2025)
+    val w = load(fileEnv + (envName("graph.windowStartYear") -> "2087"))
+    codes(w) shouldBe Set(ErrorCode.TimeWindow)
+    valueFree(w, "graph.window", "2087") should include("start year must not be after end year")
+    // a year outside [1000, 9999]
+    val y = load(fileEnv + (envName("graph.windowEndYear") -> "12931"))
+    codes(y) shouldBe Set(ErrorCode.TimeWindow)
+    valueFree(y, "graph.window.end", "12931")
+  }
+
+  test("a wrong value type is refused by key and expected type, without the value") {
+    val r = load(fileEnv + (envName("neptune.port") -> "MARKTYPE5Q"))
+    paths(r) shouldBe Vector("neptune.port")
+    valueFree(r, "neptune.port", "MARKTYPE5Q") should include("wrong type: expected")
+    val d = load(fileEnv + (envName("entityResolution.acceptThreshold") -> "MARKTYPE6Q"))
+    valueFree(d, "entityResolution.acceptThreshold", "MARKTYPE6Q")
+  }
+
+  private def tempConf(prefix: String, text: String): String = {
+    val p = java.nio.file.Files.createTempFile(prefix, ".conf")
+    p.toFile.deleteOnExit()
+    java.nio.file.Files.writeString(p, text)
+    p.toAbsolutePath.toString
+  }
+
+  test("an unparsable configuration file is refused without file text or its path") {
+    val path = tempConf(
+      "markpathp7-",
+      "storage.rawBucket = \"MARKFILETXT\"\nneptune.endpoint = { MARKBROKEN9 = [ \n"
+    )
+    val r = load(Map(ScholarChainConfigLoader.ConfigFileEnv -> path))
+    codes(r) shouldBe Set(ErrorCode.Invariant)
+    valueFree(
+      r,
+      ScholarChainConfigLoader.ConfigFileEnv,
+      "MARKFILETXT",
+      "MARKBROKEN9",
+      "markpathp7",
+      path
+    ) should include("cannot load the configuration file")
+  }
+
+  test("an unresolvable substitution is refused without the variable or the file path") {
+    val path = tempConf("markpathq8-", "storage.rawBucket = ${SC_MARKSUBST_TOKEN}\n")
+    val r = load(Map(ScholarChainConfigLoader.ConfigFileEnv -> path))
+    valueFree(
+      r,
+      ScholarChainConfigLoader.ConfigFileEnv,
+      "SC_MARKSUBST_TOKEN",
+      "MARKSUBST",
+      "markpathq8",
+      path
+    )
+  }
+
+  test("a missing file and an unknown file key are refused without the file path") {
+    val missing = "/nonexistent/markpathr9/scholarchain.conf"
+    val m = load(Map(ScholarChainConfigLoader.ConfigFileEnv -> missing))
+    codes(m) shouldBe Set(ErrorCode.Missing)
+    valueFree(m, ScholarChainConfigLoader.ConfigFileEnv, "markpathr9", missing)
+    val unknownFile = resource("scholarchain-unknown-key.conf")
+    val u = load(Map(ScholarChainConfigLoader.ConfigFileEnv -> unknownFile))
+    valueFree(u, "storage.rawBuckett", unknownFile)
+  }
+
   test("config digest: vector computed independently, and sensitive to every value") {
     val c = ok(load())
     val lines = ScholarChainConfig.render(c).toVector.sortBy(_._1).map((k, v) => s"$k=$v")

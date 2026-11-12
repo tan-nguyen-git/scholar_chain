@@ -96,6 +96,16 @@ final class DynamoDbAnalyticsLoader(
           LoadContext.DynamoDbTransformation,
           manifest.provenance.sources
         )
+        // THE ROW COUNT IS CHECKED BEFORE THE FIRST WRITE (Phase 11 finding B2). Every table the
+        // manifest lists is counted first, so a manifest that disagrees with any of its tables (too
+        // many rows or too few) is refused before a single item is put, and a refused load leaves
+        // no serving item behind. The check after each table's load stays, because the rows read
+        // there are the rows actually loaded.
+        _ <- LoadSupport
+          .ordered(manifest.tables)
+          .foldLeft[StorageResult[Unit]](Right(())) { (acc, ref) =>
+            acc.flatMap(_ => precount(ref))
+          }
         accumulator = new LoadAccumulator(LoadTarget.DynamoDb, context)
         _ <- LoadSupport
           .ordered(manifest.tables)
@@ -104,6 +114,21 @@ final class DynamoDbAnalyticsLoader(
           }
         report <- accumulator.report(manifest.provenance, LoadContext.DynamoDbTransformation)
       } yield report
+
+  /** Refuses `ref`, before anything is written, when its row count is not the manifest's. */
+  private def precount(ref: OutputTableRef): StorageResult[Unit] =
+    rows.rowCount(ref).flatMap { counted =>
+      LoadSupport.countCheck(ref, counted) match {
+        case Some(detail) => Left(incomplete(ref, detail))
+        case None => Right(())
+      }
+    }
+
+  private def incomplete(ref: OutputTableRef, detail: String): StorageError =
+    StorageError.invalidRequest(
+      table.tableName,
+      s"${ref.table.wire} was not loaded completely: $detail"
+    )
 
   private def loadTable(
       ref: OutputTableRef,
@@ -183,13 +208,7 @@ final class DynamoDbAnalyticsLoader(
         case Some(error) => Left(error)
         case None =>
           LoadSupport.countCheck(ref, rowsRead) match {
-            case Some(detail) =>
-              Left(
-                StorageError.invalidRequest(
-                  table.tableName,
-                  s"${ref.table.wire} was not loaded completely: $detail"
-                )
-              )
+            case Some(detail) => Left(incomplete(ref, detail))
             case None =>
               accumulator
                 .add(

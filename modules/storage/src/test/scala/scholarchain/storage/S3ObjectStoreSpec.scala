@@ -227,7 +227,7 @@ final class S3ObjectStoreSpec extends AnyFreeSpec with Matchers {
         Fixtures.ResearcherA,
         Fixtures.semanticSummary.textHash
       ),
-      S3Layout.vectorIndexSpecKey("researcher-profile-v1"),
+      S3Layout.vectorIndexSpecKey("scholarchain-vectors", "researcher-profile-v1"),
       S3Layout.loadReportKey(LoadTarget.Neptune, Fixtures.LoadRunId),
       S3Layout.runLogKey(Fixtures.RunId, "rejected-records.jsonl")
     )

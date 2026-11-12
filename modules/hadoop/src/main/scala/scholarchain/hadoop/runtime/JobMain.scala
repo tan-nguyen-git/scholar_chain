@@ -113,6 +113,11 @@ object OutputLocation {
  * cohort, maxSplit, policy (identity policy version, default `RunConfig.DefaultIdentityPolicy`),
  * transformationVersion (default `1.0.0`), teamSources (comma separated source names for the team
  * job, default `DBLP`), matchPolicy (file path, see above).
+ *
+ * Dataset rules (A-4): `dataset` and `version` default to `dblp` and `2026-11-01`, except for
+ * `normalize`, which must give both; its `dataset` must be the dataset id of `source` (`openalex`,
+ * `crossref`, `orcid`). `dblp-extract` accepts only `dataset=dblp`, and `export` only a known
+ * `exportDataset` (default: `dataset`). An unknown dataset id is refused, never read as DBLP.
  */
 object JobMain {
   def main(args: Array[String]): Unit = {
@@ -126,8 +131,19 @@ object JobMain {
       .toMap
     def need(k: String): String = a.getOrElse(k, sys.error(s"missing argument $k=..."))
     val job = need("job")
-    val ds = a.getOrElse("dataset", "dblp")
-    val ver = a.getOrElse("version", "2026-11-01")
+    // A-4: a normalize run names its dataset and snapshot; no default could be right for it. The
+    // other jobs keep their defaults; Jobs.* refuses a dataset id that does not fit the job.
+    def needForNormalize(k: String): String =
+      a.getOrElse(
+        k,
+        sys.error(
+          s"missing argument $k=... (required by job=normalize; dataset ids: " +
+            s"openalex, crossref, orcid, matching source=)"
+        )
+      )
+    val ds = if (job == "normalize") needForNormalize("dataset") else a.getOrElse("dataset", "dblp")
+    val ver =
+      if (job == "normalize") needForNormalize("version") else a.getOrElse("version", "2026-11-01")
     val cfg = RunConfig(
       ds,
       ver,

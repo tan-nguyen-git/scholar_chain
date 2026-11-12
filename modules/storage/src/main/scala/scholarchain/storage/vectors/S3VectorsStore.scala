@@ -20,7 +20,7 @@ import scholarchain.core.model.{
 import scholarchain.core.ports.*
 import scholarchain.core.validation.Validation
 import scholarchain.storage.s3.S3Layout
-import scholarchain.storage.{AwsFailures, Retry, RetryPolicy}
+import scholarchain.storage.{AwsFailures, LogicalResourceName, Retry, RetryPolicy}
 import software.amazon.awssdk.services.s3vectors.S3VectorsClient
 import software.amazon.awssdk.services.s3vectors.model.{
   CreateIndexRequest,
@@ -73,6 +73,11 @@ final class S3VectorsStore(
     retryPolicy: RetryPolicy = RetryPolicy.default
 ) extends VectorStorePort {
   import S3VectorsStore.*
+
+  // The vector bucket becomes StorageError.resource and both buckets name stored objects, so an
+  // endpoint or ARN is refused here, once.
+  LogicalResourceName.require(vectorBucket, "vectorBucket")
+  LogicalResourceName.require(specBucket, "specBucket")
 
   private val retry = new Retry(retryPolicy)
 
@@ -332,12 +337,12 @@ final class S3VectorsStore(
         .map(errors =>
           StorageError.invalidRequest(spec.indexName.wire, s"invalid spec: ${errors.message}")
         )
-      key <- S3Layout.vectorIndexSpecKey(spec.indexName.wire)
+      key <- S3Layout.vectorIndexSpecKey(vectorBucket, spec.indexName.wire)
       content <- ObjectContent
         .utf8(json)
         .left
         .map(reason => StorageError.invalidRequest(spec.indexName.wire, reason))
-      _ <- objectStore.put(
+      written <- objectStore.put(
         ObjectPutRequest(
           ObjectRef(specBucket, key),
           content,
@@ -346,11 +351,46 @@ final class S3VectorsStore(
           ifAbsentOnly = true
         )
       )
+      _ <- written.outcome match {
+        case IdempotencyOutcome.Conflict => reconcileStoredSpec(spec)
+        case _ => Right(())
+      }
     } yield ()
 
+  /**
+   * A CONFLICT on the specification object is never ignored (Phase 11 finding B1). Different bytes
+   * at this bucket-scoped key mean one of two things:
+   *   - the stored specification agrees with `spec` in every field except `provenance`. That is a
+   *     later run ensuring the same index: the stored object keeps the provenance of the run that
+   *     CREATED the index, nothing is written, and the call succeeds;
+   *   - any other field differs (dimension, metric, filterable fields, embedding model, bucket or
+   *     schema version). The stored specification no longer describes what this call asked for, so
+   *     the call fails with CONDITION_FAILED and nothing is overwritten.
+   */
+  private def reconcileStoredSpec(spec: VectorIndexSpec): StorageResult[Unit] =
+    loadSpec(spec.indexName).flatMap { stored =>
+      if (stored.copy(provenance = spec.provenance) == spec) Right(())
+      else
+        Left(
+          StorageError.conditionFailed(
+            spec.indexName.wire,
+            "a different index specification is already stored for this index in this vector " +
+              s"bucket (stored: dimension ${stored.dimension}, metric " +
+              s"${stored.distanceMetric.wire}, model ${stored.embeddingModelId.getOrElse("(none)")}; " +
+              s"asked: dimension ${spec.dimension}, metric ${spec.distanceMetric.wire}, model " +
+              s"${spec.embeddingModelId.getOrElse("(none)")}); the stored specification was not " +
+              "overwritten"
+          )
+        )
+    }
+
+  /**
+   * Reads the specification of `indexName` in THIS store's vector bucket, from the bucket-scoped
+   * key of [[S3Layout.vectorIndexSpecKey]], and refuses one that names another bucket.
+   */
   private def loadSpec(indexName: VectorIndexName): StorageResult[VectorIndexSpec] =
     for {
-      key <- S3Layout.vectorIndexSpecKey(indexName.wire)
+      key <- S3Layout.vectorIndexSpecKey(vectorBucket, indexName.wire)
       stored <- objectStore.get(ObjectRef(specBucket, key), None)
       spec <- Json
         .decode[VectorIndexSpec](stored.content.utf8)
@@ -361,6 +401,15 @@ final class S3VectorsStore(
             s"the stored index specification does not decode: ${error.message}"
           )
         )
+      _ <-
+        if (spec.vectorBucket == vectorBucket && spec.indexName == indexName) Right(())
+        else
+          Left(
+            StorageError.invalidRequest(
+              indexName.wire,
+              "the stored index specification names another vector bucket or index"
+            )
+          )
     } yield spec
 
   private def fetchVectors(

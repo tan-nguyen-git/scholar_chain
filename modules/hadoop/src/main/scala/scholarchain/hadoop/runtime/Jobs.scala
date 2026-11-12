@@ -17,6 +17,7 @@ import org.apache.hadoop.mapreduce.lib.output.{
   TextOutputFormat
 }
 import org.apache.hadoop.mapreduce.{InputFormat, Job, Partitioner}
+import scholarchain.core.model.SourceType
 import scholarchain.hadoop.blocking.{
   BlockingMapper,
   BlockingPolicy,
@@ -196,6 +197,8 @@ object Jobs {
       cohort: Boolean = false,
       maxSplitBytes: Option[Long] = None
   ): Job = {
+    // A-4: J01 reads DBLP only; any other or unknown dataset id would mislabel provenance.
+    SourceTypes.requireDataset("dataset", cfg.datasetId, SourceType.Dblp, "job dblp-extract")
     InputRules.failIfRequiredAbsent(inputs.filterNot(InputRules.exists(conf, _)))
     val c = new Configuration(conf)
     maxSplitBytes.foreach(c.setLong("mapreduce.input.fileinputformat.split.maxsize", _))
@@ -212,7 +215,10 @@ object Jobs {
     )
   }
 
-  /** J02: one normalizer per source (`openalex`, `crossref`, `orcid`). Map-only. */
+  /**
+   * J02: one normalizer per source (`openalex`, `crossref`, `orcid`). Map-only. The run's dataset
+   * id must be a known dataset id of the selected source (A-4), checked before anything else.
+   */
   def sourceNormalize(
       conf: Configuration,
       cfg: RunConfig,
@@ -220,13 +226,16 @@ object Jobs {
       inputs: Seq[Path],
       out: Path
   ): Job = {
-    InputRules.failIfRequiredAbsent(inputs.filterNot(InputRules.exists(conf, _)))
-    val logic: Class[?] = source match {
-      case "openalex" => classOf[OpenAlexNormalizeLogic]
-      case "crossref" => classOf[CrossrefNormalizeLogic]
-      case "orcid" => classOf[OrcidNormalizeLogic]
+    val selected: (Class[?], SourceType) = source match {
+      case "openalex" => (classOf[OpenAlexNormalizeLogic], SourceType.OpenAlex)
+      case "crossref" => (classOf[CrossrefNormalizeLogic], SourceType.Crossref)
+      case "orcid" => (classOf[OrcidNormalizeLogic], SourceType.Orcid)
       case other => throw new IllegalArgumentException(s"no normalizer for source '$other'")
     }
+    val logic = selected._1
+    val sourceType = selected._2
+    SourceTypes.requireDataset("dataset", cfg.datasetId, sourceType, s"source=$source")
+    InputRules.failIfRequiredAbsent(inputs.filterNot(InputRules.exists(conf, _)))
     val job = build(
       conf,
       cfg,
@@ -445,7 +454,9 @@ object Jobs {
     )
 
   /** J09. Writes `export/v1/...` below `out`; call [[exportManifests]] after it succeeds. */
-  def graphExport(conf: Configuration, cfg: RunConfig, inputs: Seq[Path], out: Path): Job =
+  def graphExport(conf: Configuration, cfg: RunConfig, inputs: Seq[Path], out: Path): Job = {
+    // A-4: the export snapshot's source type comes from this id (ExportManifests); refuse unknown.
+    SourceTypes.requireKnown("exportDataset", cfg.exportDatasetId, "job export")
     withReducer(
       kv(
         conf,
@@ -460,6 +471,7 @@ object Jobs {
       ),
       classOf[ExportReducer]
     )
+  }
 
   /** Runs `job`; fails with the job name when it does not succeed. */
   def run(job: Job): Job = {

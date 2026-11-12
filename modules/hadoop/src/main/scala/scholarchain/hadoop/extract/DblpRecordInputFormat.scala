@@ -14,16 +14,32 @@ import scholarchain.hadoop.common.Ctr
 /**
  * Split-aware reader of complete top-level DBLP records. A record belongs to the split that holds
  * the first byte of its start tag; the reader scans forward from the split start to the first
- * record start tag, and reads past the split end to finish its last record. No record is split
- * across mappers and none is read twice. Key = byte offset of the record start in the (possibly
- * decompressed) file; value = the record's XML text decoded with the file's declared encoding.
+ * record start tag, and reads past the split end to finish its last record. Key = byte offset of
+ * the record start in the (possibly decompressed) file; value = the record's XML text decoded with
+ * the file's declared encoding.
  *
  * Record boundaries come from the element names the DBLP DTD allows below `<dblp>`
- * ([[DblpRecordParser.RecordTags]]); these never nest, and `<` never occurs unescaped in text.
+ * ([[DblpRecordParser.RecordTags]]); these never nest, and `<` never occurs unescaped in text. A
+ * record ends at the first of: its own matching close tag; the next record start tag (a `<`
+ * followed by a record element name and a delimiter, the same lexical test the split scan uses);
+ * the end of input. A record that ends at the next record start tag is unclosed: its text (without
+ * the next start tag) is handed out as one value, which fails to parse and becomes exactly one
+ * counted MALFORMED_RECORD reject, and the next record is read normally. Because the reader that
+ * owns an unclosed record stops at the same start tag at which a later split's scan resynchronizes,
+ * every record is read by exactly one split, none twice and none lost, whatever the split
+ * boundaries are, also when the unclosed record straddles a split boundary.
+ *
+ * Memory per record is bounded: at most [[DblpRecordReader.DefaultMaxRecordBytes]] bytes (4 MiB,
+ * configurable with [[DblpRecordReader.MaxRecordBytesKey]]) of one record are buffered. A record
+ * longer than that is still scanned to its end by the same rule, without buffering, and is handed
+ * out as one over-cap marker value ([[DblpRecordReader.OversizeMarker]]) holding the buffered
+ * prefix, which the extract job turns into one counted MALFORMED_RECORD reject
+ * (`OVERSIZE_INPUT_RECORDS` +1).
+ *
  * CDATA sections, comments and processing instructions are skipped as units, both between records
- * and inside a record, so a `</article>` inside one of them neither ends a record nor starts one.
- * (A split that begins inside such a construct cannot know that; it resynchronizes at the next
- * record start tag. DBLP does not use these constructs.)
+ * and inside a record, so a `</article>` or `<article ` inside one of them neither ends a record
+ * nor starts one. (A split that begins inside such a construct cannot know that; it resynchronizes
+ * at the next record start tag. DBLP does not use these constructs.)
  *
  * Files that are not ASCII-compatible (UTF-16, UTF-32, EBCDIC) or declare an unknown encoding
  * cannot be scanned byte-wise. They yield exactly one marker record (from the split at offset 0)
@@ -57,11 +73,16 @@ final class DblpRecordReader extends RecordReader[LongWritable, Text] {
   private var splitStart = 0L
   private var first = true
   private var pending: ByteBuf = _
+  private var maxRecordBytes = DefaultMaxRecordBytes
+
+  /** True when the `<` at offset `pos - 1` was consumed by [[readRecord]] as the next start. */
+  private var carriedStart = false
 
   override def initialize(split: InputSplit, ctx: TaskAttemptContext): Unit = {
     val fs = split.asInstanceOf[FileSplit]
     val conf = ctx.getConfiguration
     context = ctx
+    maxRecordBytes = maxRecordBytesOf(conf.getLong(MaxRecordBytesKey, DefaultMaxRecordBytes))
     splitStart = fs.getStart
     val path = fs.getPath
     val fileSystem = path.getFileSystem(conf)
@@ -101,7 +122,9 @@ final class DblpRecordReader extends RecordReader[LongWritable, Text] {
       if (begin < 0) { done = true; false }
       else {
         key.set(begin)
-        value.set(new String(readRecord(), charset))
+        val (bytes, overCap) = readRecord()
+        val text = new String(bytes, charset)
+        value.set(if (overCap) s"$OversizeMarker$maxRecordBytes:$text" else text)
         true
       }
     }
@@ -165,7 +188,9 @@ final class DblpRecordReader extends RecordReader[LongWritable, Text] {
     var quote = 0
     var prev = 0
     while (scanning) {
-      val b = read()
+      val b =
+        if (carriedStart) { carriedStart = false; '<'.toInt }
+        else read()
       if (b < 0) scanning = false
       else if (inTag && b != '<') {
         if (quote != 0) { if (b == quote) quote = 0 }
@@ -207,7 +232,7 @@ final class DblpRecordReader extends RecordReader[LongWritable, Text] {
               scanning = false
               if (at < end) {
                 result = at
-                pending = new ByteBuf
+                pending = new ByteBuf(maxRecordBytes)
                 pending.write('<')
               }
             } else if (name.nonEmpty && name.toString != "dblp") {
@@ -221,42 +246,81 @@ final class DblpRecordReader extends RecordReader[LongWritable, Text] {
     result
   }
 
-  /** Reads from just after the start `<` through the matching `</tag>`; truncated input is kept. */
-  private def readRecord(): Array[Byte] = {
+  /**
+   * With the `<` just consumed: whether a record element name and a delimiter follow (the lexical
+   * test of [[findStart]]). Consumes nothing more.
+   */
+  private def recordStartFollows(): Boolean = {
+    in.mark(64)
+    val before = pos
+    val name = new StringBuilder
+    var c = read()
+    while (c >= 0 && name.length < 24 && isNameByte(c)) { name.append(c.toChar); c = read() }
+    in.reset()
+    pos = before
+    val delimiterOk = c == ' ' || c == '>' || c == '\n' || c == '\r' || c == '\t' || c == '/'
+    delimiterOk && DblpRecordParser.RecordTags.contains(name.toString)
+  }
+
+  /**
+   * Reads from just after the start `<` through the first of: the matching `</tag>`; the next
+   * record start tag (the record is unclosed; that `<` is consumed but not kept, and
+   * [[carriedStart]] hands it to the next [[findStart]]); end of input (truncated input is kept).
+   * Keeps at most `maxRecordBytes` bytes; past that it scans on by the same rule without buffering
+   * and reports `overCap = true`. Returns the kept bytes and `overCap`.
+   */
+  private def readRecord(): (Array[Byte], Boolean) = {
     val buf = pending
+    val tail = new Tail
+    tail.write('<')
+    var count = 1L // bytes of the record seen so far, kept or not
+    var overCap = false
+    def put(b: Int): Unit = {
+      if (!overCap) { if (buf.size < maxRecordBytes) buf.write(b) else overCap = true }
+      tail.write(b)
+      count += 1
+    }
     val tag = new StringBuilder
     var c = read()
-    while (c >= 0 && isNameByte(c)) { tag.append(c.toChar); buf.write(c); c = read() }
+    while (c >= 0 && isNameByte(c)) { tag.append(c.toChar); put(c); c = read() }
     val close = ("</" + tag.toString + ">").getBytes(Charset.forName("US-ASCII"))
     var finished = false
     var last = c
+    if (last == '<' && recordStartFollows()) { carriedStart = true; finished = true }
     var mode = 0 // 0 markup, 1 comment, 2 CDATA, 3 processing instruction
-    var modeStart = 0
+    var modeStart = 0L
     while (!finished && last >= 0) {
-      buf.write(last)
+      put(last)
       mode match {
         case 0 =>
-          if (last == '>') { if (buf.endsWith(close)) finished = true }
+          if (last == '>') { if (tail.endsWith(close)) finished = true }
           else if (last == '-') {
-            if (buf.endsWith(CommentStart)) { mode = 1; modeStart = buf.size }
+            if (tail.endsWith(CommentStart)) { mode = 1; modeStart = count }
           } else if (last == '[') {
-            if (buf.endsWith(CdataStart)) { mode = 2; modeStart = buf.size }
+            if (tail.endsWith(CdataStart)) { mode = 2; modeStart = count }
           } else if (last == '?') {
-            if (buf.endsWith(PiStart)) { mode = 3; modeStart = buf.size }
+            if (tail.endsWith(PiStart)) { mode = 3; modeStart = count }
           }
         case 1 =>
-          if (last == '>' && buf.size - modeStart >= CommentEnd.length && buf.endsWith(CommentEnd))
+          if (last == '>' && count - modeStart >= CommentEnd.length && tail.endsWith(CommentEnd))
             mode = 0
         case 2 =>
-          if (last == '>' && buf.size - modeStart >= CdataEnd.length && buf.endsWith(CdataEnd))
+          if (last == '>' && count - modeStart >= CdataEnd.length && tail.endsWith(CdataEnd))
             mode = 0
         case _ =>
-          if (last == '>' && buf.size - modeStart >= PiEnd.length && buf.endsWith(PiEnd))
+          if (last == '>' && count - modeStart >= PiEnd.length && tail.endsWith(PiEnd))
             mode = 0
       }
-      if (!finished) last = read()
+      if (!finished) {
+        last = read()
+        if (last == '<' && mode == 0 && recordStartFollows()) {
+          // The next record starts here: this record is unclosed and ends before this `<`.
+          carriedStart = true
+          finished = true
+        }
+      }
     }
-    buf.toByteArray
+    (buf.toByteArray, overCap)
   }
 
   override def getCurrentKey: LongWritable = key
@@ -272,6 +336,41 @@ object DblpRecordReader {
   /** Prefix of the marker value handed out for a file that cannot be scanned. */
   val UnsupportedMarker = "\u0000scholarchain:unsupported-encoding:"
 
+  /**
+   * Prefix of the marker value handed out for a record longer than the byte cap. The full value is
+   * `OversizeMarker + <cap in bytes> + ":" + <the buffered first cap bytes of the record>`.
+   */
+  val OversizeMarker = "\u0000scholarchain:record-over-byte-cap:"
+
+  /**
+   * Byte cap of one buffered DBLP record: 4 MiB (4194304 bytes). The largest DBLP records (works
+   * with thousands of authors) are a few hundred KiB, so a real record never reaches it.
+   */
+  val DefaultMaxRecordBytes: Int = 4 * 1024 * 1024
+
+  /** Configuration key that overrides the cap (bytes, from [[MinMaxRecordBytes]] to 1 GiB). */
+  val MaxRecordBytesKey = "scholarchain.dblp.maxRecordBytes"
+  val MinMaxRecordBytes: Int = 64
+  private val MaxMaxRecordBytes: Long = 1L << 30
+
+  /** The cap for a configured value; a value out of range fails the task loudly. */
+  def maxRecordBytesOf(configured: Long): Int = {
+    require(
+      configured >= MinMaxRecordBytes && configured <= MaxMaxRecordBytes,
+      s"$MaxRecordBytesKey must be between $MinMaxRecordBytes and $MaxMaxRecordBytes bytes"
+    )
+    configured.toInt
+  }
+
+  /** `(cap, buffered prefix)` of an over-cap marker value, or None for any other value. */
+  def oversize(value: String): Option[(Long, String)] =
+    if (!value.startsWith(OversizeMarker)) None
+    else {
+      val rest = value.substring(OversizeMarker.length)
+      val colon = rest.indexOf(':')
+      Some((rest.substring(0, colon).toLong, rest.substring(colon + 1)))
+    }
+
   private def ascii(s: String): Array[Byte] = s.getBytes(Charset.forName("US-ASCII"))
   private val CommentStart = ascii("<!--")
   private val CommentEnd = ascii("-->")
@@ -283,20 +382,39 @@ object DblpRecordReader {
   private def isNameByte(c: Int): Boolean =
     (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_'
 
-  /** Growable byte buffer with a cheap suffix test. */
-  private final class ByteBuf {
+  /**
+   * Growable byte buffer. Its array never grows beyond `limit` bytes (the caller writes at most
+   * `limit` bytes) or its initial 256 bytes.
+   */
+  private final class ByteBuf(limit: Int) {
     private var bytes = new Array[Byte](256)
     private var n = 0
     def size: Int = n
     def write(b: Int): Unit = {
-      if (n == bytes.length) bytes = java.util.Arrays.copyOf(bytes, n * 2)
+      if (n == bytes.length)
+        bytes = java.util.Arrays.copyOf(bytes, math.max(n + 1, math.min(n.toLong * 2, limit).toInt))
       bytes(n) = b.toByte
       n += 1
     }
-    def endsWith(suffix: Array[Byte]): Boolean =
-      n >= suffix.length && suffix.indices.forall(i => bytes(n - suffix.length + i) == suffix(i))
     def toByteArray: Array[Byte] = java.util.Arrays.copyOf(bytes, n)
   }
+
+  /**
+   * The last [[Tail.Size]] bytes seen, for suffix tests that must keep working after the record
+   * buffer has stopped at the cap. Every suffix tested (close tags of record names, CDATA, comment
+   * and processing-instruction delimiters) is shorter than that.
+   */
+  private final class Tail {
+    private val bytes = new Array[Byte](Tail.Size)
+    private var n = 0L
+    def write(b: Int): Unit = { bytes((n % Tail.Size).toInt) = b.toByte; n += 1 }
+    def endsWith(suffix: Array[Byte]): Boolean =
+      suffix.length <= Tail.Size && n >= suffix.length &&
+        suffix.indices.forall { i =>
+          bytes(((n - suffix.length + i) % Tail.Size).toInt) == suffix(i)
+        }
+  }
+  private object Tail { val Size = 64 }
 
   private val Declared = "encoding\\s*=\\s*[\"']([A-Za-z0-9._-]+)[\"']".r
 

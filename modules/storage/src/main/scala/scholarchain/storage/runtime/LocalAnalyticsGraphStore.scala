@@ -2,6 +2,7 @@ package scholarchain.storage.runtime
 
 import scholarchain.core.model.{GraphEdge, GraphNode}
 import scholarchain.core.ports.*
+import scholarchain.storage.LogicalResourceName
 
 /**
  * A local, in-memory [[GraphStorePort]] for the runtime: the eight Phase 9 runtime queries are
@@ -21,6 +22,9 @@ final class LocalAnalyticsGraphStore(
     model: AnalyticsReadModel,
     delegate: Option[GraphStorePort] = None
 ) extends GraphStorePort {
+
+  // The graph name becomes StorageError.resource, so an endpoint or ARN is refused here, once.
+  LogicalResourceName.require(graphName, "graphName")
 
   private def refused(what: String): StorageError =
     StorageError.invalidRequest(

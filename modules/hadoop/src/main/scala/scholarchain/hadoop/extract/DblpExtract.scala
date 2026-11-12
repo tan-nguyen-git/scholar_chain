@@ -70,17 +70,27 @@ final class DblpExtractLogic extends OffsetMapLogic {
     val file = Build.relativeInput(cfg, inputFile)
     val inputId = Build.inputId(cfg, inputFile)
     val sink = new RejectSink(cfg, DblpExtractLogic.Tx, em)
+    val unsupported = value.startsWith(DblpRecordReader.UnsupportedMarker)
+    val oversize = DblpRecordReader.oversize(value)
     val parsed =
-      if (value.startsWith(DblpRecordReader.UnsupportedMarker))
+      if (unsupported)
         Left(
           new IllegalArgumentException(
             "unsupported encoding: " + value.stripPrefix(DblpRecordReader.UnsupportedMarker)
           )
         )
+      else if (oversize.isDefined)
+        Left(
+          new IllegalArgumentException(
+            s"record exceeds the ${oversize.get._1}-byte cap of one DBLP record; " +
+              "read on to its end without buffering; the excerpt is its first bytes"
+          )
+        )
       else
         try Right(parser.parseRecord(value))
         catch { case e: Exception => Left(e) }
-    if (value.startsWith(DblpRecordReader.UnsupportedMarker)) em.count(Ctr.UnsupportedEncoding, 1)
+    if (unsupported) em.count(Ctr.UnsupportedEncoding, 1)
+    if (oversize.isDefined) em.count(Ctr.OversizeInputRecord, 1)
     parsed match {
       case Left(e) =>
         sink.reject(
@@ -90,7 +100,7 @@ final class DblpExtractLogic extends OffsetMapLogic {
           file,
           Some(offset),
           None,
-          if (value.startsWith(DblpRecordReader.UnsupportedMarker)) "" else value
+          if (unsupported) "" else oversize.fold(value)(_._2)
         )
       case Right(p) =>
         DblpExtractLogic.emit(cfg, em, sink, file, offset, value, p, inputId)

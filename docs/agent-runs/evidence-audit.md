@@ -61,6 +61,17 @@ Not renamed: the existing files (`human-decision.md`, `commit.md`, `review-findi
 7. **Phase 11 and later phases** will need their own spec-named files; Phase 11 (`prompt.md` section 9.2) lists them.
 8. **Process episodes** (hook blocks, refused commands, orchestrator edits of its own records) are recorded per phase in `commit.md` and `human-decision.md` for Phases 8 to 10 only; earlier phases recorded their repairs in `repairs.md`. They are not judged here.
 
+## 4b. Phase 11 update (orchestrator, 2026-11-11, before the Phase 11 commit)
+
+Observed changes against the gaps of section 4 (by `ls` and `git status` on 2026-11-11):
+1. **Root `README.md`:** exists since commit `5a6f4cc`; updated in Phase 11 by documentation-engineer (findings F-2 to F-5 and F-7 of review pass F). Its commands and in-session steps are still NOT replayed (Phase 17 owns the replay).
+2. **Per-agent briefs:** saved from Phase 11 on, in `phase-11/briefs/` (one file per subagent run, except `03-...` which holds the common text and six scope blocks for the six first-round reviewer passes). Briefs for Phases 0 to 10 do not exist and are not reconstructed.
+3. **Tool and client version record:** `docs/agent-runs/tool-versions.md` (observed values; AWS CLI and Terraform NOT INSTALLED; model configuration UNKNOWN for Phases 0 to 10).
+4. **Provenance classification:** `docs/agent-runs/provenance-ledger.md` is a DRAFT. Phases 9 to 11 are filled from records; phases 0 to 8 are UNKNOWN until the human fills them.
+5. **Evidence index files:** `phase-NN/evidence-index.md` for phases 00 to 11 (human decision 1). No file renamed.
+6. **Phase 11 records:** `phase-11/` holds `STATE.md`, `briefs/`, `reports/` (verbatim subagent output), `command-output.md`, `review-findings.md`, `repairs.md`, `evidence-index.md`; `human-decision.md` and `commit.md` stay with the human gate.
+7. **Still open:** `repairs.md` is missing in Phases 5 and 7 to 10 (not reconstructed); Phase 4 saved no hand-backs; process episodes are recorded per phase for Phases 8 to 11 only; `docs/agent-runs/README.md` ownership is undecided; the extra `.claude/settings.local.json` allow entries (Phase 11 finding F-1) await the human (decision 10).
+
 ## 5. How a grader finds the evidence of one phase
 
 Open `docs/agent-runs/phase-NN/`: `prompt.md` is the work order; `agent-report.md` indexes the agent reports in `reports/`; `review-report.md` and `test-report.md` index the reviewer and test evidence; `repair-01.md` indexes the repairs; `human-gate.md` is the human gate summary with `human-decision.md` as the human-owned record; `commit.txt` has the hashes. `STATE.md` (Phases 7 to 10) is the orchestrator's step ledger, labelling what the orchestrator observed and what an agent reported.

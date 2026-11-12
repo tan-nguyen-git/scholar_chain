@@ -79,7 +79,13 @@ final class RepairR3Spec extends AnyFunSuite {
       nothing.resolve("dblp.xml")
     )
     failsNamingPath(
-      Jobs.sourceNormalize(conf, c, "openalex", Seq(hp(nothing.resolve("oa"))), out("j02")),
+      Jobs.sourceNormalize(
+        conf,
+        c.copy(datasetId = "openalex"),
+        "openalex",
+        Seq(hp(nothing.resolve("oa"))),
+        out("j02")
+      ),
       nothing.resolve("oa")
     )
     failsNamingPath(Jobs.exactIndex(conf, c, Seq(hp(works)), out("j03")), works)

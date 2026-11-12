@@ -203,19 +203,28 @@ object S3Layout {
       )
 
   /**
-   * `graph/v1/vector-index/<index name>/index-spec.json`: the durable, auditable copy of one
-   * vector-index specification, with the provenance of the run that created the index. The vector
-   * service reports an index's dimension, metric and filterable fields but holds no provenance, so
-   * the specification is stored here and `describeIndex` cross-checks the service against it.
+   * `graph/v1/vector-index/bucket=<vector bucket>/<index name>/index-spec.json`: the durable,
+   * auditable copy of one vector-index specification, with the provenance of the run that created
+   * the index. The vector service reports an index's dimension, metric and filterable fields but
+   * holds no provenance, so the specification is stored here and `describeIndex` cross-checks the
+   * service against it.
+   *
+   * THE KEY IS SCOPED BY VECTOR BUCKET (Phase 11 finding B1). An index name is unique only inside
+   * one vector bucket, and every embedding model has its own bucket (`ModelVectorTargets`), so a
+   * key without the bucket made the indexes of two models share one specification object.
    */
-  def vectorIndexSpecKey(indexName: String): StorageResult[String] =
-    key(
-      S3Prefix.Graph.dir,
-      Version,
-      "vector-index",
-      segment(indexName),
-      "index-spec.json"
-    )
+  def vectorIndexSpecKey(vectorBucket: String, indexName: String): StorageResult[String] =
+    if (vectorBucket == null || vectorBucket.trim.isEmpty)
+      Left(StorageError.invalidRequest("object-key", "the vector bucket is missing"))
+    else
+      key(
+        S3Prefix.Graph.dir,
+        Version,
+        "vector-index",
+        s"bucket=${segment(vectorBucket)}",
+        segment(indexName),
+        "index-spec.json"
+      )
 
   /** `reports/v1/load/<target>/run=<loadRunId>/<target>-load-report.json`. */
   def loadReportKey(target: LoadTarget, loadRunId: String): StorageResult[String] =

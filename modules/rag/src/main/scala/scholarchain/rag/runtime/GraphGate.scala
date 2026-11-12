@@ -11,6 +11,7 @@ import scholarchain.core.ports.{
   GraphResult,
   GraphStorePort,
   GraphValue,
+  StorageErrorKind,
   TypedGraphQuery
 }
 
@@ -80,9 +81,15 @@ final class GraphGate(
           Left(s"$name skipped: the query deadline of ${limits.queryDeadlineMillis} ms passed")
         } else {
           val t0 = clock.nowMillis()
+          // Phase 11 D4/C1: the reason becomes a gap that the answer shows to the client, so it is
+          // a fixed phrase naming the query and the error KIND code only: never the resource name,
+          // the exception class, the adapter detail or any adapter message.
           val result =
-            try port.read(r).left.map(e => s"$name failed: ${e.render}")
-            catch { case NonFatal(e) => Left(s"$name failed: ${e.getClass.getSimpleName}") }
+            try port.read(r).left.map(e => GraphGate.failedGap(name, e.kind.wire))
+            catch {
+              case NonFatal(_) =>
+                Left(GraphGate.failedGap(name, StorageErrorKind.Underlying.wire))
+            }
           val latency = math.max(clock.nowMillis() - t0, 0L)
           result match {
             case Left(e) =>
@@ -106,4 +113,14 @@ final class GraphGate(
     read(q.read).flatMap(res =>
       q.decode(res).map(rows => (rows, res.truncated)).left.map(e => s"${q.query.wire}: $e")
     )
+}
+
+object GraphGate {
+
+  /**
+   * The gap of a failed graph read (Phase 11 D4/C1): the query name and the storage error kind code
+   * (a [[StorageErrorKind]] wire value), nothing else. A read that threw is reported with the kind
+   * `UNDERLYING_FAILURE`, never with the exception class.
+   */
+  def failedGap(queryName: String, kindCode: String): String = s"$queryName failed: $kindCode"
 }

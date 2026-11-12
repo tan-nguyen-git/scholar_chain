@@ -4,7 +4,14 @@ import scala.jdk.CollectionConverters.*
 
 import scholarchain.core.model.{IdempotencyOutcome, OutputTable}
 import scholarchain.core.ports.{StorageError, StorageErrorKind, StorageResult}
-import scholarchain.storage.{AwsFailures, CompositeKey, ProvenanceDepth, Retry, RetryPolicy}
+import scholarchain.storage.{
+  AwsFailures,
+  CompositeKey,
+  LogicalResourceName,
+  ProvenanceDepth,
+  Retry,
+  RetryPolicy
+}
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient
 import software.amazon.awssdk.services.dynamodb.model.{
   AttributeValue,
@@ -46,6 +53,9 @@ final class DynamoServingTable(
     retryPolicy: RetryPolicy = RetryPolicy.default
 ) {
   import DynamoServingTable.*
+
+  // The table name becomes StorageError.resource, so an endpoint or ARN is refused here, once.
+  LogicalResourceName.require(tableName, "tableName")
 
   private val retry = new Retry(retryPolicy)
 

@@ -11,7 +11,7 @@ import scholarchain.core.model.{
   SafeText
 }
 import scholarchain.core.ports.*
-import scholarchain.storage.{AwsFailures, ProvenanceDepth, Retry, RetryPolicy}
+import scholarchain.storage.{AwsFailures, LogicalResourceName, ProvenanceDepth, Retry, RetryPolicy}
 import software.amazon.awssdk.core.document.Document
 import software.amazon.awssdk.services.neptunedata.NeptunedataClient
 import software.amazon.awssdk.services.neptunedata.model.ExecuteOpenCypherQueryRequest
@@ -57,6 +57,9 @@ final class NeptuneGraphStore(
     retryPolicy: RetryPolicy = RetryPolicy.default
 ) extends GraphStorePort {
   import NeptuneGraphStore.*
+
+  // The graph name becomes StorageError.resource, so an endpoint or ARN is refused here, once.
+  LogicalResourceName.require(graphName, "graphName")
 
   private val retry = new Retry(retryPolicy)
 

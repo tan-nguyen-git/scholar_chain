@@ -73,8 +73,20 @@ object BundleNames {
 /**
  * One sentence of a shown claim and the evidence it was rendered from: the item of the statement
  * and the identity item of every researcher the sentence names.
+ *
+ * @param substantive
+ *   true when the sentence states a collaboration fact (human decision 11, Phase 11 C3): it was
+ *   rendered from a statement that is neither RESEARCHER_IDENTITY nor TIME_WINDOW, about a graph
+ *   fact that is not a RESEARCHER_IDENTITY record (so a number about an identity key, such as
+ *   `nameSimilarity` or `candidateCount`, is not substantive). Only a shown substantive sentence
+ *   can make a query ANSWERED.
  */
-final case class RenderedStatement(text: String, evidenceIds: Vector[String], statements: Int = 1)
+final case class RenderedStatement(
+    text: String,
+    evidenceIds: Vector[String],
+    statements: Int = 1,
+    substantive: Boolean = false
+)
 
 /**
  * The sentences of a claim split by the claim text limit ([[ClaimRenderer.fit]]): the whole
@@ -171,7 +183,8 @@ object ClaimRenderer {
               i,
               acc(i).copy(
                 evidenceIds = (acc(i).evidenceIds ++ s.evidenceIds).distinct,
-                statements = acc(i).statements + s.statements
+                statements = acc(i).statements + s.statements,
+                substantive = acc(i).substantive || s.substantive
               )
             )
         }
@@ -626,7 +639,22 @@ object ClaimRenderer {
       val ids = people.result().distinct.flatMap(names.evidenceOf)
       // Only the template's own label is capitalised; a researcher name is never changed.
       val sentence = if (t.startsWith("researcher ")) "R" + t.drop(1) else t
-      RenderedStatement(sentence, (evidenceId +: ids).distinct)
+      RenderedStatement(
+        sentence,
+        (evidenceId +: ids).distinct,
+        substantive = isSubstantive(a.kind, f.fact)
+      )
     }
   }
+
+  /**
+   * Human decision 11 (Phase 11 C3): whether a statement of `kind` about a fact of `fact` states a
+   * collaboration fact. Identity statements, time-window statements and any statement about an
+   * identity record (its similarity, candidate count or confidence) do not.
+   */
+  def isSubstantive(kind: ClaimCheckKind, fact: FactKind): Boolean =
+    kind != ClaimCheckKind.ResearcherIdentity &&
+      kind != ClaimCheckKind.TimeWindow &&
+      kind != ClaimCheckKind.EvidenceExists &&
+      fact != FactKind.ResearcherIdentity
 }

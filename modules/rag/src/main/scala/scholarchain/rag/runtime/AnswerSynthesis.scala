@@ -196,10 +196,7 @@ final class AnswerSynthesisAgent(llm: LlmPort, config: RuntimeConfig) {
         resolutions.flatMap(_.resolvedResearcherId).map(ujson.Str(_))
       ),
       "missingEvidence" -> ujson.Arr.from(
-        (evidence.gaps ++ (if (omitted > 0)
-                             Vector(s"$omitted evidence items exceed the context budget")
-                           else Vector.empty))
-          .map(ujson.Str(_))
+        AnswerSynthesisAgent.withBudgetGap(evidence, omitted).gaps.map(ujson.Str(_))
       )
     )
     (data, omitted)
@@ -246,6 +243,16 @@ final class AnswerSynthesisAgent(llm: LlmPort, config: RuntimeConfig) {
 }
 
 object AnswerSynthesisAgent {
+
+  /**
+   * The gap of evidence left out of the model's context budget: a fixed phrase with the count only,
+   * no evidence content (Phase 11 C2). The same text is given to the model as missing evidence.
+   */
+  def budgetGap(omitted: Int): String = s"$omitted evidence items exceed the context budget"
+
+  /** `evidence` with the context-budget gap appended when `omitted` is positive. */
+  def withBudgetGap(evidence: EvidencePackage, omitted: Int): EvidencePackage =
+    if (omitted <= 0) evidence else evidence.copy(gaps = evidence.gaps :+ budgetGap(omitted))
 
   /** The evidence IDs of a draft, for a quick check in tests. */
   def citedIds(d: DraftAnswer): Vector[String] = d.claims.flatMap(_.evidenceIds).distinct

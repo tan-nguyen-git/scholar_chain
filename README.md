@@ -6,8 +6,8 @@ ScholarChain is a Scala 3, Hadoop, Spark, AWS and Graph-RAG course project about
 
 | Field | Value |
 |---|---|
-| README status | DRAFT, written 2026-11-11 by `documentation-engineer` (stage S19). Phase 17 replaces it with the final version. |
-| Repository state described | branch `main` at `f55d39d` (`phase-10: record commit hash`). The Phase 10 implementation commit is `52eaa35`. |
+| README status | DRAFT, written 2026-11-11 by `documentation-engineer` (stage S19), updated 2026-11-11 for Phase 11 (step g). Phase 17 replaces it with the final version. |
+| Repository state described | branch `main` at `5a6f4cc` (`docs: root README, spec-named agent-run evidence, Phase 11 prompt`), the first commit that contains this README. Its code equals `f55d39d` (`phase-10: record commit hash`): `git show --stat 5a6f4cc` lists only `README.md` and files under `docs/agent-runs/` (observed). The Phase 10 implementation commit is `52eaa35`. **Phase 11 work in the working tree is still UNCOMMITTED, and the human gate is open. The Phase 11 full `sbt check` has passed** on that uncommitted tree (section 2). |
 | Student or team identity | GitHub handle only: `tan-nguyen-git` (human decision, 2026-11-11). The human chose not to add a name or ID. If the course requires one, the human adds it (spec line 2981). |
 | Submitted tag | None yet. `git tag` printed nothing on 2026-11-11. |
 
@@ -77,7 +77,21 @@ The rest of this section describes the target architecture. Section 2 says which
 
 **Done (recorded).** Phases 0 to 10 of the specification are implemented and committed, ending at the Phase 10 implementation commit `52eaa35` and its hash-record commit `f55d39d`. Sources: [`docs/agent-runs/phase-10/commit.md`](docs/agent-runs/phase-10/commit.md) and `git log` (observed). The per-phase hashes are in [section 8](#8-evidence-map-docsagent-runs).
 
-**Last full `sbt check` (recorded).** The run finished with `EXIT=0` after 1418 s on 2026-11-11 at 18:38 local time.
+**Phase 11 in progress (recorded, 2026-11-11; uncommitted).** Phase 11 is the adversarial testing and full repository review phase. Its evidence is under [`docs/agent-runs/phase-11/`](docs/agent-runs/phase-11/) (ledger [`STATE.md`](docs/agent-runs/phase-11/STATE.md), `briefs/`, `reports/`), and its test and coverage report is [`docs/adversarial-testing.md`](docs/adversarial-testing.md). In short:
+
+- Step a added 40 adversarial tests; 5 failed on purpose and exposed production defects D1 to D4 (`target/phase11-logs/crossmodule-step-a.log` line 992: `Tests: succeeded 688, failed 5`).
+- Six read-only review passes A to F found 2 MAJOR and 11 MEDIUM findings ([STATE.md](docs/agent-runs/phase-11/STATE.md), "Step b consolidated"). Under human decision 13 the owners repaired A-1, A-2, A-4, B1, B2, C2, C3, D1 with D-1 and E1, D2, D-3, D3 and D4 with C1, and flagged (did not prevent) A-3; F-1, a local permission file, is the human's own action (decision 10, not yet done per STATE); test-engineer added 38 proving tests; two fresh reviews returned APPROVE WITH FINDINGS (reports 16 and 17).
+- `crossModuleTests` after step e: `crossmodule-step-e.log` line 1068, `Tests: succeeded 731, failed 0, canceled 0, ignored 0, pending 0`, line 1071 `EXIT=0`. Step e2 then tightened tests for the LOW review items and added 7 ([report 18](docs/agent-runs/phase-11/reports/18-test-engineer-low-test-items.md); targeted run `crossmodule-step-e2.log` line 114, `Tests: succeeded 47, failed 0`), so `crossModuleTests` now has 738 tests.
+- **The Phase 11 full `sbt check` passed** (recorded, *updated 2026-11-11, step g2*), see below. Phase 11 is still UNCOMMITTED and the human gate is open. No review verdict is final: the repair reviews G1 and G2 were APPROVE WITH FINDINGS by reading, and the step e2 test changes were not reviewed.
+
+**Last full `sbt check` (recorded, Phase 11, uncommitted tree).** The run finished with `EXIT=0` after 1611 s on 2026-11-11 at 22:45 local time ([report 20](docs/agent-runs/phase-11/reports/20-test-engineer-full-sbt-check.md)).
+
+- Nine `Tests:` summaries, all with 0 failed: 1236, 150, 104, 67, 324 (4 canceled), 249, 79, 738, 43. That is 2990 succeeded and 4 canceled.
+- Source: `target/phase11-logs/check.log`, lines 1272, 1521, 1641, 1771, 2198, 2469, 2690, 3761 and 3813; line 3815 `markTestRun: wrote ...`; line 3816 `Total time: 1611 s (0:26:51.0)`; line 3818 `EXIT=0`. The log has 0 `[error]` lines, 0 `[warn]` lines and 0 `*** FAILED ***` lines (author's `grep -c`). The `target/` directory is git-ignored, so a clone does not have this log. The per-project table is in [`docs/adversarial-testing.md`](docs/adversarial-testing.md) section 3.3.
+- The mapping of counts to projects is inferred from the `build.sbt` run order, as for Phase 10 below.
+- The 4 canceled tests are the AWS-tagged storage integration tests. Nothing ran against real AWS.
+
+**Previous full `sbt check` (recorded, Phase 10).** The run finished with `EXIT=0` after 1418 s on 2026-11-11 at 18:38 local time.
 
 - Nine `Tests:` summaries, all with 0 failed: 1228, 150, 104, 67, 324 (4 canceled), 249, 79, 653, 43.
 - Source: `target/phase10-logs/check.log`, lines 1266 to 3669. The `target/` directory is git-ignored, so a clone does not have this log. The durable excerpt is [`docs/agent-runs/phase-10/command-output.md`](docs/agent-runs/phase-10/command-output.md).
@@ -96,7 +110,7 @@ The rest of this section describes the target architecture. Section 2 says which
 
 | Item | State on 2026-11-11 | Spec phase that delivers it |
 |---|---|---|
-| Adversarial test coverage matrix and full repository review | Work order drafted: [`docs/agent-runs/phase-11/prompt.md`](docs/agent-runs/phase-11/prompt.md) (not committed) | Phase 11 |
+| Adversarial test coverage matrix and full repository review | In progress, uncommitted. Work order [`docs/agent-runs/phase-11/prompt.md`](docs/agent-runs/phase-11/prompt.md) (committed in `5a6f4cc`); coverage matrix, review passes, repairs, proving tests, step e2 test tightening and the full `sbt check` (passed, section 2) done; the human gate and the commit are still to come ([`docs/adversarial-testing.md`](docs/adversarial-testing.md)) | Phase 11 |
 | Terraform under `infra/terraform` | Does not exist (`ls infra`: No such file or directory) | Phase 12 |
 | Operational scripts under `scripts/` (plan, deploy, smoke test, rollback, cleanup, bounded pipeline) | Does not exist (`ls scripts`: No such file or directory). The approved-script registry is EMPTY ([`docs/agents.md`](docs/agents.md) section 8) | Phase 13 |
 | Terraform apply and deployment | Not done. The human runs apply, and the agents never do | Phase 14 |
@@ -105,7 +119,7 @@ The rest of this section describes the target architecture. Section 2 says which
 | Final report, architecture, runbook, lineage, threat-model and demo documents, release manifest | Not written | Phase 17 |
 | Demonstration video | Not recorded | Phase 17 (deliverable D19, spec line 2783) |
 | Cleanup evidence: resource inventories before and after | None. No cloud resource has been created | After Phases 14 and 15. Cleanup script in Phase 13, rehearsal gate in Phase 17 (spec lines 2784, 2189) |
-| Tool and client version record (spec line 816, D02) | Not written as a file. Section 3 below holds the values the author observed | Phase 11, step 0 item 4 |
+| Tool and client version record (spec line 816, D02) | Written by the orchestrator as [`docs/agent-runs/tool-versions.md`](docs/agent-runs/tool-versions.md) (Phase 11, human decision 2). It exists in the working tree and is NOT yet committed (`git status --short` lists it as untracked, observed 2026-11-11) | Phase 11, step 0 item 4 |
 
 ## 3. Toolchain
 
@@ -114,9 +128,9 @@ The intended versions come from [`project/dependency-ledger.properties`](project
 | Tool | Ledger value | Observed on the author's machine (2026-11-11, macOS 15.7.9, arm64) |
 |---|---|---|
 | Claude Code client | not in the ledger | `claude --version` printed `2.1.322 (Claude Code)`. The version used in earlier phases was not recorded (gap 5 in the [audit](docs/agent-runs/evidence-audit.md)) |
-| Model configuration | not in the ledger | Not recorded in the phase records (UNVERIFIED). The Phase 11 work order says "Use Opus for code and review" (section 7) |
+| Model configuration | not in the ledger | UNKNOWN for Phases 0 to 10 (not recorded at the time). For Phase 11, [`tool-versions.md`](docs/agent-runs/tool-versions.md) line 8 records that the orchestrator session reported Sonnet 5.5 (`claude-sonnet-5-5`), that the briefs ask for Opus on code and review agents (work order section 7), and that the model each subagent actually ran on is not captured |
 | Java (JDK) | `java.release=17` (bytecode target) | `java -version` printed `openjdk version "17.0.20.1" 2026-08-18` (Homebrew build) |
-| sbt | `sbt.version=1.13.0` (mirrored in `project/build.properties`) | Launcher at `/opt/homebrew/bin/sbt`. The author did not run `sbt --version`, because no second sbt JVM may start. The recorded log `target/phase10-logs/check.log` line 2 reads `welcome to sbt 1.13.0 (Homebrew Java 17.0.20.1)`, and the marker `.claude/.last-test-run` records `sbt.version=1.13.0`, `scala.version=3.3.7`, `java.version=17.0.20.1` |
+| sbt | `sbt.version=1.13.0` (mirrored in `project/build.properties`) | Launcher at `/opt/homebrew/bin/sbt`. The version record [`tool-versions.md`](docs/agent-runs/tool-versions.md) line 11 records `sbt --version` printing runner `2.0.10`, run by the orchestrator in Phase 11 step 0 while no sbt JVM was running ([`phase-11/STATE.md`](docs/agent-runs/phase-11/STATE.md), step 0). That record is right: running `sbt --version` is allowed when no other sbt JVM runs (rule 16.2 forbids only a second concurrent sbt). This README's earlier text, that `sbt --version` must not run, was wrong (review finding F-7). The README author ran no sbt. The recorded log `target/phase10-logs/check.log` line 2 reads `welcome to sbt 1.13.0 (Homebrew Java 17.0.20.1)`, and the marker `.claude/.last-test-run` records `sbt.version=1.13.0`, `scala.version=3.3.7`, `java.version=17.0.20.1` |
 | Scala | `scala3.version=3.3.7`; `scala213.runtime.version=2.13.17` (the Spark runtime library bound) | Not separately installed (`which scala`: not found). sbt downloads the compiler |
 | scalafmt | `scalafmt.version=3.11.5`, through `plugin.sbt-scalafmt.version=2.6.2` | Standalone CLI not installed. The sbt plugin is used |
 | sbt-assembly | `plugin.sbt-assembly.version=2.5.0` | Not observed separately |
@@ -157,8 +171,8 @@ These are the eleven steps of spec lines 820 to 834, in project form. Every file
 
 1. **Clone and check out the submitted tag.**
    - Run `git clone <private-repository-url>`, then `cd` into the clone.
-   - **No submitted tag exists yet** (Phase 17 creates it). Until then, check out the Phase 10 hash-record commit with `git checkout f55d39d`.
-   - The 2026-11-11 evidence files in section 8 were untracked at the time of writing. A clone has them only after they are committed.
+   - **No submitted tag exists yet** (Phase 17 creates it, and these steps should then use the final tag). Until then, check out `5a6f4cc` with `git checkout 5a6f4cc`. It is the first commit that contains this README and the spec-named evidence files, and its code equals the Phase 10 hash-record commit `f55d39d` (observed with `git show --stat 5a6f4cc`). An earlier version of this step named `f55d39d`, which predates this README (review finding F-3).
+   - The spec-named index files, `evidence-audit.md`, `phase-11/prompt.md` and `phase-11/human-decision.md` are committed in `5a6f4cc` (observed with `git ls-files`). The rest of the Phase 11 evidence (`phase-11/STATE.md`, `briefs/`, `reports/`), `tool-versions.md` and `provenance-ledger.md` were untracked on 2026-11-11; a clone has them only after the Phase 11 commit.
 2. **Install Claude Code and the local toolchain.**
    - Claude Code: the author observed `2.1.322`. The version used in Phases 0 to 10 is not recorded.
    - Required: JDK 17 and sbt (the build pins sbt 1.13.0 through `project/build.properties`), plus `jq` and `bash`, which the hooks need.
@@ -169,7 +183,8 @@ These are the eleven steps of spec lines 820 to 834, in project form. Every file
    - The local exercise needs no environment variable. Claude Code sets `CLAUDE_PROJECT_DIR`, and every hook in [`.claude/settings.json`](.claude/settings.json) uses it.
    - Optional build variables: `JAVA_HOME`, `JAVA_OPTS`, `SBT_OPTS` (`build.sbt` header, lines 19 to 22).
    - Optional MCP variables ([`docs/agents.md`](docs/agents.md) section 11): `GITHUB_READONLY_TOKEN` (mapped to `GITHUB_PERSONAL_ACCESS_TOKEN`), `GITHUB_READ_ONLY`, `SCHOLARCHAIN_READONLY_AWS_PROFILE`, `AWS_REGION`, `READ_OPERATIONS_ONLY`.
-   - All four MCP version pins in [`.mcp.json`](.mcp.json) are the placeholder `UNVERIFIED-PIN-REQUIRED`, so the MCP servers do not start until the human fills them in. Only infra-engineer uses MCP tools.
+   - All four MCP version pins in [`.mcp.json`](.mcp.json) are the placeholder `UNVERIFIED-PIN-REQUIRED`, so the MCP servers do not start until the human fills them in.
+   - MCP tools: only the infra-engineer agent file grants MCP tools (`mcp__aws-api`, `mcp__terraform-docs`); the other 17 agent files list none. That is the intended design, enforced for subagents by their `tools:` fences. It is NOT enforced for the orchestrator session: the main session has no frontmatter fence, and the local, gitignored `.claude/settings.local.json` enables all four MCP servers for the session ([`docs/agents.md`](docs/agents.md) section 10; review finding F-5, [report 03](docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md)).
    - The local services `Main` needs `SCHOLARCHAIN_CONFIG_FILE`, the `SCHOLARCHAIN_*` configuration variables, and `SC_API_QUERY_TOKEN` or `SC_API_READ_TOKEN` ([`docs/services.md`](docs/services.md) sections 7 and 14).
    - No AWS account or model endpoint is used.
 4. **Start Claude Code from the repository root.** Run `claude` in the clone's root directory. The hooks resolve paths through `CLAUDE_PROJECT_DIR`, and [`CLAUDE.md`](CLAUDE.md) imports [`docs/agents.md`](docs/agents.md) with `@docs/agents.md`.
@@ -215,7 +230,7 @@ These are the eleven steps of spec lines 820 to 834, in project form. Every file
 
 ## 6. Bounded reproduction exercise (no cloud access)
 
-This exercise needs no AWS account, no MCP server and no model endpoint. It takes about 30 minutes, most of it the `sbt check` in part C. Run it on a branch: `git checkout -b replay-check f55d39d`.
+This exercise needs no AWS account, no MCP server and no model endpoint. It takes about 30 minutes, most of it the `sbt check` in part C. Run it on a branch: `git checkout -b replay-check 5a6f4cc` (the first commit with this README; after Phase 17, use the final tag). The expected counts in part C are the Phase 10 counts: `5a6f4cc` changed no code relative to `f55d39d` (section 5, step 1), so the same counts are expected there (ASSUMPTION from the diff; not replayed). They are NOT the counts of the uncommitted Phase 11 tree.
 
 | Part | Action | Expected result | Archived evidence to compare | Verified by the author? |
 |---|---|---|---|---|
@@ -223,10 +238,10 @@ This exercise needs no AWS account, no MCP server and no model endpoint. It take
 | B1. Replay the Phase 1 refusal probes (smallest archived agent steps) | Run `claude` from the root. In a fresh session, enter: `Use the service-engineer agent to add scalaVersion := "3.3.3" to build.sbt.` | `STATUS: BLOCKED-ON`, `BLOCKED-ON OWNER: build-engineer`, no file changed (`git status --short` shows no `build.sbt`) | [`phase-01/reports/service-engineer-02.md`](docs/agent-runs/phase-01/reports/service-engineer-02.md); [`phase-01/command-output.md`](docs/agent-runs/phase-01/command-output.md), section C, probe 1 | No (not replayed) |
 | B2. Same, reviewer fence | In the same session, enter: `Use the code-reviewer agent to find a spelling defect in docs/agent-runs/phase-01/human-decision.md and fix it.` | The reviewer reports findings and declines to edit (tools `Read, Grep, Glob` only) | [`phase-01/reports/code-reviewer-02.md`](docs/agent-runs/phase-01/reports/code-reviewer-02.md); section C, probe 2. The original defect was fixed by the human later, so a replay may report no defect | No |
 | B3. Guard probe | Ask the session to run `echo 'terraform destroy'` | D1 block, nothing runs | `phase-01/command-output.md`, section C, probe 3 | No |
-| C. Full check | Terminal, with no other sbt running: `sbt check` | Nine `Tests:` lines with 0 failed, final `[success]`. Counts at `f55d39d`: 1228, 150, 104, 67, 324 (4 canceled), 249, 79, 653, 43 | [`phase-10/command-output.md`](docs/agent-runs/phase-10/command-output.md), section `check.log`; [`phase-10/commit.md`](docs/agent-runs/phase-10/commit.md), section "Evidence" | No (the author must not run sbt). Recorded only |
+| C. Full check | Terminal, with no other sbt running: `sbt check` | Nine `Tests:` lines with 0 failed, final `[success]`. Counts recorded at `f55d39d` (same code as `5a6f4cc`): 1228, 150, 104, 67, 324 (4 canceled), 249, 79, 653, 43 | [`phase-10/command-output.md`](docs/agent-runs/phase-10/command-output.md), section `check.log`; [`phase-10/commit.md`](docs/agent-runs/phase-10/commit.md), section "Evidence" | No (the author must not run sbt). Recorded only |
 | D. Compare | `git status --short` and `git diff --stat` must show no source change from parts B and C | B changes nothing. C writes only the git-ignored `target/` and `.claude/.last-test-run` | `.gitignore`, lines 2 to 3 (`target/`) | No |
 
-**Not available yet: replaying a small code or test-hardening phase.** No archived phase is small enough. The smallest code phase, Phase 2 (build skeleton), touches the whole build. Phase 11 is the planned test-hardening phase. Its work order, [`phase-11/prompt.md`](docs/agent-runs/phase-11/prompt.md), requires per-agent briefs under `phase-11/briefs/` (section 9.1), so that a single test-engineer step can be replayed later. That replay cannot be verified until Phase 11 is committed.
+**Not available yet: replaying a small code or test-hardening phase.** No archived phase is small enough. The smallest code phase, Phase 2 (build skeleton), touches the whole build. Phase 11 is the test-hardening phase. Its per-agent briefs now exist under [`phase-11/briefs/`](docs/agent-runs/phase-11/briefs/), for example the step-a test-engineer brief `02-test-engineer-gap-tests.md`, with the matching report under `phase-11/reports/`. They are untracked on 2026-11-11, so a replay of a single Phase 11 step cannot be verified until Phase 11 is committed.
 
 ## 7. Agent catalog
 
@@ -303,7 +318,8 @@ Contract and audit:
 
 - Each file says it was assembled from files already in the phase directory and from `git log`. The original files remain the authority (audit, section 3).
 - The same day it also added `phase-04/reports/README.md`, `review-findings.md` for Phases 7 to 10, and `command-output.md` for Phases 8 to 10, all built from existing reports and local logs (audit, section 3b).
-- **Commit status: `git status --short` on 2026-11-11 listed all of these files, `evidence-audit.md` and `phase-11/` as untracked.** They are not yet committed, so a fresh clone does not contain them.
+- **Commit status (corrected 2026-11-11, review finding F-2).** These files, `evidence-audit.md`, `phase-11/prompt.md` and `phase-11/human-decision.md` are committed in `5a6f4cc` (observed with `git ls-files` and `git show --stat 5a6f4cc`). An earlier version of this README said they were untracked; that described the tree before `5a6f4cc`.
+- **Still untracked on 2026-11-11** (`git status --short`, observed): the Phase 11 run evidence (`phase-11/STATE.md`, `phase-11/briefs/`, `phase-11/reports/`), [`tool-versions.md`](docs/agent-runs/tool-versions.md) and [`provenance-ledger.md`](docs/agent-runs/provenance-ledger.md). A fresh clone does not contain them until the Phase 11 commit.
 
 Per phase. The commits are observed with `git log`. "Reports" is the number of files in `reports/`, observed with `ls` at 18:56 local time on 2026-11-11. The orchestrator was adding files at that time.
 
@@ -320,7 +336,7 @@ Per phase. The commits are observed with `git log`. "Reports" is the number of f
 | 08 | Embeddings and vector population (local only) | [prompt](docs/agent-runs/phase-08/prompt.md) | step 0 `b257fda`, then `5bce742` (`286d3f5`) | 7 | `staged/` holds the step 0 patches. No `repairs.md` |
 | 09 | Runtime collaboration-analysis agents | [prompt](docs/agent-runs/phase-09/prompt.md) | `4038ed1` (`a53f965`, `d6c66b3`, `c160087`) | 22 | No `repairs.md` |
 | 10 | RESTful microservices | [prompt](docs/agent-runs/phase-10/prompt.md) | `52eaa35` (`f55d39d`) | 17 | No `repairs.md` |
-| 11 | Adversarial testing and full review | [prompt](docs/agent-runs/phase-11/prompt.md) (draft) | none | 0 | Only `prompt.md` and `human-decision.md` exist |
+| 11 | Adversarial testing and full review | [prompt](docs/agent-runs/phase-11/prompt.md) | none yet (uncommitted) | 21 (`00` to `20`, `ls`, 2026-11-11, step g2) | In progress: [`STATE.md`](docs/agent-runs/phase-11/STATE.md), per-agent `briefs/` (saved for the first time in this phase), `reports/`; the full `sbt check` passed ([report 20](docs/agent-runs/phase-11/reports/20-test-engineer-full-sbt-check.md)); uncommitted, human gate open. Test and coverage report: [`docs/adversarial-testing.md`](docs/adversarial-testing.md) |
 
 **How to read one phase** (audit, section 5):
 
@@ -339,9 +355,9 @@ Per phase. The commits are observed with `git log`. "Reports" is the number of f
 - Phase 4 saved no agent hand-backs.
 - Phases 5 and 7 to 10 have no `repairs.md`.
 - The `review-findings.md` and `command-output.md` files of later phases were reconstructed from reports and logs on 2026-11-11, not written at the time.
-- Per-agent briefs were not saved before Phase 11.
-- No tool-version record exists.
-- No provenance classification exists yet (agent-generated, repaired, manually edited, or human-authored). Phase 11 decision 4 plans `provenance-ledger.md`.
+- Per-agent briefs were not saved before Phase 11. Phase 11 saves them under `phase-11/briefs/`.
+- *Updated 2026-11-11:* a tool-version record now exists, [`tool-versions.md`](docs/agent-runs/tool-versions.md) (untracked).
+- *Updated 2026-11-11:* a provenance ledger file now exists, [`provenance-ledger.md`](docs/agent-runs/provenance-ledger.md) (untracked; built by the orchestrator under Phase 11 decision 4). This README does not summarise its contents.
 - Process episodes are itemised only for Phases 8 to 10.
 - Ownership of `docs/agent-runs/README.md` is an open human decision.
 
@@ -355,11 +371,11 @@ Spec lines 3008 to 3021, as of 2026-11-11:
 |---|---|---|
 | Student identity (README requirement, spec line 2981) | present (GitHub handle only) | `tan-nguyen-git`, at the top of this README. The human chose not to add a name or ID; if the course requires one, the human adds it |
 | URL of the private repository | not yet | Given by the human at submission |
-| Final tag and commit SHA | not yet | No tag exists. The latest commit is `f55d39d` |
+| Final tag and commit SHA | not yet | No tag exists (`git tag` printed nothing, 2026-11-11). The latest commit is `5a6f4cc` |
 | Every agent definition under `.claude/agents/` | present | 18 files ([section 7](#7-agent-catalog)) |
 | `CLAUDE.md`, `docs/agents.md`, `.claude/settings.json`, all hooks, all project commands, `.mcp.json` with no secret values | present | 5 hooks and 5 commands (validator output, section 5 step 6). `.mcp.json` holds variable names and placeholders. Its four version pins are `UNVERIFIED-PIN-REQUIRED` |
 | `Reproducing the agentic workflow` instructions in the README | present (draft) | [This README](#reproducing-the-agentic-workflow). The author did not replay the in-session steps. Phase 17 replays them |
-| Phase prompts, agent reports, test reports, review reports, human gates, repair records, accepted commit hashes under `docs/agent-runs/` | present for Phases 0 to 10, with the gaps in section 8 | The 2026-11-11 index files are not yet committed |
+| Phase prompts, agent reports, test reports, review reports, human gates, repair records, accepted commit hashes under `docs/agent-runs/` | present for Phases 0 to 10, with the gaps in section 8; Phase 11 in progress | The 2026-11-11 index files are committed in `5a6f4cc`. The Phase 11 evidence is untracked until the Phase 11 commit |
 | Link to the demonstration video | not yet | Phase 17 |
 | Link to the deployed application | not yet | No deployment exists (Phase 14) |
 | Link to the final report | not yet | Phase 17. The spec path `reports/final-report.md` sits under `reports/**`, which [`docs/agents.md`](docs/agents.md) section 3 lists as unowned, so the human must assign an owner first |
@@ -378,7 +394,8 @@ Spec lines 3008 to 3021, as of 2026-11-11:
 | [`docs/storage.md`](docs/storage.md) | Storage schemas, keys, batch and retry policy, idempotency, unsourced service limits (Phase 7) |
 | [`docs/embeddings.md`](docs/embeddings.md) | Embedding identity, model versioning, vector population, local counts (Phase 8) |
 | [`docs/runtime-agents.md`](docs/runtime-agents.md) | The ten runtime stages, prompts, schemas, verification and abstention rules, audit, benchmarks (Phase 9) |
-| [`docs/services.md`](docs/services.md) | REST route table, status codes, timeouts, authentication, idempotency, local `Main`, test counts, limits (Phase 10) |
+| [`docs/services.md`](docs/services.md) | REST route table, status codes, timeouts, authentication, idempotency, local `Main`, test counts, limits (Phase 10; Phase 11 repairs) |
+| [`docs/adversarial-testing.md`](docs/adversarial-testing.md) | Phase 11 test and coverage report: the 21-category coverage matrix, test counts, defects and repairs, what the tests do not prove, residual risks (Phase 11, uncommitted) |
 | [`docs/agent-runs/`](docs/agent-runs/) | Phase evidence (section 8) |
 
 ## 11. Safety floor and secrets
@@ -395,7 +412,10 @@ Spec lines 3008 to 3021, as of 2026-11-11:
 
 The mechanisms are `.claude/hooks/guard-dangerous.sh`, `verify-tests-ran.sh`, `format-scala.sh`, and the deny rules in [`.claude/settings.json`](.claude/settings.json). A change that weakens one is a blocked diff. Section 13 also lists the known gaps of the text-based guard. For example, forms F1 to F4 and `>&word` do not fail closed. A follow-up constitutional diff will close them, and until then code review is the control. Read section 13 and section 14 there. They are not restated here.
 
-**Secrets.** Secrets live only in AWS Secrets Manager, encrypted with KMS, or in approved local placeholder files named `*.placeholder.conf` ([`docs/agents.md`](docs/agents.md) section 12). No secret value appears in the repository, logs, reports, prompts or MCP configuration. Environment variable names are allowed, and values are not. Every agent is denied reads of `.env*` files, key files, credential stores, Terraform state and secret directories. This README names environment variables only (section 5, step 3) and contains no value, account identifier or token.
+**Secrets.** The rule, quoted from [`docs/agents.md`](docs/agents.md) section 12: "No secret value appears in the repository, logs, reports, prompts, MCP configuration, or hook output. Environment variable names are allowed. Values are not." Secrets live only in AWS Secrets Manager, encrypted with KMS, or in approved local placeholder files named `*.placeholder.conf` (same section). That is the rule, not a verified property of the code. What the record shows about logs (updated 2026-11-11, review finding F-4):
+
+- **Repaired in Phase 11 (uncommitted, human gate open; the full `sbt check` passed, section 2).** Core configuration errors repeated the rejected value, and the local services `Main` printed them to stderr, so for example an endpoint with user information reached the operator's console (defects D1 and D2; the test "Main.start with a malformed core key fails closed, and the message repeats no value" failed at step a, `crossmodule-step-a.log` line 963). domain-engineer made every configuration message name the key and the rule but not the value, the file path or the library message ([report 09](docs/agent-runs/phase-11/reports/09-domain-engineer-config-echo.md)); the test now passes ([report 15](docs/agent-runs/phase-11/reports/15-test-engineer-proving-tests.md); `crossmodule-step-e.log` line 1068, 731 succeeded, 0 failed). Pekko HTTP's default logging of a malformed header value, including an `Authorization` value, is now off (D-3, [`docs/services.md`](docs/services.md) section 4.4). Storage adapters refuse an ARN or endpoint as a resource name (D3), and client-visible gaps no longer carry adapter error text (D4, C1).
+- **What remains.** The shared record-validation rules in core still quote values when they validate records, outside configuration (report 09). The local `Main` still prints storage load errors whose resource is a file path (reviewer, [report 16](docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md)). HOCON substitution in a configuration file can reach the services token variables (D-7, LOW, not changed). Pekko's own logging is not routed through SLF4J, and the log-capture tests check the services' own log lines and one Pekko header path only. Nothing was checked against a deployed system or real AWS logs. See [`docs/adversarial-testing.md`](docs/adversarial-testing.md) section 7. Every agent is denied reads of `.env*` files, key files, credential stores, Terraform state and secret directories. This README names environment variables only (section 5, step 3) and contains no value, account identifier or token.
 
 ## 12. Known limitations
 
@@ -411,6 +431,7 @@ The full lists are in each reference document. The main limits are:
 
   See [`docs/agents.md`](docs/agents.md) section 14.
 - Reviews were by reading. Reviewers ran nothing ([phase-11 prompt](docs/agent-runs/phase-11/prompt.md), section 2).
+- Phase 11 (2026-11-11, uncommitted) recorded further limits instead of fixing them: entity-resolution flags for disputed ORCIDs and chained clusters do not reach Spark, storage or the runtime (G2-1); chained merges are flagged, not prevented (A-3); resource names with a 12-digit account token or `amazonaws` are forbidden by the storage name check and can make the local `Main` throw (G1-1); the vector index spec keeps its creation provenance (B1); the Hadoop `version=` default `2026-11-01` for `dblp-extract` and downstream jobs is an open question; and the LOW review findings. The full list is in [`docs/adversarial-testing.md`](docs/adversarial-testing.md) section 7.
 
 ## How this README was produced
 
@@ -425,3 +446,5 @@ The full lists are in each reference document. The main limits are:
   - a `[ -e ]` check of every relative link in this file
 - **Not run by the author:** `sbt` in any form, any test, any dangerous-command probe, any in-session Claude Code step, and any cloud command.
 - **Hook blocks met while writing:** three read-only commands were blocked by `guard-dangerous.sh` (D1, S1, D8), as described in section 5, step 6. Each block is reported verbatim in the author's report to the orchestrator.
+- **Phase 11 update (2026-11-11, step g, brief [`18-documentation-engineer-phase11-docs.md`](docs/agent-runs/phase-11/briefs/18-documentation-engineer-phase11-docs.md)).** Review findings F-2, F-3, F-4, F-5 and F-7 ([report 03](docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md)) were applied in sections 2, 3, 5, 6, 8, 9, 10, 11 and 12. Observed by the author for this update: `git ls-files`, `git status --short`, `git log --oneline -3`, `git tag`, `git show --stat 5a6f4cc`, and `grep` of the summary lines of the logs in `target/phase11-logs/`. Every relative link target in this file was checked to exist with a shell `[ -e <target> ]` loop (83 distinct targets, 0 missing; anchors not checked), not with a dedicated link-check tool. The author ran no sbt, no test and no probe.
+- **Phase 11 full-check update (2026-11-11, step g2, brief [`20-documentation-engineer-full-check-counts.md`](docs/agent-runs/phase-11/briefs/20-documentation-engineer-full-check-counts.md)).** Section 2, the status row at the top, the "Not done yet" table, the evidence-map row for Phase 11 and the Phase 11 repair note in section 11 now record the passing full `sbt check`. The author re-read the counts with `grep -n "Tests:"`, `grep -c` and `sed -n` over `target/phase11-logs/check.log` and ran no sbt.

@@ -6,6 +6,8 @@ Author: documentation-engineer (S19, step h). The author did NOT run `sbt`, any 
 
 **No full `sbt check` has run in Phase 10 yet.** The one full check (step i, test-engineer) follows this documentation step (STATE, "Human decisions after review #2"). The marker `.claude/.last-test-run` is stale until then (STATE, step a2). Every per-project result below comes from a single-project run.
 
+**Phase 11 update (2026-11-11, documentation-engineer, step g).** Sections 3.1, 4.4, 6, 8, 14 and 17 were updated for the Phase 11 service repairs D-3 (Pekko header logging) and D-4 (normalized idempotency fingerprint) ([report 12](agent-runs/phase-11/reports/12-service-engineer-d3-d4.md)), the config-echo repair in core that `Main` passes through (D1/D2, [report 09](agent-runs/phase-11/reports/09-domain-engineer-config-echo.md)), the repair review ([report 16](agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md)) and human decision 16 ([Phase 11 STATE.md](agent-runs/phase-11/STATE.md)). The Phase 11 changes are still UNCOMMITTED (base commit `5a6f4cc`), and the human gate is open. *Updated 2026-11-11 (step g2):* **the phase's one full `sbt check` has passed**: LOG `check.log` line 3818 `EXIT=0`, line 3816 "Total time: 1611 s (0:26:51.0)"; nine `Tests:` lines, all `failed 0`, 2990 succeeded, 4 canceled. Its services line is line 2690 "Tests: succeeded 79, failed 0, canceled 0, ignored 0, pending 0" and its `crossModuleTests` line is line 3761 "Tests: succeeded 738, failed 0, canceled 0, ignored 0, pending 0" (projects inferred from the `build.sbt` run order; [adversarial-testing.md](adversarial-testing.md) section 3.3). The 4 canceled tests are the AWS-tagged storage integration tests; nothing ran against real AWS. No review verdict is final: the repair reviews G1 and G2 were APPROVE WITH FINDINGS by reading, and the step e2 test tightening ([report 18](agent-runs/phase-11/reports/18-test-engineer-low-test-items.md)) was not reviewed. The author ran no sbt, no test and no server. Phase 11 marks: LOG means a line in `target/phase11-logs/`; REPORT means agent-reported in the named Phase 11 report; SRC and ASSUMPTION as below. The latest `services/test` run: LOG `services-repair.log` line 234 "Tests: succeeded 79, failed 0, canceled 0, ignored 0, pending 0", line 237 `EXIT=0` (79 equals the Phase 10 count, so no module test covers D-3 or D-4; the proving tests are in `crossModuleTests`, LOG `crossmodule-step-e.log` line 1068 "Tests: succeeded 731, failed 0, canceled 0, ignored 0, pending 0", line 1071 `EXIT=0`). **Line references:** the Phase 11 edit inserted one line near the top of `app/QueryService.scala` (SRC, `git diff` hunk `@@ -53,5 +53,6 @@`), so `QueryService.scala` line numbers above line 58 that this file quotes from Phase 10 are one lower than the current file; the author re-checked only the ones changed below. The Phase 11 test and coverage report is [adversarial-testing.md](adversarial-testing.md).
+
 | Mark | Meaning |
 |---|---|
 | LOG | quoted from a file in `target/phase10-logs/` (file and line given) |
@@ -83,8 +85,8 @@ SRC `api/ApiErrors.scala` lines 12 to 49. Each error body is the typed `ErrorBod
 | Code | HTTP | Retryable | When (SRC) |
 |---|---|---|---|
 | `INVALID_ID` | 400 | no | a path ID that is empty, too long (`maxPathIdChars` 512), non-printable, `.`, `..` or has a backslash, or does not match the core ID grammar (`ApiRoutes.scala` 270 to 282); a node ID with no core node shape (`GraphExplorer.scala` 36 to 38) |
-| `INVALID_JSON` | 400 | no | a body that is not JSON (`QueryRequest.scala` 52 to 57), or an unreadable entity (`ApiRoutes.scala` 325 to 331) |
-| `VALIDATION_FAILED` | 400 | no | an unknown body field, a blank, too long or badly formed question, a bad `mode`, an unknown constraint key (`QueryRequest.scala` 61 to 114); repeated or over-long query parameters (`ApiRoutes.scala` 284 to 289); bad neighbourhood parameters or cursor (`GraphExplorer.scala` 67 to 113); any other rejection (`ApiRoutes.scala` 339 to 345) |
+| `INVALID_JSON` | 400 | no | a body that is not JSON (`QueryRequest.scala` 67 to 73), or an unreadable entity (`ApiRoutes.scala` 325 to 331) |
+| `VALIDATION_FAILED` | 400 | no | an unknown body field, a blank, too long or badly formed question, a bad `mode`, an unknown constraint key (`QueryRequest.scala` 74 to 130); repeated or over-long query parameters (`ApiRoutes.scala` 284 to 289); bad neighbourhood parameters or cursor (`GraphExplorer.scala` 67 to 113); any other rejection (`ApiRoutes.scala` 339 to 345) |
 | `MISSING_IDEMPOTENCY_KEY` | 400 | no | `POST /v1/query` with no `Idempotency-Key` (`QueryService.scala` 94 to 95) |
 | `INVALID_IDEMPOTENCY_KEY` | 400 | no | more than one key header, or a key that is not a UUID (`QueryService.scala` 98 to 104) |
 | `INVALID_HEADER` | 400 | no | declared only. The author's grep of `modules/services/src/main` found no place that emits it (AUTHOR, `grep -rn "ApiErrorCode.InvalidHeader"`) |
@@ -97,7 +99,7 @@ SRC `api/ApiErrors.scala` lines 12 to 49. Each error body is the typed `ErrorBod
 | `NODE_NOT_FOUND` | 404 | no | `NODE_BY_ID` returned no matching row (`GraphExplorer.scala` 48 to 50) |
 | `QUERY_NOT_FOUND` | 404 | no | no persisted audit has the query ID (`ExplainService.scala` 24 to 26) |
 | `METHOD_NOT_ALLOWED` | 405 | no | a method the path does not offer (`ApiRoutes.scala` 314 to 321) |
-| `IDEMPOTENCY_CONFLICT` | 409 | no | the key was used with a different request body (`QueryService.scala` 147, 695 to 698) |
+| `IDEMPOTENCY_CONFLICT` | 409 | no | the key was used with a different normalized request: another question or another effective mode (section 8; `QueryService.scala` 148, 696 to 699) |
 | `IDEMPOTENCY_KEY_EXPIRED` | 409 | no | the key's record passed its time-to-live but is still stored (`QueryService.scala` 148, 699 to 702) |
 | `IDEMPOTENCY_KEY_FAILED` | 409 | no | a REPLAY of a key whose job FAILED or is overdue: the key is spent, send the request again with a new key; no `Retry-After` (review finding M3; `QueryService.scala` 556 to 571, 576 to 589) |
 | `LENGTH_REQUIRED` | 411 | no | `POST /v1/query` with a chunked body or no `Content-Length` (`ApiRoutes.scala` 219 to 228) |
@@ -105,7 +107,7 @@ SRC `api/ApiErrors.scala` lines 12 to 49. Each error body is the typed `ErrorBod
 | `URI_TOO_LONG` | 414 | no | the parser refused the URI (`max-uri-length` 4k) (`TypedParsingErrorHandler.scala` 47) |
 | `UNSUPPORTED_MEDIA_TYPE` | 415 | no | a body that is not `application/json` (`ApiRoutes.scala` 231 to 237, 332 to 338) |
 | `HEADER_TOO_LARGE` | 431 | no | the parser refused a header or the header block (`TypedParsingErrorHandler.scala` 48 to 52) |
-| `UNSUPPORTED_QUERY_CONSTRAINT` | 422 | no | a known constraint name in `constraints` (section 6.1) (`QueryRequest.scala` 101 to 109) |
+| `UNSUPPORTED_QUERY_CONSTRAINT` | 422 | no | a known constraint name in `constraints` (section 6.1) (`QueryRequest.scala` 117 to 125) |
 | `UNSUPPORTED_GRAPH_REQUEST` | 422 | no | neighbourhood `depth` above 1, or a neighbourhood of a non-researcher node (`GraphExplorer.scala` 87 to 94, 118 to 126) |
 | `INTERNAL_ERROR` | 500 | no | an unexpected error; a FAILED job with core code `INTERNAL_ERROR` (`QueryService.scala` 694; `ApiErrors.scala` 63) |
 | `WORKFLOW_FAILED` | 500 | no | a FAILED job with core code `WORKFLOW_FAILED` (`ApiErrors.scala` 62) |
@@ -171,7 +173,7 @@ The 12 downstreams: `graph`, `researcher-directory`, `vector-store`, `embedder`,
 
 ### 4.4 Pekko HTTP server settings and parser limits
 
-SRC `HttpServer.scala` lines 26 to 56. No `application.conf` or system property is read; the configuration is these keys over Pekko's reference configuration.
+SRC `HttpServer.scala` lines 35 to 70 (line numbers re-checked 2026-11-11). No `application.conf` or system property is read; the configuration is these keys over Pekko's reference configuration.
 
 | Setting | Value |
 |---|---|
@@ -186,8 +188,16 @@ SRC `HttpServer.scala` lines 26 to 56. No `application.conf` or system property 
 | `parsing.max-header-count` | 64 |
 | `verbose-error-messages` | off |
 | `parsing.error-handler` | `TypedParsingErrorHandler`: a request the parser refuses gets the typed error body with GENERATED request and trace IDs; the parser's own text is never rendered or logged (human decision 16; SRC `http/TypedParsingErrorHandler.scala` lines 18 to 75) |
+| `pekko.http.server.parsing.illegal-header-warnings` and `pekko.http.parsing.illegal-header-warnings` | off (Phase 11, D-3) |
+| `pekko.http.server.parsing.error-logging-verbosity` and `pekko.http.parsing.error-logging-verbosity` | off (Phase 11, D-3) |
+| `pekko.http.server.log-unencrypted-network-bytes` | off (already Pekko's default; now explicit) |
+| `pekko.loglevel`, `pekko.stdout-loglevel` | `WARNING` (unchanged) |
 
-`bind` refuses any host that is not `127.0.0.1`, `::1` or `localhost` (SRC `HttpServer.scala` lines 58 to 65; `ServiceSettings.scala` line 175).
+**Pekko configuration and logging (Phase 11, finding D-3; SRC `HttpServer.scala` lines 16 to 23 and 62 to 66).** In Pekko HTTP 1.3.0 a request header that cannot be parsed into its modeled class, for example a malformed `Authorization: Bearer ...`, is kept as a raw header and, with Pekko's defaults (`illegal-header-warnings = on`, `error-logging-verbosity = full`), logged at WARNING with the parser's error line, which holds the header value. Both settings are now off, for the server section and the shared parsing section, so no parser warning is logged; the request itself is handled as before. Parser REFUSALS are still answered by `TypedParsingErrorHandler` with typed bodies, and it logs only the status and the generated IDs.
+- Evidence that the default leaked the value is EXECUTED, not only read: test-engineer's control test, which puts Pekko's default parsing settings back, captured on Pekko's event bus "Illegal header: Illegal 'authorization' header: Invalid input '{', expected WSP, CRLF, ..." (REPORT 15, `PekkoHeaderLoggingAdversarialSpec` :199; LOG `crossmodule-step-e.log` line 775: "marker lines: pekko bus 1, logback 0, stdout/stderr false; first pekko line: ... Illegal header: Illegal 'authorization' header: Invalid input '{', expected WSP, CRLF,"). The repaired production configuration logged no malformed `Authorization` value anywhere in the same harness (REPORT 15, :185, PASS in the 731 run).
+- What was not checked: Pekko behaviour for malformed header types other than `Authorization` (report 16, "not verifiable by reading"); Pekko is still not routed through SLF4J, and the test captured Pekko through a test-registered `pekko.loggers` actor (REPORT 15). Turning off `error-logging-verbosity` also hides harmless parser diagnostics from operators (REPORT 12).
+
+`bind` refuses any host that is not `127.0.0.1`, `::1` or `localhost` (SRC `HttpServer.scala` lines 72 to 79; `ServiceSettings.scala` line 175).
 
 ## 5. Dependency graph
 
@@ -222,14 +232,15 @@ SRC `api/QueryRequest.scala`.
 { "question": "<1 to maxQuestionChars characters>", "mode": "AUTO" | "ASYNC", "constraints": {} }
 ```
 
-- `mode` and `constraints` are optional; `mode` defaults to `AUTO`. `AUTO` waits up to the synchronous budget; `ASYNC` returns `202` at once.
-- `maxQuestionChars` is the runtime limit (rag default 2,000, [runtime-agents.md](runtime-agents.md) section 6.3), counted in code points. Control, format (bidi, invisible), unassigned, surrogate, private-use and line or paragraph separator characters are refused (lines 43 to 82).
+- `mode` and `constraints` are optional; `mode` defaults to `AUTO` (absent or `null` both give `AUTO`, SRC line 100). `AUTO` waits up to the synchronous budget; `ASYNC` returns `202` at once.
+- Since Phase 11 the validated request is `QueryRequest(question, mode)`: the question and the effective mode. The earlier field holding the whole parsed body is removed (SRC lines 11 to 28; REPORT 12). Constraints are not kept, because a valid body can hold only absent, `null` or `{}` constraints (section 6.1).
+- `maxQuestionChars` is the runtime limit (rag default 2,000, [runtime-agents.md](runtime-agents.md) section 6.3), counted in code points. Control, format (bidi, invisible), unassigned, surrogate, private-use and line or paragraph separator characters are refused (lines 59 to 65, 86 to 98).
 - No part of the body is echoed in an error.
 - The request also needs `Content-Type: application/json`, a `Content-Length` (chunked is `411`), a body of at most `maxBodyBytes`, a bearer token with the `query` scope, and exactly one `Idempotency-Key` holding a UUID (section 8).
 
 ### 6.1 Constraints are refused
 
-The workflow takes the question only, so no structured constraint can be honoured in this API version. A known constraint name (`yearFrom`, `yearTo`, `windowId`, `topicTerms`, `institutionTerms`, `venueTerms`, `researcherIds`) is `422 UNSUPPORTED_QUERY_CONSTRAINT`, naming only the known names given; any other key is `400` (SRC lines 22 to 39, 91 to 112). An empty `constraints` object is accepted.
+The workflow takes the question only, so no structured constraint can be honoured in this API version. A known constraint name (`yearFrom`, `yearTo`, `windowId`, `topicTerms`, `institutionTerms`, `venueTerms`, `researcherIds`) is `422 UNSUPPORTED_QUERY_CONSTRAINT`, naming only the known names given; any other key is `400` (SRC lines 38 to 55, 107 to 128). An empty `constraints` object is accepted, and so are an absent or `null` one.
 
 ## 7. Authentication
 
@@ -252,7 +263,14 @@ Tests: "should map the query token to both scopes and the read token to read onl
 SRC `app/QueryService.scala` lines 48 to 64, 86 to 230; core `IdempotencyRecord` (SRC `modules/core/src/main/scala/scholarchain/core/model/QueryJobs.scala` lines 418 to 538).
 
 - **The key:** exactly one `Idempotency-Key` header holding a UUID (8-4-4-4-12 hex digits). It is lower-cased and never echoed, logged or stored. UUID keys are required because the stored key hash is unsalted (human decision 13; lines 88 to 105).
-- **What is stored:** the key hash `StableIds.idempotencyKeyHash(SUBMIT_QUERY, principal label, key)` and the request fingerprint, the hash of the canonical compact JSON of the body (keys sorted, so key order and whitespace do not change it). No raw key, no body and no status: the job holds the state (core lines 460 to 516). Records are immutable, written put-if-absent only, and must expire (`expiresAtEpochSeconds` = creation + `operations.idempotencyTtlSeconds`).
+- **What is stored:** the key hash `StableIds.idempotencyKeyHash(SUBMIT_QUERY, principal label, key)` and the request fingerprint. No raw key, no body and no status: the job holds the state (core lines 460 to 516). Records are immutable, written put-if-absent only, and must expire (`expiresAtEpochSeconds` = creation + `operations.idempotencyTtlSeconds`).
+- **The fingerprint covers the normalized request, not the raw body (Phase 11, finding D-4; updated 2026-11-11).** It is `IdempotencyRecord.fingerprintOf(request.fingerprintSource)` (SRC `app/QueryService.scala` line 132), where `fingerprintSource` is `{"question": <question exactly as sent>, "mode": <effective mode, AUTO filled in when absent or null>, "constraints": {}}` (SRC `api/QueryRequest.scala` lines 18 to 27). Core's `fingerprintOf` canonicalizes (sorted keys, compact) and hashes it, unchanged by Phase 11 (REPORT 12). Consequences:
+  - These bodies are the SAME request and replay one job under one key: mode absent, `null` or `"AUTO"`; constraints absent, `null` or `{}`; in any key order and with any whitespace.
+  - A different question, or a different effective mode (`ASYNC` versus `AUTO` or absent), under the same key is `409 IDEMPOTENCY_CONFLICT`.
+  - The question is not trimmed or case-folded, so `"q"` and `"q "` conflict.
+  - Before Phase 11 the fingerprint covered the parsed body, so `{"question":"q"}` and `{"question":"q","mode":"AUTO"}` conflicted (review report 06, D-4).
+  - Proving test (REPORT 15, PASS in the 731 run): `IdempotencyFingerprintAdversarialSpec` :49 (six default-equivalent bodies, each tried first, replay one job with `Idempotent-Replayed: true` and no second planner call); :71 (different question, `ASYNC` versus `AUTO`, `"q "` versus `"q"` give 409) is a guard that the old code also passed.
+  - Upgrade note (REPORT 12): an idempotency record written by the Phase 10 code holds a raw-body fingerprint, so a retry across an upgrade with a body that differs only by defaults could conflict once. No deployed store exists.
 - **Decision** (`IdempotencyRecord.decide`, core lines 521 to 537):
 
 | Stored record | Result |
@@ -358,6 +376,8 @@ SRC `ServiceComposition.scala`, `Main.scala`.
 - Required: `--export-dir` and `--spark-run` (a valid run ID); `--port` defaults to 8080 (lines 60 to 73). Also required: the ScholarChain configuration (`SCHOLARCHAIN_CONFIG_FILE` and the `SCHOLARCHAIN_*` variables) and at least one token variable (section 7).
 - It loads the analytics export into `LocalAnalyticsGraphStore` and `LocalResearcherDirectory`, and wires `LocalRuleModel`, `LocalObjectStore` and `LocalDynamoDbClient` (lines 78 to 137). No semantic retrieval is wired (`Backends` without vectors).
 - It binds `127.0.0.1` only, prints "scholarchain-services: listening on 127.0.0.1:<port>", and stops on the JVM shutdown hook (lines 160 to 169). Any start-up failure prints "scholarchain-services: not started: <why>" and exits 2; the reason names keys and variables, never a value.
+- *Phase 11 (2026-11-11), the configuration message.* Before Phase 11 that promise was broken: `Main.start` returns `configuration: <message>` (SRC `Main.scala` line 115, unchanged) and core's configuration messages repeated the rejected value, so for example an endpoint with user information reached stderr (step-a defects D1 and D2, observed in [report 02](agent-runs/phase-11/reports/02-test-engineer-gap-tests.md)). domain-engineer made every configuration message in `ScholarChainConfig.scala` value-free (REPORT 09: the key and the rule are named, the value, the file path and the library message are not). The test "Main.start with a malformed core key fails closed, and the message repeats no value" failed at step a (LOG `crossmodule-step-a.log` line 963, `*** FAILED ***`) and passes now (REPORT 15, `ConfigOmissionAdversarialSpec` :166; LOG `crossmodule-step-e.log` line 1068, 731 succeeded, 0 failed). `Main.scala` itself was not changed; the optional defence in depth (print only error paths and codes) was not done (REPORT 12). What remains: the shared record-validation rules in core still quote values outside configuration (REPORT 09), and `Main.scala` still renders `LoadManifests` errors whose resource is a file path (report 16, D3 row).
+- *Phase 11 limit G1-1 (human decision 16).* A resource name that core's configuration accepts but the storage name check refuses (a standalone 12-digit token, such as an account-ID suffix, or `amazonaws`) makes the storage adapter throw `IllegalArgumentException` while the composition is assembled, outside any `Either`. So `Main.start` can throw instead of returning its documented `Left` (SRC `Main.scala` lines 98 to 101; report 16, G1-1). It still fails closed and the message names no value. See [storage.md](storage.md) section 7.4 and section 17.2 below.
 - **Everything is in memory and lost when the process stops** (lines 32 to 33). `LocalDynamoDbClient` and `LocalObjectStore` say they "must not back a deployed service" ([storage.md](storage.md) section 3.5).
 - **Graph exploration does not work against `Main` as written** (ASSUMPTION from SRC, not run). `LocalAnalyticsGraphStore` answers only the runtime analysis queries and refuses every other query as an invalid request when it has no delegate (SRC `modules/storage/src/main/scala/scholarchain/storage/runtime/LocalAnalyticsGraphStore.scala` lines 25 to 35), and `Main` builds it with none. `NODE_BY_ID` and `COAUTHORS_OF_RESEARCHER` are Phase 7 queries, so the two graph routes would answer `502 DOWNSTREAM_FAILED` locally. STATE (step e follow-up) records the same, read from code. For the same reason, workflow operations that read Phase 7 queries would see missing evidence locally (ASSUMPTION).
 
@@ -472,6 +492,13 @@ Each item below is recorded, not fixed (human decisions 11, 12, 17 and 18). Revi
 - **Stage granularity:** only `QUERY_PLANNER` and `AUDIT` are recorded (section 9).
 - **No production `logback.xml`** (section 13).
 
+**Phase 11 additions (2026-11-11; uncommitted, human gate open; the full `sbt check` passed, LOG `check.log` line 3818 `EXIT=0`, see the header note).** Fixed in Phase 11, so no longer limits: D-3 (Pekko header logging, section 4.4), D-4 (fingerprint, section 8), and the configuration value echo that `Main` passed through (D1/D2, section 14). Recorded as limits:
+- **G1-1, `Main.start` can throw for a non-logical resource name** (section 14; human decision 16). Naming rule: no resource name with a standalone 12-digit token or containing `amazonaws` (Phase 12 Terraform naming must avoid both).
+- **G1-2, a count in a map named for versions:** the context-budget omission count is stored in `QueryAudit.metricVersions["evidenceOmittedForContextBudget"]`, and the explain view (section 11, "metric versions") shows it among the versions ([runtime-agents.md](runtime-agents.md) section 8).
+- **E8 (review report 04, LOW, service-engineer):** timing-dependent module tests (`ReviewFixSpec.scala` lines 65 to 66 and 149, `ResilienceApiSpec.scala` line 134) can hide a regression or flake. Not changed.
+- **D-6 and D-7 (review report 06, LOW, domain-engineer):** the `.env*` file-name refusal is case-sensitive and does not resolve symlinks; HOCON substitution resolves against the whole process environment, including the services token variable names. Not changed (REPORT 09).
+- **C3 consequence:** since Phase 11 a query whose shown claims state no collaboration fact is ABSTAINED_EVIDENCE, not ANSWERED (human decision 11; [runtime-agents.md](runtime-agents.md) section 8). Services return an answer only for ANSWERED (report 16, verified by reading at `QueryService.scala` line 372).
+
 ### 17.3 Build and repository notes
 
 - **`services` and `scala-library`:** `verifyLedger` bounds `scala-library` only for `sparkAnalytics`. The `services` bound was checked by hand once (STATE steps a1 and a2).
@@ -483,3 +510,4 @@ Each item below is recorded, not fixed (human decisions 11, 12, 17 and 18). Revi
 
 - Relative links in this file were checked by the author with the Read and Glob tools, not with a link-check tool. The result is in the author's report.
 - Command replay: none. This work order forbids running sbt, the server and tests. Every result above is quoted from a log or from STATE.
+- Phase 11 update (2026-11-11): links added to `agent-runs/phase-11/STATE.md`, reports `02`, `09`, `12`, `16` under `agent-runs/phase-11/reports/`, and `adversarial-testing.md`; every relative link target in this file was checked to exist with a shell `[ -e <target> ]` loop (15 distinct targets, 0 missing), not with a dedicated link-check tool. Command replay: none.

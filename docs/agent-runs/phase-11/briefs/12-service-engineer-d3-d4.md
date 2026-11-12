@@ -1,0 +1,30 @@
+# Brief 12: service-engineer, repair of D-3 (Pekko logging) and D-4 (idempotency fingerprint) (step d4, services)
+
+Phase 11, step d (repair round 1), owner modules/services. Given by the orchestrator on 2026-11-11 after the rag repair (report 11) and human decision 13. Source findings: `reports/06-code-reviewer-pass-D.md` (D-3, D-4, and the D-2 note), `reports/04-code-reviewer-pass-E.md` (E3).
+
+---
+
+Use the service-engineer agent. You own `modules/services/**` only. Read `docs/agents.md` section 16, `docs/agent-runs/phase-11/STATE.md` and the finding sections named above.
+
+## Findings to repair
+
+**D-3 (MEDIUM, impact is an inference): Pekko's own warning log is on in production and never observed by the tests.** `HttpServer.scala` sets `pekko.loglevel = "WARNING"` and `pekko.stdout-loglevel = "WARNING"` (orchestrator read lines 40-41) and does not set `pekko.http.server.parsing.illegal-header-warnings` (orchestrator grep over `modules`: no hit). The reviewer's concern, UNVERIFIED because the library source was not read: Pekko HTTP may log an illegal modeled header at WARNING together with the header value, so a near-valid `Authorization: Bearer <token>` could reach stdout, and `TypedParsingErrorHandler` only covers parser-level refusals, not header-model warnings. Required behaviour: no Pekko log line may contain request header values. First establish what Pekko HTTP 1.3.0 actually does: read the Pekko HTTP 1.3.0 `reference.conf` and, if needed, `javap` the relevant classes from the cached jars (as an earlier step did for the error handler), and say in your report what you found and which of these you chose: (a) set `illegal-header-warnings = off` (and any related option that logs header content), or (b) route Pekko logging so that it cannot print header values. Do not guess: if the library cannot be inspected, choose (a) and say the effect is UNVERIFIED. Keep the existing typed-error behaviour for parser refusals unchanged.
+
+**D-4 (LOW): the idempotency fingerprint covers the raw request body.** `api/QueryRequest.scala:113` keeps the whole parsed body (`QueryRequest(question, mode, o)`) and `app/QueryService.scala` (about :131) fingerprints it. So `{"question":"q"}` and `{"question":"q","mode":"AUTO"}` (or `"constraints":{}`) with one key conflict (`409 IDEMPOTENCY_CONFLICT`) although they mean the same request. Required behaviour: the fingerprint is computed over the normalized request: the question, the mode with its default (`AUTO`) filled in, and the constraints with absent, `null` and `{}` treated as the same empty value; key order and whitespace must stay irrelevant, and a different question or a different effective mode must still conflict. Update `docs/services.md` is NOT yours (documentation-engineer); list what it must say. Core's `IdempotencyRecord` fingerprint field and its hashing contract must not change, only what you feed it; if feeding a different canonical form requires a core change, STOP and report BLOCKED-ON OWNER: domain-engineer.
+
+## D2 / E3 (note, no change required)
+D2 (`Main.scala:115`) now prints a value-free message because core's config errors are value-free (report 09). Defence in depth in `Main` (printing only error paths and codes) is optional; do it only if it is a small, clearly safe change, and say so. `Main.scala:81-85` prints a StorageError `resource`, which the storage adapters now restrict to a logical name (report 10); leave it.
+
+## Out of scope (recorded as limits)
+MEDIUM-1/2 and LOW items of Phase 10 (`docs/services.md` section 17), E8 (module-test sleeps), D-6, D-7, anything outside `modules/services`.
+
+## Tests
+Do NOT write new tests that prove these repairs (test-engineer does). You MAY edit existing tests in `modules/services/src/test` only where your change makes an existing expectation wrong; list each (file, test name, why). If you cannot tell whether a failing test or the code is wrong, stop and report BLOCKED-ON with the evidence. Do not read or edit `tests/**`. If existing tests use the old fingerprint behaviour (two bodies that differ only by defaults conflicting), list them.
+
+## Rules
+- Edit with the Edit and Write tools only. No sed, python or perl source rewrites. Never write `rm` in any command. Do not use the words ".env", ".key" or "credentials" in a command or grep (say "token"). Literal absolute paths only; no `$VAR` write targets.
+- Format: run `sbt services/scalafmtCheck` and `services/Test/scalafmtCheck`; format files with `services/scalafmtOnly <absolute path>` (never the root-scoped task). No "isn't formatted properly" line may remain.
+- **One sbt JVM at a time.** Before starting sbt: `ps -axo pid,command | grep "[j]ava.*sbt"` (none is running now). Long runs: launch script written with the Write tool under `/Users/roserobot456/Projects/scholar_chain/target/phase11-logs/`, run under `nohup`, log to the literal absolute path `/Users/roserobot456/Projects/scholar_chain/target/phase11-logs/services-repair.log` with a final `EXIT=<code>` line, poll with an until-loop (a foreground `sleep` is refused). Do not log to a scratchpad. Run ONLY `sbt services/test` and the two format checks. No root `sbt check`; do not write `.claude/.last-test-run`.
+- A hook block is evidence: report it verbatim, do not rephrase or route around it. SubagentStop is strict (rule 16.6): the stale-marker block is expected; record its text if you see it and your `services/test` result; do not clear it by running the full check.
+- Record only commands you ran and what you observed. Say what you did NOT verify, and that you did not write the proving tests.
+- Send ONE final structured report at the very end (STATUS, OWNER, WORK ORDER, FILES CREATED, FILES MODIFIED, COMMANDS RUN, TEST RESULTS with exact counts, VALIDATION RESULTS, ASSUMPTIONS, RISKS, MANUAL ACTION REQUIRED, BLOCKED-ON OWNER, BLOCKED-ON EVIDENCE, NEXT GATE), plus: what you observed about Pekko 1.3.0 header logging and the setting you chose, the exact normalized-fingerprint rule, every existing test you edited, and the docs sections that must change.

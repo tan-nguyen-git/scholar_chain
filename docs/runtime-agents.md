@@ -6,6 +6,8 @@ Author: documentation-engineer (S19, step f). The author did NOT run `sbt`, any 
 
 **Phase 10 update (2026-11-11, documentation-engineer, step h).** Statements that the Phase 10 changes closed or changed are marked "*Phase 10 (2026-11-11)*" in place: section 0 item 4, section 1 (version labels), 3.3, 7.2, 7.5, 7.6, 9, 11 items 5 to 7 and 17, 11.1, and 13. The Phase 9 text is kept as history. Phase 10 sources: [Phase 10 STATE.md](agent-runs/phase-10/STATE.md) (marked STATE-10), logs in `target/phase10-logs/` (marked LOG-10), and the current source (SRC). The Phase 10 work is UNCOMMITTED (base commit `c160087`), and no full `sbt check` has run in Phase 10 yet. The REST services are described in [services.md](services.md).
 
+**Phase 11 update (2026-11-11, documentation-engineer, step g).** Sections 8, 9 and 11 (item 16, N8; new item 19) were updated for the Phase 11 rag repairs D4 with C1, C2 and C3 ([report 11](agent-runs/phase-11/reports/11-rag-engineer-d4-c1-c2-c3.md)), the repair review ([report 16](agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md)) and human decision 11 ([Phase 11 STATE.md](agent-runs/phase-11/STATE.md)). Text marked "*Phase 11 (2026-11-11)*" is new. The Phase 11 changes are still UNCOMMITTED (base commit `5a6f4cc`), and the human gate is open. *Updated 2026-11-11 (step g2):* **the phase's one full `sbt check` has passed**: LOG-11 `check.log` line 3818 `EXIT=0`, line 3816 "Total time: 1611 s (0:26:51.0)"; nine `Tests:` lines, all `failed 0`, 2990 succeeded, 4 canceled. Its rag line is line 2469 "Tests: succeeded 249, failed 0, canceled 0, ignored 0, pending 0" and its `crossModuleTests` line is line 3761 "Tests: succeeded 738, failed 0, canceled 0, ignored 0, pending 0" (projects inferred from the `build.sbt` run order; [adversarial-testing.md](adversarial-testing.md) section 3.3). Nothing ran against real AWS or a real model. No review verdict is final: the repair reviews G1 and G2 were APPROVE WITH FINDINGS by reading, and the step e2 test tightening ([report 18](agent-runs/phase-11/reports/18-test-engineer-low-test-items.md)) was not reviewed. The author ran no sbt and no test. Phase 11 marks: LOG-11 (a line in `target/phase11-logs/`), REPORT (agent-reported in the named Phase 11 report), SRC, ASSUMPTION. Latest `rag/test`: LOG-11 `rag-repair.log` line 284 "Tests: succeeded 249, failed 0, canceled 0, ignored 0, pending 0", line 287 `EXIT=0`. 249 equals the Phase 10 count, so no rag module test exercises the new rules; the proving tests are in `crossModuleTests` (LOG-11 `crossmodule-step-e.log` line 1068 "Tests: succeeded 731, failed 0, canceled 0, ignored 0, pending 0", line 1071 `EXIT=0`). Test and coverage report: [adversarial-testing.md](adversarial-testing.md).
+
 **File placement.** This is a new file, one per stage family, like [embeddings.md](embeddings.md) and [storage.md](storage.md). There is no docs index and no `README.md` in the repository, so no index link was added.
 
 | Mark | Meaning |
@@ -314,7 +316,15 @@ Review #4 recorded this as finding L3. The human accepted it on 2026-11-11 (deci
 | `ABSTAINED_IDENTITY` | Any name is `AMBIGUOUS` or `NOT_FOUND`. The query stops before any graph read, and every candidate is returned in `WorkflowResult.abstentions`. |
 | `ABSTAINED_EVIDENCE` | The bundle holds no deterministic graph evidence beyond identity, so the query stops before synthesis and semantic context alone never answers. The same outcome applies when no drafted claim is shown after verification. |
 | `FAILED` | A stage failed, for example evidence building, synthesis after its retries, verification, or answer composition. There is no answer. |
-| `ANSWERED` | At least one claim is shown. |
+| `ANSWERED` | At least one claim is shown. *Phase 11 (2026-11-11): superseded, see below.* |
+
+*Phase 11 (2026-11-11): the ANSWERED rule (finding C3, human decision 11, "Yes, require it").* A query is ANSWERED only if at least one SHOWN claim states a collaboration fact. Identity-only, time-window-only and identity-key numeric claims do not count. Precisely (SRC `CollaborationWorkflow.scala` lines 371 to 398; `ClaimRenderer.scala` lines 655 to 659; REPORT 11):
+- some claim review is shown AND at least one of its SHOWN sentences (after the claim text limit) is substantive, AND the evidence IDs it cites intersect `EvidencePackage.substantiveGraphIds`;
+- a sentence is substantive when its statement kind is not `RESEARCHER_IDENTITY`, `TIME_WINDOW` or `EVIDENCE_EXISTS`, and the graph fact it cites is not a researcher identity record. The fact check is what excludes `NUMERIC_VALUE` on identity keys (`nameSimilarity`, `candidateCount`, `identityConfidence`) (REPORT 11);
+- if claims are shown but none is substantive, the outcome is `ABSTAINED_EVIDENCE` with the fixed message "no shown claim states a collaboration fact; identity or time-window statements alone do not answer the question". It contains no model text;
+- if no claim is shown, the outcome stays `ABSTAINED_EVIDENCE` with "no drafted claim is supported by the evidence".
+
+The abstention keeps the same shape as the earlier "no drafted claim is supported" path, so the audit records the same answer hash and claim entries as the in-memory answer (REPORT 11; report 16 verified by reading that the test asserts the persisted audit equals the in-memory one). The flag is rag-local; no core type changed. Services return an answer only for ANSWERED ([services.md](services.md) section 17.2). Proving test (REPORT 15, PASS in the 731 run): `AnswerRuleAndBudgetAdversarialSpec` :174 (a single shown identity, time-window or identity-key claim gives ABSTAINED_EVIDENCE with the fixed text and a consistent audit); :188 (one collaboration claim plus an identity claim stays ANSWERED) is the positive half and passes on the old code too. Not tested (report 16, G1-5): one claim with an identity sentence plus a substantive sentence, and a substantive sentence dropped by the claim text limit. Only `LocalRuleModel` ran; a hosted model's identity-only drafts are not exercised (REPORT 11).
 
 **Topics and institutions abstain.** No graph agent reads topic or institution data. `GraphAgents.scala` has no reference to `TOPICS` or `INSTITUTIONS` (AUTHOR, `grep`), and the allowlist gives those operations only `NODE_BY_ID`. The benchmark labels `KG-27 [TOPICS]` and `KG-28 [INSTITUTIONS]` as `ABSTAINED_EVIDENCE` (AUTHOR, read from `known-graph.json`). Both passed (LOG `cross-module-round6.log` lines 619 to 620 and 635). The Phase 8 topic index is also empty ([embeddings.md](embeddings.md) section 12, item 7).
 
@@ -330,7 +340,7 @@ Core `QueryAudit` (SRC `RuntimeAgents.scala` lines 1047 to 1070) records:
 - the validated plan;
 - the resolved researcher IDs and the number of unresolved names;
 - the evidence bundle ID and the evidence IDs;
-- `metricVersions`, which holds the policy, stage and algorithm versions, the window, and the ranking metric or bridge measure;
+- `metricVersions`, which holds the policy, stage and algorithm versions, the window, and the ranking metric or bridge measure; *Phase 11 (2026-11-11):* and, when evidence was cut for the context budget, the key `evidenceOmittedForContextBudget` (see below);
 - the graph-run IDs;
 - the prompt versions and the model versions per role;
 - every `LlmCallRecord`, with token counts where reported;
@@ -342,6 +352,12 @@ Core `QueryAudit` (SRC `RuntimeAgents.scala` lines 1047 to 1070) records:
 The spec's audit list (spec line 1549) maps onto these fields. No field is missing from the code the author read.
 
 *Phase 10 (2026-11-11):* `QueryAudit` is now version 2 and adds `claims`: one `ClaimAuditEntry` per drafted claim, in draft order, holding the claim ID, draft ordinal, status, the action the answer applied, the hash of the model's drafted text, and, for a shown claim, the shown-text hash and answer ordinal. Hashes only, never text. Its status tally equals `verificationCounts`, and an ANSWERED audit shows at least one claim (SRC `RuntimeAgents.scala` lines 1182 to 1207, 1289 to 1325). `AuditStage` checks the audit against the answer (`QueryAudit.againstAnswer`, SRC `AuditStage.scala` lines 287 to 290).
+
+*Phase 11 (2026-11-11): evidence cut for the context budget is reported (finding C2).* Synthesis sends the model at most `maxEvidenceDataChars` of evidence, graph facts first. Before Phase 11 the number of items cut was told only to the model (`omittedEvidence` was never read; review report 05, C2). Now, when N items are cut (SRC `AnswerSynthesis.scala` lines 251 to 255; `CollaborationWorkflow.scala` lines 133 to 134 and 416):
+- the gap "`<N>` evidence items exceed the context budget" is appended to the evidence package's gaps, so the answer's uncertainty reads "Missing evidence: `<N>` evidence items exceed the context budget." It is a count with no content;
+- the audit's `metricVersions` map gets the key `evidenceOmittedForContextBudget` with the value N (as a string; constant `CollaborationWorkflow.OmittedForBudgetKey`). The key is absent when nothing was cut;
+- **a count is stored in a map named for versions.** `metricVersions` otherwise holds versions; this key holds a count, and the explain view shows it among the metric versions. This is a meaning drift in the audit contract without a core field or core ratification (report 16, finding G1-2, LOW). It is recorded as a limit (item 19 of section 11).
+- Proving test (REPORT 15, PASS in the 731 run): `AnswerRuleAndBudgetAdversarialSpec` :211 (uncertainty and audit, in memory and persisted, carry the count N and no omitted ID or snippet; the full-budget run carries neither).
 
 Decision 13 and fix F7 (STATE, rag round 3, and SRC `AuditStage.scala`):
 
@@ -445,7 +461,12 @@ Carried from STATE. None of them is closed by this file.
     - F8 (the doc mismatch, section 6.2);
     - `storage/test` was not rerun on its own after the core D6 change (LOG `storage.log`, 2026-11-10 23:48). The full check has since covered it: its fifth `Tests:` line reads 278 succeeded, 0 failed, 4 canceled (section 14.1; the project mapping is inferred);
     - N7 (stale test names);
-    - N8 (adapter error text of `evidence.gaps` shown in the uncertainty).
+    - N8 (adapter error text of `evidence.gaps` shown in the uncertainty). *Phase 11 (2026-11-11): closed in code (findings D4 and C1).* Every gap that came from a storage or embedder error is now a fixed phrase written by code, with an error kind code only: no resource name, no SDK exception class, no adapter detail (SRC `GraphGate.scala` lines 88, 91 and 125; `SemanticContextAgent.scala` lines 159 to 163 and 179; REPORT 11). The phrases:
+      - a graph read that failed: "`<QUERY_NAME>` failed: `<StorageErrorKind wire>`", for example "COMPONENT_OF_RESEARCHER failed: LIMIT_EXCEEDED";
+      - a graph read that threw: "`<QUERY_NAME>` failed: UNDERLYING_FAILURE";
+      - a vector query that failed: "`<index wire>`: vector query failed: `<StorageErrorKind wire>`" (the index wire is the code-defined logical index name);
+      - an embedder failure: "semantic retrieval skipped: the query could not be embedded (RETRYABLE)" or "(FINAL)".
+      The detail is now persisted nowhere, because `QueryAudit` has no gap field (REPORT 11). The step-a test "over the API, the answer text names no SDK exception class of the vector outage" failed (LOG-11 `crossmodule-step-a.log` line 590, `*** FAILED ***`) and passes now (REPORT 15, `S3VectorsThrottleAdversarialSpec` :294); `ClientGapRedactionAdversarialSpec` :151 and :188 cover the graph and embedder paths (REPORT 15, PASS in the 731 run). Other `.render` sites that reach no client text were left unchanged (REPORT 11).
 17. **Review #4 findings, non-blocking, not fixed in Phase 9, scheduled** (STATE, "Review #4"; no source edit followed the green check):
     - L1 (rag/test): the wording "leading whole sentences" in `AnswerComposer.scala` lines 193 to 197 is inaccurate when a middle sentence is dropped.
     - L2 (rag): `displayable` accepts NBSP-only names, invisible letters (U+3164) and unbounded combining marks.
@@ -455,6 +476,7 @@ Carried from STATE. None of them is closed by this file.
     - I1 (rag, information): `fmt` prints NaN or Infinity. STATE says this is probably unreachable. Listed as scheduled.
     - *Phase 10 (2026-11-11):* L3 is closed in code (section 7.6). L1, L2, L4, L5 and I1 are not named in the Phase 10 record as done (STATE-10 records no step for them), so they stay scheduled. The test-engineer's Phase 10 shown-text oracles still use the production renderer, as L4 says (STATE-10 step f).
 18. **Rendered-text tests use the production renderer** to rebuild the expected text. They prove "shown = rendering of the passed statements", not that the templates are right. Exact sentences are pinned in a few tests only (STATE round 5).
+19. *Phase 11 (2026-11-11): limits recorded, not fixed* (human decisions 7 and 17): G1-2, the context-budget count in `metricVersions` (section 9); G1-5, untested C3 cases (section 8); C4, planner years not anchored to the question; C5, the name copy check is a substring test ("Jo Smith" passes inside "Jo Smithers"); C6, temporal comparison rows carry no graph policy version, so the policy filter does not cover temporal deltas (review [report 05](agent-runs/phase-11/reports/05-code-reviewer-pass-C.md)); B5 and B9 in the embedding code ([report 07](agent-runs/phase-11/reports/07-code-reviewer-pass-B.md)). The full list is in [adversarial-testing.md](adversarial-testing.md) section 7.
 
 ### 11.1 Handoff to Phase 10
 
@@ -567,3 +589,5 @@ Rules for running them: one sbt JVM at a time, through a launch script under `no
 The relative links in this file were checked with a shell loop on 2026-11-11. The result is in the author's report and is not repeated here as a standing claim.
 
 *Phase 10 (2026-11-11):* the links added in the Phase 10 update (`agent-runs/phase-10/STATE.md`, `services.md`) were checked to exist with the Read and Glob tools. The result is in that author's report.
+
+*Phase 11 (2026-11-11):* the links added in the Phase 11 update (`agent-runs/phase-11/STATE.md`, reports `05`, `07`, `11`, `16`, and `adversarial-testing.md`) and every other relative link target in this file were checked to exist with a shell `[ -e <target> ]` loop (22 distinct targets, 0 missing); no dedicated link-check tool was run.

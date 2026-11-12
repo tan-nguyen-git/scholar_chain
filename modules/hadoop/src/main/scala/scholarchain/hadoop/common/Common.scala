@@ -43,6 +43,12 @@ object Ctr {
   val UnsupportedEncoding = "UNSUPPORTED_ENCODING_FILES"
 
   /**
+   * J01: DBLP XML records longer than the reader's byte cap (`scholarchain.dblp.maxRecordBytes`,
+   * default 4 MiB). Each is also one MALFORMED_RECORD reject.
+   */
+  val OversizeInputRecord = "OVERSIZE_INPUT_RECORDS"
+
+  /**
    * J04: key groups of AUTHOR_MENTION owners in which one dataset gives one person identifier to
    * two or more mentions. This is normal (one person's works repeat the ORCID or author id), so it
    * is counted here and not reported as a SAME_SOURCE_DUPLICATE_KEY conflict.
@@ -171,17 +177,63 @@ object RunConfig {
   }
 }
 
-/** Dataset id to source type, for the datasets this stage reads. */
+/**
+ * Dataset id to source type, for the datasets this stage reads. Known ids only: an unknown id is
+ * refused, never mapped to a default source.
+ */
 object SourceTypes {
-  def ofDataset(datasetId: String): SourceType = datasetId match {
-    case "dblp" => SourceType.Dblp
-    case "openalex" => SourceType.OpenAlex
-    case "orcid" => SourceType.Orcid
-    case "crossref" => SourceType.Crossref
-    case "semantic-scholar" => SourceType.SemanticScholar
-    case "arxiv" => SourceType.Arxiv
-    case _ => SourceType.Dblp
-  }
+  val Known: Vector[(String, SourceType)] = Vector(
+    "dblp" -> SourceType.Dblp,
+    "openalex" -> SourceType.OpenAlex,
+    "orcid" -> SourceType.Orcid,
+    "crossref" -> SourceType.Crossref,
+    "semantic-scholar" -> SourceType.SemanticScholar,
+    "arxiv" -> SourceType.Arxiv
+  )
+
+  /** The known dataset ids of `source`, comma separated. */
+  def idsOf(source: SourceType): String =
+    Known.collect { case (id, t) if t == source => id }.mkString(", ")
+
+  /** The source type of a known dataset id; Left names the allowed ids (not the given value). */
+  def lookup(datasetId: String): Either[String, SourceType] =
+    Known
+      .collectFirst { case (id, t) if id == datasetId => t }
+      .toRight(s"unknown dataset id; allowed dataset ids: ${Known.map(_._1).mkString(", ")}")
+
+  /** Total over the known ids only. An unknown id fails (IllegalArgumentException). */
+  def ofDataset(datasetId: String): SourceType =
+    lookup(datasetId).fold(m => throw new IllegalArgumentException(m), identity)
+
+  /**
+   * Job argument check: refuses (IllegalArgumentException) a dataset id that is unknown or is not a
+   * dataset of `expected`. The message names the argument, the job context, and the allowed ids.
+   */
+  def requireDataset(
+      argument: String,
+      datasetId: String,
+      expected: SourceType,
+      context: String
+  ): Unit =
+    lookup(datasetId) match {
+      case Right(t) if t == expected => ()
+      case _ =>
+        throw new IllegalArgumentException(
+          s"argument $argument=: dataset id not allowed for $context; " +
+            s"allowed dataset ids: ${idsOf(expected)}"
+        )
+    }
+
+  /** Job argument check: refuses (IllegalArgumentException) an unknown dataset id. */
+  def requireKnown(argument: String, datasetId: String, context: String): Unit =
+    lookup(datasetId) match {
+      case Right(_) => ()
+      case Left(_) =>
+        throw new IllegalArgumentException(
+          s"argument $argument=: unknown dataset id for $context; " +
+            s"allowed dataset ids: ${Known.map(_._1).mkString(", ")}"
+        )
+    }
 }
 
 /** Name normalization shared by every normalizer: NFKC, lower case, collapsed white space. */

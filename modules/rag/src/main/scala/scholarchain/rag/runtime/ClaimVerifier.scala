@@ -51,6 +51,13 @@ final case class ClaimReview(
   def shown: Boolean = verification.action.shown
 
   /**
+   * True when the claim is shown and at least one of its SHOWN sentences states a collaboration
+   * fact ([[RenderedStatement.substantive]], human decision 11, Phase 11 C3). A claim shown only as
+   * identity, time-window or identity-key sentences is shown but not substantive.
+   */
+  def shownSubstantive: Boolean = shown && fitted.shown.exists(_.substantive)
+
+  /**
    * How many statements that passed are not shown because their sentences do not fit the claim text
    * limit; 0 for a claim whose status does not allow showing it.
    */

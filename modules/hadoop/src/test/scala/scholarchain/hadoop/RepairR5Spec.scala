@@ -58,7 +58,16 @@ final class RepairR5Spec extends AnyFunSuite {
     mustFail(Jobs.exactJoin(conf, c, Seq(d("conflicts")), out("j04")), "conflicts")
     mustFail(Jobs.pairs(conf, c, Seq(d("pairs")), out("j08")), "pairs")
     mustFail(Jobs.dblpExtract(conf, c, Seq(d("rejects")), out("j01")), "rejects")
-    mustFail(Jobs.sourceNormalize(conf, c, "openalex", Seq(d("pairs")), out("j02")), "pairs")
+    mustFail(
+      Jobs.sourceNormalize(
+        conf,
+        c.copy(datasetId = "openalex"),
+        "openalex",
+        Seq(d("pairs")),
+        out("j02")
+      ),
+      "pairs"
+    )
     // J09 does not list rejects, matches or conflicts either
     mustFail(Jobs.graphExport(conf, c, Seq(d("rejects")), out("j09r")), "rejects")
     mustFail(Jobs.graphExport(conf, c, Seq(d("matches")), out("j09m")), "matches")

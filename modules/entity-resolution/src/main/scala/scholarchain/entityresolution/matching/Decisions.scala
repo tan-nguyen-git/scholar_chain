@@ -25,8 +25,29 @@ final case class RunContext(
     codeVersion: Option[String]
 )
 
-/** A researcher identity formed from mentions linked by ACCEPTED pairs. */
-final case class ResearcherCluster(researcherId: String, members: Vector[MentionView])
+/**
+ * A researcher identity formed from mentions linked by ACCEPTED pairs.
+ *
+ * `disputedOrcid` is set on a merged cluster whose members assert exactly one ORCID that is ALSO
+ * asserted by a mention outside the cluster (A-2). Such a cluster does not take `orcid:<iD>`; its
+ * id is the hypothesis id of its smallest mention, and its CLUSTER_ASSIGNMENT decisions carry the
+ * reason code [[Clusterer.OrcidDisputedReason]]. Module-local field, not a core record.
+ */
+final case class ResearcherCluster(
+    researcherId: String,
+    members: Vector[MentionView],
+    disputedOrcid: Option[String] = None
+)
+
+/**
+ * Per member of a merged cluster: how many other members it is joined to WITHOUT its own ACCEPTED
+ * pair (A-3, single-link chaining). `notEvaluated`: pairs never evaluated (no shared block, no
+ * shared identifier). `unresolved`: pairs evaluated UNRESOLVED. A merged cluster contains no
+ * REJECTED or CONFLICT pair (the Clusterer would have reported it as contradicted).
+ */
+final case class ChainedPairs(notEvaluated: Int, unresolved: Int) {
+  def isChained: Boolean = notEvaluated > 0 || unresolved > 0
+}
 
 /** A connected set of ACCEPTED pairs that contradicts other evidence; it is not merged. */
 final case class ContradictedComponent(members: Vector[MentionView], reasons: Vector[String])
@@ -134,12 +155,22 @@ object Decisions {
    * ID. Its evidence is the strongest ACCEPTED pair that touches the member (highest method rank,
    * then confidence); `cluster_size` is added to the features. The anchor member (the one whose
    * hypothesis ID is the cluster ID) gets no decision.
+   *
+   * Made explicit, never silent (outcome unchanged, ACCEPTED):
+   *   - A-3: a member joined to some other member without a direct ACCEPTED pair (see
+   *     [[ChainedPairs]]) gets reason code `CLUSTER_CHAINED_PAIR_NOT_EVALUATED` with feature
+   *     `cluster_pairs_not_evaluated`, and/or `CLUSTER_CHAINED_PAIR_UNRESOLVED` with feature
+   *     `cluster_pairs_unresolved` (the per-member pair counts). Of any such pair at most one side
+   *     is the anchor, so every such pair is visible in at least one decision. The confidence is
+   *     still the strongest incident pair; it says nothing about the chained pairs.
+   *   - A-2: a cluster with `disputedOrcid` adds reason code `CLUSTER_ORCID_DISPUTED`.
    */
   def clusterAssignments(
       cluster: ResearcherCluster,
       accepted: Vector[PairEvaluation],
       policy: MatchPolicy,
-      ctx: RunContext
+      ctx: RunContext,
+      chained: Map[String, ChainedPairs] = Map.empty
   ): Vector[MatchDecision] = {
     val ids = cluster.members.map(_.mentionId).toSet
     cluster.members.sortBy(_.mentionId)(using Utf8Order.ordering).flatMap { m =>
@@ -153,18 +184,33 @@ object Decisions {
           .sortBy(e => (-methodRank(e.method), -e.confidence, e.candidateId))
           .headOption
           .map { best =>
+            val chain = chained.getOrElse(m.mentionId, ChainedPairs(0, 0))
+            val chainFeatures =
+              (if (chain.notEvaluated > 0)
+                 Map("cluster_pairs_not_evaluated" -> chain.notEvaluated.toDouble)
+               else Map.empty) ++
+                (if (chain.unresolved > 0)
+                   Map("cluster_pairs_unresolved" -> chain.unresolved.toDouble)
+                 else Map.empty)
+            val extraReasons =
+              (if (chain.notEvaluated > 0) Vector(Clusterer.ChainedNotEvaluatedReason)
+               else Vector.empty) ++
+                (if (chain.unresolved > 0) Vector(Clusterer.ChainedUnresolvedReason)
+                 else Vector.empty) ++
+                cluster.disputedOrcid.map(_ => Clusterer.OrcidDisputedReason).toVector
             make(
               m.mentionId,
               Some(cluster.researcherId),
               Vector.empty,
               best.method,
-              best.features + ("cluster_size" -> cluster.members.size.toDouble),
+              best.features ++ chainFeatures + ("cluster_size" -> cluster.members.size.toDouble),
               best.rulesFired :+ "CLUSTER_CONNECTED_COMPONENT",
               best.modelVersion,
               best.promptVersion,
               best.confidence,
               MatchOutcome.Accepted,
-              best.reasonCodes.filterNot(_ == "PAIR_EVIDENCE") :+ "CLUSTER_ASSIGNMENT",
+              (best.reasonCodes.filterNot(_ == "PAIR_EVIDENCE") :+ "CLUSTER_ASSIGNMENT") ++
+                extraReasons,
               policy,
               ctx,
               provenance(
@@ -279,12 +325,27 @@ object Decisions {
 /** Union-find clustering of ACCEPTED pairs with explicit contradiction checks. */
 object Clusterer {
 
+  /** Reason code on CLUSTER_ASSIGNMENT decisions of a cluster whose ORCID is disputed (A-2). */
+  val OrcidDisputedReason = "CLUSTER_ORCID_DISPUTED"
+
+  /** Reason code: the member shares the cluster with a mention it was never compared to (A-3). */
+  val ChainedNotEvaluatedReason = "CLUSTER_CHAINED_PAIR_NOT_EVALUATED"
+
+  /** Reason code: the member shares the cluster with a mention its pair was UNRESOLVED with. */
+  val ChainedUnresolvedReason = "CLUSTER_CHAINED_PAIR_UNRESOLVED"
+
   /**
    * Merges mentions connected by ACCEPTED pairs. A connected component is NOT merged, and is
    * reported as contradicted, when it contains (a) a pair evaluated REJECTED or CONFLICT, (b) two
    * mentions asserting different ORCIDs, or (c) two mentions of one work. Every mention of a
-   * contradicted component stays its own identity. A merged cluster's ID is `orcid:<iD>` when its
-   * members assert exactly one ORCID, otherwise the hypothesis ID of its smallest mention ID.
+   * contradicted component stays its own identity.
+   *
+   * A merged cluster's ID is `orcid:<iD>` when its members assert exactly one ORCID AND no mention
+   * outside the cluster asserts that ORCID (A-2). When a mention outside the cluster (in another
+   * merged cluster, a contradicted component, or a singleton) also asserts it, the ORCID is
+   * disputed: the cluster takes the hypothesis ID of its smallest mention ID, keeps its members,
+   * and records `disputedOrcid`. Otherwise the ID is the hypothesis ID of its smallest mention ID.
+   * So no two identities share an `orcid:` id and a disputed ORCID never aborts the run.
    */
   def cluster(
       mentions: IndexedSeq[MentionView],
@@ -307,6 +368,14 @@ object Clusterer {
     }
     val comps = mentions.indices.groupBy(find).values.map(_.sorted.toVector).toVector
     val cannot = cannotLink.toSet
+    // Every distinct mention asserting each ORCID, over the whole run (A-2).
+    val orcidHolders: Map[String, Set[String]] =
+      mentions
+        .flatMap(m => m.ids(IdentifierScheme.Orcid).toVector.map(_ -> m.mentionId))
+        .groupMap(_._1)(_._2)
+        .view
+        .mapValues(_.toSet)
+        .toMap
 
     val results = comps.sortBy(_.head).map { idx =>
       val ms = idx.map(mentions(_)).sortBy(_.mentionId)(using Utf8Order.ordering)
@@ -323,11 +392,14 @@ object Clusterer {
         ).flatten
         if (reasons.nonEmpty) Right(Left(ContradictedComponent(ms, reasons)))
         else {
-          val id = orcids match {
-            case Vector(o) => StableIds.unsafe(StableIds.orcidResearcherId(o))
-            case _ => Decisions.hypothesisId(policy.policyVersion, ms.head.mentionId)
+          val hypothesis = Decisions.hypothesisId(policy.policyVersion, ms.head.mentionId)
+          val cluster = orcids match {
+            case Vector(o) if orcidHolders.getOrElse(o, Set.empty).subsetOf(ids) =>
+              ResearcherCluster(StableIds.unsafe(StableIds.orcidResearcherId(o)), ms)
+            case Vector(o) => ResearcherCluster(hypothesis, ms, disputedOrcid = Some(o))
+            case _ => ResearcherCluster(hypothesis, ms)
           }
-          Right(Right(ResearcherCluster(id, ms)))
+          Right(Right(cluster))
         }
       }
     }

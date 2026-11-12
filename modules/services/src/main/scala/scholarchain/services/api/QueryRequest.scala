@@ -8,8 +8,24 @@ enum SubmitMode(val wire: String) {
   case Async extends SubmitMode("ASYNC")
 }
 
-/** A validated `POST /v1/query` body and the parsed JSON it was read from (for the fingerprint). */
-final case class QueryRequest(question: String, mode: SubmitMode, parsed: ujson.Value)
+/**
+ * A validated `POST /v1/query` body: the question and the effective mode (the default `AUTO` filled
+ * in). The only constraints a valid body can hold are none (absent, `null` or `{}`), so they carry
+ * no information and are not kept.
+ */
+final case class QueryRequest(question: String, mode: SubmitMode) {
+
+  /**
+   * The normalized request the idempotency fingerprint is computed over (Phase 11 finding D-4):
+   * `{"constraints":{},"mode":"<AUTO|ASYNC>","question":"<question>"}`. Two bodies that mean the
+   * same request (mode absent, `null` or `"AUTO"`; constraints absent, `null` or `{}`; any key
+   * order or whitespace) give the same value; another question or another effective mode does not.
+   * The question is kept exactly as sent (no trimming or case folding). Core's
+   * `IdempotencyRecord.fingerprintOf` canonicalizes and hashes it unchanged.
+   */
+  def fingerprintSource: ujson.Value =
+    ujson.Obj("question" -> question, "mode" -> mode.wire, "constraints" -> ujson.Obj())
+}
 
 /**
  * Parses and validates the body of `POST /v1/query`:
@@ -110,7 +126,7 @@ object QueryRequest {
                 else Right(())
               case Some(_) => Left(invalid("constraints must be a JSON object"))
             }
-          } yield QueryRequest(question, mode, o)
+          } yield QueryRequest(question, mode)
       case _ => Left(invalid("the request body must be a JSON object"))
     }
   }

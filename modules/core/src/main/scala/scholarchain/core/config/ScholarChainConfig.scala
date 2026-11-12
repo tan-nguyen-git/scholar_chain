@@ -404,7 +404,7 @@ object ScholarChainConfigLoader {
               ValidationError(
                 ConfigFileEnv,
                 ErrorCode.Missing,
-                s"configuration file not found: $pathString"
+                s"the configuration file named by $ConfigFileEnv is not found"
               )
             )
           )
@@ -434,19 +434,21 @@ object ScholarChainConfigLoader {
                   ValidationError(
                     k,
                     ErrorCode.Invariant,
-                    s"unknown configuration key in $pathString"
+                    s"unknown configuration key in the file named by $ConfigFileEnv"
                   )
                 )
               )
             else Right(fileOnly)
           } catch {
-            case NonFatal(e) =>
+            // The library message is not forwarded: it may quote file text or a resolved value.
+            case NonFatal(_) =>
               Left(
                 Vector(
                   ValidationError(
                     ConfigFileEnv,
                     ErrorCode.Invariant,
-                    s"cannot load $pathString: ${e.getMessage}"
+                    s"cannot load the configuration file named by $ConfigFileEnv: it is not " +
+                      "valid HOCON, or a substitution in it cannot be resolved"
                   )
                 )
               )
@@ -457,17 +459,22 @@ object ScholarChainConfigLoader {
 
   private def build(c: Config): Either[ValidationErrors, ScholarChainConfig] = {
     val typeErrors = Vector.newBuilder[ValidationError]
-    def read[A](key: String, f: String => A, fallback: A): A =
+    // The library message is not forwarded: it quotes the rejected value.
+    def read[A](key: String, f: String => A, fallback: A, expected: String): A =
       try f(key)
       catch {
-        case NonFatal(e) =>
-          typeErrors += ValidationError(key, ErrorCode.Invariant, s"wrong type: ${e.getMessage}")
+        case NonFatal(_) =>
+          typeErrors += ValidationError(
+            key,
+            ErrorCode.Invariant,
+            s"wrong type: expected $expected"
+          )
           fallback
       }
-    def s(k: String) = read(k, c.getString, "")
-    def i(k: String) = read(k, c.getInt, 0)
-    def l(k: String) = read(k, c.getLong, 0L)
-    def d(k: String) = read(k, c.getDouble, Double.NaN)
+    def s(k: String) = read(k, c.getString, "", "a string")
+    def i(k: String) = read(k, c.getInt, 0, "a 32-bit integer")
+    def l(k: String) = read(k, c.getLong, 0L, "a 64-bit integer")
+    def d(k: String) = read(k, c.getDouble, Double.NaN, "a number")
 
     val cfg = ScholarChainConfig(
       configVersion = i("configVersion"),
@@ -549,30 +556,67 @@ object ScholarChainConfigLoader {
     }
   }
 
-  /** Range and consistency checks of a fully typed configuration. */
+  /**
+   * Range and consistency checks of a fully typed configuration.
+   *
+   * Every message names the key (the error path) and the expected shape or rule, and never the
+   * rejected value: a configuration value may hold a secret (for example user information in an
+   * endpoint), and these messages reach the operator's stderr. The checks therefore use the
+   * value-free helpers below instead of the shared `Rules` checks that quote the value. The
+   * conditions, paths and error codes are the same as those of the shared rules.
+   */
   def validate(c: ScholarChainConfig): Vector[ValidationError] = {
-    import Rules.*
+    import Rules.{check, nonBlank, MaxYear, MinYear, VersionLabel}
     val er = c.entityResolution
-    def pos(v: Int, k: String) = positive(v.toLong, k)
+
+    def matches(v: String, p: scala.util.matching.Regex, what: String, k: String) =
+      nonBlank(v, k) match {
+        case e if e.nonEmpty => e
+        case _ => check(p.matches(v), k, ErrorCode.MalformedId, s"is not a valid $what")
+      }
+    def versionLabel(v: String, k: String) = matches(v, VersionLabel, "version label", k)
     def bucket(v: String, k: String) = matches(v, BucketOrIndex, "S3 bucket or index name", k)
     def table(v: String, k: String) = matches(v, TableName, "operational table name", k)
+    def pos(v: Int, k: String) = check(v.toLong > 0L, k, ErrorCode.NumericRange, "must be > 0")
+    def nonNegative(v: Long, k: String) = check(v >= 0L, k, ErrorCode.NumericRange, "must be >= 0")
+    def confidence(v: Double, k: String) =
+      check(
+        !v.isNaN && v >= 0.0 && v <= 1.0,
+        k,
+        ErrorCode.ConfidenceRange,
+        "must be a number in [0, 1]"
+      )
+    def year(v: Int, k: String) =
+      check(
+        v >= MinYear && v <= MaxYear,
+        k,
+        ErrorCode.TimeWindow,
+        s"must be a year in [$MinYear, $MaxYear]"
+      )
+    def window(start: Int, end: Int, k: String) =
+      year(start, s"$k.start") ++ year(end, s"$k.end") ++
+        check(start <= end, k, ErrorCode.TimeWindow, "start year must not be after end year")
 
-    /** Two tables must not share a name: one table per record family. */
+    /**
+     * Two tables must not share a name: one table per record family. The message names the keys
+     * that share a name, never the name.
+     */
     def distinctValues(entries: Vector[(String, String)]) = {
       val names = entries.map(_._2)
+      val shared = entries.filter((_, v) => names.count(_ == v) > 1).map(_._1)
       check(
         names.distinct.size == names.size,
         entries.head._1,
         ErrorCode.Invariant,
-        "every operational table needs its own name: " +
-          entries.map((k, v) => s"$k=$v").mkString(", ")
+        "every operational table needs its own name; these keys share one: " +
+          shared.mkString(", ")
       )
     }
     check(
       SupportedVersions.contains(c.configVersion),
       "configVersion",
       ErrorCode.UnsupportedSchemaVersion,
-      s"configuration version ${c.configVersion} is not supported; supported: " +
+      "configuration version is not supported; supported: " +
         SupportedVersions.toVector.sorted.mkString(",")
     ) ++
       nonBlank(c.application.environment, "application.environment") ++
@@ -587,7 +631,7 @@ object ScholarChainConfigLoader {
         c.neptune.port >= 1 && c.neptune.port <= 65535,
         "neptune.port",
         ErrorCode.NumericRange,
-        s"must be in [1, 65535], got ${c.neptune.port}"
+        "must be in [1, 65535]"
       ) ++
       pos(c.neptune.queryTimeoutMs, "neptune.queryTimeoutMs") ++
       table(c.dynamodb.runLedgerTable, "dynamodb.runLedgerTable") ++
@@ -625,7 +669,7 @@ object ScholarChainConfigLoader {
         er.rejectThreshold < er.acceptThreshold,
         "entityResolution.rejectThreshold",
         ErrorCode.Invariant,
-        s"rejectThreshold ${er.rejectThreshold} must be < acceptThreshold ${er.acceptThreshold}"
+        "rejectThreshold must be < acceptThreshold"
       ) ++
       check(
         er.rejectThreshold <= er.llmBandMin && er.llmBandMin <= er.llmBandMax &&
@@ -652,15 +696,13 @@ object ScholarChainConfigLoader {
         c.operations.jobDeadlineMs >= c.operations.synchronousDeadlineMs,
         "operations.jobDeadlineMs",
         ErrorCode.Invariant,
-        s"jobDeadlineMs ${c.operations.jobDeadlineMs} must be >= synchronousDeadlineMs " +
-          c.operations.synchronousDeadlineMs
+        "jobDeadlineMs must be >= synchronousDeadlineMs"
       ) ++
       check(
         c.operations.idempotencyTtlSeconds <= c.operations.queryJobTtlSeconds,
         "operations.idempotencyTtlSeconds",
         ErrorCode.Invariant,
-        s"idempotencyTtlSeconds ${c.operations.idempotencyTtlSeconds} must be <= " +
-          s"queryJobTtlSeconds ${c.operations.queryJobTtlSeconds}: a replay must find its job"
+        "idempotencyTtlSeconds must be <= queryJobTtlSeconds: a replay must find its job"
       ) ++
       window(c.graph.windowStartYear, c.graph.windowEndYear, "graph.window") ++
       versionLabel(c.graph.policyVersion, "graph.policyVersion") ++
