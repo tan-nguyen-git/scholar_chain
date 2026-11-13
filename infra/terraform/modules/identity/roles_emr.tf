@@ -1,0 +1,186 @@
+# EMR: service role (EMR control plane) and EC2 instance role (job code).
+
+data "aws_iam_policy_document" "emr_service_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["elasticmapreduce.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [local.account_id]
+    }
+  }
+}
+
+resource "aws_iam_role" "emr_service" {
+  name               = "${var.name_prefix}-emr-service"
+  description        = "EMR service role; AWS managed v2 policy scoped by the for-use-with-amazon-emr-managed-policies tag"
+  assume_role_policy = data.aws_iam_policy_document.emr_service_trust.json
+}
+
+# AmazonEMRServicePolicy_v2 is AWS's least-privilege EMR service policy: its
+# EC2 mutations are limited to resources tagged
+# for-use-with-amazon-emr-managed-policies=true (the network module tags the
+# private app subnets and the batch security group). Writing an equivalent
+# inline policy by hand would be longer and drift from AWS's updates.
+resource "aws_iam_role_policy_attachment" "emr_service_managed" {
+  role       = aws_iam_role.emr_service.name
+  policy_arn = "arn:${local.partition}:iam::aws:policy/service-role/AmazonEMRServicePolicy_v2"
+}
+
+data "aws_iam_policy_document" "emr_service_passrole" {
+  statement {
+    sid       = "PassInstanceRole"
+    actions   = ["iam:PassRole"]
+    resources = [aws_iam_role.emr_instance.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+resource "aws_iam_role_policy" "emr_service_passrole" {
+  name   = "pass-instance-role"
+  role   = aws_iam_role.emr_service.id
+  policy = data.aws_iam_policy_document.emr_service_passrole.json
+}
+
+# ------------------------------------------------------------- instance role
+
+data "aws_iam_policy_document" "ec2_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+  }
+}
+
+data "aws_iam_policy_document" "emr_instance" {
+  statement {
+    sid       = "ListPipelineBuckets"
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    resources = [local.bucket_arns["raw"], local.bucket_arns["curated"], local.bucket_arns["graph"]]
+  }
+
+  statement {
+    sid       = "ReadRawSnapshots"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.bucket_arns["raw"]}/*"]
+  }
+
+  statement {
+    sid = "ReadWriteCuratedAndGraph"
+    # DeleteObject and AbortMultipartUpload are required by the Hadoop and
+    # Spark output committers, which write temporary files and remove them on
+    # commit. They are limited to the curated and graph buckets; raw snapshots
+    # are read-only to EMR. Versioning (step a2) keeps deleted versions.
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:DeleteObject",
+      "s3:AbortMultipartUpload",
+      "s3:ListMultipartUploadParts",
+    ]
+    resources = [
+      "${local.bucket_arns["curated"]}/*",
+      "${local.bucket_arns["graph"]}/*",
+    ]
+  }
+
+  statement {
+    sid = "DenyWriteToJarsAndEvidence"
+    # Round 4 (A3-1, security change): the instance role runs arbitrary job
+    # and step code, so it must not rewrite the job jars it runs (artifacts/,
+    # trusted by scripts/run-bounded-pipeline.sh through object metadata) or the
+    # retained run evidence (logs/v1/, which nothing in production writes:
+    # roles_ecs.tf). EMR cluster logs under logs/emr/ and outputs elsewhere in
+    # the curated bucket stay writable. Reads are not denied.
+    effect = "Deny"
+    actions = [
+      "s3:PutObject",
+      "s3:DeleteObject",
+      "s3:DeleteObjectVersion",
+      "s3:AbortMultipartUpload",
+    ]
+    resources = [
+      "${local.bucket_arns["curated"]}/artifacts/*",
+      "${local.bucket_arns["curated"]}/logs/v1/*",
+    ]
+  }
+
+  statement {
+    sid = "ReadEmrRegionalArtifacts"
+    # AWS-owned buckets that EMR nodes read at bootstrap (repair 2, A-R3):
+    # the same merged list the S3 gateway endpoint policy admits (naming.tf
+    # defaults plus aws_owned_s3_read_arns_extra), so a bucket the human adds
+    # is allowed by IAM as well as by the endpoint. Read-only, named bucket
+    # object paths only (validated in variables.tf). The list also holds the
+    # ECR layer bucket, which EMR does not need; it is kept so one list feeds
+    # both policies (an identity allow cannot grant more than the AWS bucket
+    # owner's policy permits; what that policy permits is UNVERIFIED).
+    actions   = ["s3:GetObject"]
+    resources = var.emr_aws_owned_s3_read_arns
+  }
+
+  statement {
+    sid = "WriteProvenanceTables"
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:Query",
+      "dynamodb:PutItem",
+      "dynamodb:UpdateItem",
+      "dynamodb:BatchWriteItem",
+      "dynamodb:ConditionCheckItem",
+      "dynamodb:DescribeTable",
+    ]
+    resources = local.emr_write_table_arns
+  }
+
+  statement {
+    sid       = "DataKeyUse"
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey"]
+    resources = [aws_kms_key.env.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "kms:ViaService"
+      values   = [local.via_s3, local.via_dynamodb]
+    }
+  }
+
+  statement {
+    sid       = "PublishMetrics"
+    actions   = ["cloudwatch:PutMetricData"]
+    resources = ["*"] # no resource-level support; namespace condition below
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = [var.metrics_namespace]
+    }
+  }
+}
+
+resource "aws_iam_role" "emr_instance" {
+  name               = "${var.name_prefix}-emr-instance"
+  description        = "EMR EC2 instance role: Hadoop and Spark job data access"
+  assume_role_policy = data.aws_iam_policy_document.ec2_trust.json
+}
+
+resource "aws_iam_role_policy" "emr_instance" {
+  name   = "emr-jobs"
+  role   = aws_iam_role.emr_instance.id
+  policy = data.aws_iam_policy_document.emr_instance.json
+}
+
+resource "aws_iam_instance_profile" "emr_instance" {
+  name = "${var.name_prefix}-emr-instance"
+  role = aws_iam_role.emr_instance.name
+}

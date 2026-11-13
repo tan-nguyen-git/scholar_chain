@@ -43,12 +43,33 @@ Classes: **U** = agent-generated, accepted unchanged; **R** = agent-generated an
 | 11 | `phase-11/STATE.md`, `briefs/`, `reports/01-08`, `tool-versions.md`, this ledger (orchestrator) | M | Orchestrator-written or assembled; reports are verbatim model output with an orchestrator header. |
 | all | decisions, human-decision/human-gate records, commit approvals | H | Human-owned by rule (`docs/agents.md` section 3). Edits by the orchestrator to these files are disclosed per phase where recorded (Phase 10 `commit.md`: it added a date at the human's instruction). |
 
+## 2b. Phase 12 (added 2026-11-12, UNCOMMITTED; orchestrator-assembled from the Phase 12 records)
+
+Same classes as above. Basis: `docs/agent-runs/phase-12/` (STATE.md, repairs.md, reports/01 to 22). Phase 12 has no commit yet, so there is no commit row.
+
+| Phase | Artifact (owner) | Class | Basis (what the record says) |
+|---|---|---|---|
+| 12 | `infra/terraform/**` modules foundation, network, identity, data-lake, dynamodb, neptune, vectors, emr, compute, workflow, observability and `environments/course` (infra-engineer, steps a1 to a3) | R | Written by infra-engineer; reviewed by 8 read-only passes (reports 05 to 12) and repaired by infra-engineer in round 1 (report 13), round 2 (report 18) and a human-authorized round 3 (report 20); three fresh re-reviews (reports 15 to 17), one of round 2 (report 19), one of round 3 (report 21). No manual edit by the human or the orchestrator is recorded. |
+| 12 | `scripts/*.sh` x6 and `scripts/lib/plan-classify.jq` (infra-engineer, step a4) | R | Same as above. The plan classifier file was added in repair round 1. Authored, not registered, never run. |
+| 12 | `.gitignore` seven added lines (build-engineer) | U | One agent run (report 14); orchestrator observed `git diff` and `git check-ignore`. |
+| 12 | `docs/infrastructure.md` and four edits to root `README.md` (documentation-engineer) | U | One agent run (report 22); orchestrator read the file and the README diff in full. The README Phase 11 status is stale and was not fixed (see section 4b). |
+| 12 | `docs/agent-runs/phase-12/` run records: `STATE.md`, `command-output.md`, `repairs.md`, `review-findings.md`, `evidence-index.md`, briefs 01 to 22, `reports/01 to 22` headers (orchestrator) | M | Orchestrator-written or assembled; reports are verbatim model output with an orchestrator header. The briefs were written by the orchestrator. |
+| 12 | `docs/agent-runs/tool-versions.md` Terraform, tfsec, shellcheck rows (orchestrator) | M | Edited by the orchestrator on 2026-11-12 with the observed versions. |
+| 12 | decisions D1 to D11, "Yes, use defaults", "Yes" (round 2), "Run the small fix", "Review", the 14 section 5 decisions, the instructor messages (pasted by the human) | H | Human input in chat, recorded in `STATE.md` and the briefs. The human-owned `human-decision.md` is a blank form for the human to fill. |
+
+Disclosed manual or irregular events in Phase 12: (1) infra-engineer a2 hit a hook block (D8, `cp` loop with a `$d` destination) and created the three `versions.tf` files with the Write tool instead; the human accepted this handling ("Accept, start a3"). (2) infra-engineer a4 hit a hook block (D1, a grep pattern containing the apply/destroy command text) and cited step names instead of line numbers. (3) The orchestrator's own round 3 verification command was blocked by the hook (D8 text); it was not rephrased, and after the human said "Yes" it was rerun without the blocked search. (4) The orchestrator's first parse test of the classifier omitted its `--arg` inputs and exited 3; recorded in `command-output.md` as the orchestrator's mistake.
+
 ## 3. What the human must add
 
 1. Manual edits made by hand to any file an agent produced (any phase), including the Phase 4 fix of `human-decision.md`.
 2. Which items in phases 00-08 are U, R or M (the `?` cells), using the phase `repairs.md` and `STATE.md` records.
 3. Any human-authored artifact (for example `docs/agent-runs/phase-03/professor-clarification-work-order.md`, the specification itself, the Phase 3 handoff prompt if you wrote it).
 4. For Phase 11: the repairs that follow this review will add R entries; the orchestrator appends them.
+
+## 4b. Phase 12 open items for the human
+
+- The root `README.md` still describes Phase 11 as uncommitted (the documentation-engineer noticed; `git log` shows 7e07e10 and d2a5f8c). A separate README refresh is not scheduled.
+- The human fills `phase-12/human-decision.md` (the orchestrator prepared a blank form) and decides whether to commit.
 
 ## 4. Open gap
 

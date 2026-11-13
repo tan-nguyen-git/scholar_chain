@@ -32,5 +32,15 @@ datasets/samples/orcid/*.json
 *.tfstate
 *.tfstate.*
 .terraform/
+# Filled-in Terraform variables (account ids, alert e-mails) and crash logs; the example file stays tracked.
+*.tfvars
+*.tfvars.json
+*.auto.tfvars
+*.auto.tfvars.json
+crash.log
+# Saved Terraform plans (and their .log/.meta companions) embed every variable value, including the account id and alert e-mails.
+*.tfplan
+*.tfplan.*
+!course.example.tfvars
 *.pem
 *.key

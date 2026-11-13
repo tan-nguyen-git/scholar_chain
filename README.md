@@ -6,6 +6,7 @@ ScholarChain is a Scala 3, Hadoop, Spark, AWS and Graph-RAG course project about
 
 | Field | Value |
 |---|---|
+| Update 2026-11-13 (Phase 12 repair 4, C-9) | Phase 11 IS COMMITTED: `7e07e10` (`phase-11: adversarial tests, repairs and full repository review`) and `d2a5f8c` (`phase-11: record commit hash`), the current HEAD (`git log --oneline`, observed 2026-11-13). Where the rows and notes below say Phase 11 is "uncommitted", "in progress" or "untracked", they describe 2026-11-11 and are superseded by this row. `docs/agent-runs/tool-versions.md` and `provenance-ledger.md` are tracked (`git ls-files`, observed) and both show as modified. Phase 12 (Terraform and scripts) is UNCOMMITTED: `git status --short` prints ` M .gitignore`, ` M README.md`, ` M docs/agent-runs/provenance-ledger.md`, ` M docs/agent-runs/tool-versions.md`, `?? docs/agent-runs/phase-12/`, `?? docs/infrastructure.md`, `?? infra/`, `?? scripts/`. |
 | README status | DRAFT, written 2026-11-11 by `documentation-engineer` (stage S19), updated 2026-11-11 for Phase 11 (step g). Phase 17 replaces it with the final version. |
 | Repository state described | branch `main` at `5a6f4cc` (`docs: root README, spec-named agent-run evidence, Phase 11 prompt`), the first commit that contains this README. Its code equals `f55d39d` (`phase-10: record commit hash`): `git show --stat 5a6f4cc` lists only `README.md` and files under `docs/agent-runs/` (observed). The Phase 10 implementation commit is `52eaa35`. **Phase 11 work in the working tree is still UNCOMMITTED, and the human gate is open. The Phase 11 full `sbt check` has passed** on that uncommitted tree (section 2). |
 | Student or team identity | GitHub handle only: `tan-nguyen-git` (human decision, 2026-11-11). The human chose not to add a name or ID. If the course requires one, the human adds it (spec line 2981). |
@@ -98,6 +99,11 @@ The rest of this section describes the target architecture. Section 2 says which
 - The mapping of counts to projects follows the `build.sbt` run order (`modules` list, lines 412 to 423): core, hadoop, entityResolution, sparkAnalytics, storage, rag, services, crossModuleTests, datasetValidation. [`commit.md`](docs/agent-runs/phase-10/commit.md) says this mapping is inferred.
 - The 4 canceled tests are the AWS-tagged storage integration tests ([`docs/services.md`](docs/services.md) section 16).
 
+**Phase 12 in progress (2026-11-12; uncommitted).** Phase 12 authored the AWS infrastructure in Terraform and six operational scripts, offline, with no AWS account (human decision 2 in [`docs/agent-runs/phase-12/STATE.md`](docs/agent-runs/phase-12/STATE.md)). Guide: [`docs/infrastructure.md`](docs/infrastructure.md). Authoritative module description, cost table and accepted residuals: [`infra/terraform/README.md`](infra/terraform/README.md).
+
+- Observed by the orchestrator for the final state (repair round 3): `terraform fmt -check -recursive` `FMT_EXIT=0`, `terraform validate` "Success! The configuration is valid.", and `bash -n` and `shellcheck` exit 0 for all six scripts ([`command-output.md`](docs/agent-runs/phase-12/command-output.md), "Repair round 3"). The documentation author replayed the same commands on 2026-11-12 with the same results ([`docs/infrastructure.md`](docs/infrastructure.md) section 11). No Scala or sbt file changed.
+- Not done: no `terraform plan`, no apply, no AWS resource created, no script run, no script registered. tfsec failed to parse the whole tree; a modules-only scan reported 216 passed and 46 potential problems, not triaged. Every price and most AWS behaviour is UNVERIFIED.
+
 **Nothing has run against real cloud services or a real model.**
 
 - No Amazon EMR cluster, S3 bucket, Neptune, DynamoDB or S3 Vectors call was ever made.
@@ -111,15 +117,15 @@ The rest of this section describes the target architecture. Section 2 says which
 | Item | State on 2026-11-11 | Spec phase that delivers it |
 |---|---|---|
 | Adversarial test coverage matrix and full repository review | In progress, uncommitted. Work order [`docs/agent-runs/phase-11/prompt.md`](docs/agent-runs/phase-11/prompt.md) (committed in `5a6f4cc`); coverage matrix, review passes, repairs, proving tests, step e2 test tightening and the full `sbt check` (passed, section 2) done; the human gate and the commit are still to come ([`docs/adversarial-testing.md`](docs/adversarial-testing.md)) | Phase 11 |
-| Terraform under `infra/terraform` | Does not exist (`ls infra`: No such file or directory) | Phase 12 |
-| Operational scripts under `scripts/` (plan, deploy, smoke test, rollback, cleanup, bounded pipeline) | Does not exist (`ls scripts`: No such file or directory). The approved-script registry is EMPTY ([`docs/agents.md`](docs/agents.md) section 8) | Phase 13 |
+| Terraform under `infra/terraform` | *Updated 2026-11-12:* AUTHORED in Phase 12 and UNCOMMITTED, checked offline only (`terraform fmt -check`, `terraform validate`). No plan, no apply, no AWS resource created. See [`docs/infrastructure.md`](docs/infrastructure.md) and [`infra/terraform/README.md`](infra/terraform/README.md) | Phase 12 (authoring); plan and apply in Phase 14 |
+| Operational scripts under `scripts/` (plan, deploy, smoke test, rollback, cleanup, bounded pipeline) | *Updated 2026-11-12:* all six AUTHORED in Phase 12 and UNCOMMITTED, checked with `bash -n` and `shellcheck` only. None has been run. NOT REGISTERED: the approved-script registry is still EMPTY ([`docs/agents.md`](docs/agents.md) section 8). See [`docs/infrastructure.md`](docs/infrastructure.md) section 6 | Phase 12 (authoring); registration needs a constitutional diff and human ratification |
 | Terraform apply and deployment | Not done. The human runs apply, and the agents never do | Phase 14 |
 | Bounded cloud pipeline run and elasticity experiments | Not run. Only a plan and a manifest exist ([`reports/experiments/scale-v1-plan.md`](reports/experiments/scale-v1-plan.md), [`experiments/manifests/scale-v1.yaml`](experiments/manifests/scale-v1.yaml), with status `local_smoke_passed_scale_measurements_blocked`) | Phase 15 |
 | Data-quality, retrieval, answer and agentic-factory evaluation | Not done. No gold labels exist | Phase 16 |
 | Final report, architecture, runbook, lineage, threat-model and demo documents, release manifest | Not written | Phase 17 |
 | Demonstration video | Not recorded | Phase 17 (deliverable D19, spec line 2783) |
-| Cleanup evidence: resource inventories before and after | None. No cloud resource has been created | After Phases 14 and 15. Cleanup script in Phase 13, rehearsal gate in Phase 17 (spec lines 2784, 2189) |
-| Tool and client version record (spec line 816, D02) | Written by the orchestrator as [`docs/agent-runs/tool-versions.md`](docs/agent-runs/tool-versions.md) (Phase 11, human decision 2). It exists in the working tree and is NOT yet committed (`git status --short` lists it as untracked, observed 2026-11-11) | Phase 11, step 0 item 4 |
+| Cleanup evidence: resource inventories before and after | None. No cloud resource has been created | After Phases 14 and 15. `scripts/cleanup.sh` was AUTHORED in Phase 12 (not run, not registered; [`docs/infrastructure.md`](docs/infrastructure.md) section 6). Rehearsal gate in Phase 17 (spec lines 2784, 2189) |
+| Tool and client version record (spec line 816, D02) | Written by the orchestrator as [`docs/agent-runs/tool-versions.md`](docs/agent-runs/tool-versions.md) (Phase 11, human decision 2). *Updated 2026-11-13:* it is tracked, committed in `7e07e10`, and modified in the working tree (`git status --short` prints ` M docs/agent-runs/tool-versions.md`, observed 2026-11-13) | Phase 11, step 0 item 4 |
 
 ## 3. Toolchain
 
@@ -139,7 +145,7 @@ The intended versions come from [`project/dependency-ledger.properties`](project
 | Container base image | `container.base.image=amazoncorretto:17.0.20-al2023-headless` (with a pinned digest) | `docker --version` printed `Docker version 29.8.0, build 88096ef` |
 | jq (used by hooks) | not in the ledger | `jq --version` printed `jq-1.7.1-apple` |
 | git | not in the ledger | `git --version` printed `git version 2.52.0` |
-| Terraform | not in the ledger | Not installed (`which terraform`: not found). Not needed before Phase 12 |
+| Terraform | not in the ledger | *Updated 2026-11-12:* `terraform version` printed `Terraform v1.17.2` on `darwin_arm64` (orchestrator, [`phase-12/command-output.md`](docs/agent-runs/phase-12/command-output.md), step 0; also observed by the documentation author). The Phase 12 root pins `~> 1.17.0` and the AWS provider `= 6.73.0` ([`infra/terraform/README.md`](infra/terraform/README.md)) |
 | AWS CLI | not in the ledger | Not installed (`which aws`: not found). Not needed for the local exercise |
 | `uvx` (runs the `aws-api` and `aws-docs` MCP servers) | not in the ledger | Not installed (`which uvx`: not found). [`phase-01/command-output.md`](docs/agent-runs/phase-01/command-output.md) section D records the same start failure |
 
@@ -396,6 +402,8 @@ Spec lines 3008 to 3021, as of 2026-11-11:
 | [`docs/runtime-agents.md`](docs/runtime-agents.md) | The ten runtime stages, prompts, schemas, verification and abstention rules, audit, benchmarks (Phase 9) |
 | [`docs/services.md`](docs/services.md) | REST route table, status codes, timeouts, authentication, idempotency, local `Main`, test counts, limits (Phase 10; Phase 11 repairs) |
 | [`docs/adversarial-testing.md`](docs/adversarial-testing.md) | Phase 11 test and coverage report: the 21-category coverage matrix, test counts, defects and repairs, what the tests do not prove, residual risks (Phase 11, uncommitted) |
+| [`docs/infrastructure.md`](docs/infrastructure.md) | Phase 12 infrastructure guide: module map, plan-time values, variables, the `course` environment and the persistent variant, the six scripts, cost estimate, budget caveat, human actions before the first apply, open items (Phase 12, uncommitted) |
+| [`infra/terraform/README.md`](infra/terraform/README.md) | Authoritative Terraform description, cost table and accepted residuals (infra-engineer, Phase 12, uncommitted) |
 | [`docs/agent-runs/`](docs/agent-runs/) | Phase evidence (section 8) |
 
 ## 11. Safety floor and secrets

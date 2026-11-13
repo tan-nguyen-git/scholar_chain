@@ -1,0 +1,12 @@
+# Phase 12 fresh narrow re-review of repair round 4 (code-reviewer)
+
+Read-only. You have Read, Grep, Glob only. Review the round 4 changes (reports 27, 28, 29, 30 in /Users/roserobot456/Projects/scholar_chain/docs/agent-runs/phase-12/reports/; briefs 27-29) against the code. Findings you were not told about are the point: do not trust the reports.
+
+Scope (all under /Users/roserobot456/Projects/scholar_chain):
+1. scripts/*.sh and scripts/lib/plan-classify.jq: B-01 (deploy.sh build path refuses a foreign `SC_OPS_LOCAL_IMAGE`), B-02 mask, B-03 TF-root pin in five scripts, B-04/B-05 classifier, B-06 rollback-target lookup (the UNKNOWN fallback), B-07 single jar match and exit 2, B-08 absolute paths, B-09 leading zero, B-10 BASH_SOURCE root check, B-11 workspace refusal, B-12 forget count, B-14 AWS_PAGER, A3-2 plan-dir refusal. For each: is it really fixed, and did the change introduce a new defect (a script that now refuses a legitimate default run, a broken exit code, an ERR-trap regression on bash 3.2, an unquoted variable, a mask that corrupts a SHA, a classifier jq error on real plan JSON shapes)? Check that no script contains the Terraform apply or destroy subcommand and no `rm` of caller data.
+2. infra/terraform: modules/identity/roles_emr.tf (new Deny `DenyWriteToJarsAndEvidence`: does it break any write the EMR role legitimately needs, including logs/emr, the output prefixes the Hadoop and Spark stages write, and multipart abort? is the Deny scoped to the right bucket ARN and does it apply to the right principal?), roles_deploy.tf (`ecs:TagResource` with `ecs:CreateAction`), modules/compute/variables.tf (CPU/memory pair validation: defaults valid, expression correct), foundation/variables.tf and environments/course/variables.tf (`sensitive = true`: any output, local or for_each that now fails or leaks), course.example.tfvars (placeholders), data-lake/main.tf, workflow/variables.tf.
+3. infra/terraform/README.md, docs/infrastructure.md, docs/storage.md, README.md: claims versus code; stale line citations; anything stated as observed that was not.
+
+Form findings first from the code. Then read review-findings.md and repairs.md and label each finding NEW, KNOWN-FIXED-BUT-PRESENT or KNOWN-ACCEPTED. Mark anything depending on AWS behaviour UNVERIFIED.
+
+Report: STATUS, FILES READ, per-fix verdict table (closed or not closed, with file:line), new findings with severity, UNVERIFIED POINTS, VERDICT (APPROVE or REQUEST_CHANGES), BLOCKED-ON. Do not run or edit anything.
