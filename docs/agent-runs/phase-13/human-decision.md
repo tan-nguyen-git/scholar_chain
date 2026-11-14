@@ -28,7 +28,7 @@ Orchestrator draft, from the reports:
 - All five experiment manifests UNAPPROVED; the experiment-engineer was stopped in round 3 with no report.
 
 ## 5. Accepted commit hash
-Not yet. To be filled after the commit (commit.md).
+ORCHESTRATOR-FILLED at the human's "yes" (2026-11-13): `d45d61c` on branch `phase-13`, not pushed (see `commit.md`). The human may overrule.
 
 ## Rulings requested (all UNTICKED; recommendation in brackets)
 - [x] D5: gate G3 allows `cost_limit_usd: 0` only for manifests with `execution_scope: local_only` (implemented; scale-v1 fails G3 by design). [accept]

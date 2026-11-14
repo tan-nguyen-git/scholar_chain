@@ -15,4 +15,4 @@ Phase 13 offline work: services bind option and `--uri-prefix-map`, image revisi
 Nothing registered (registry in `docs/agents.md` section 8 stays EMPTY); no cloud contact; no deployment; cloud gates OPEN; branch `phase-13`, not pushed.
 
 ## Accepted commit hash
-Recorded in a follow-up commit after this one, as in earlier phases (`phase-N: record commit hash`).
+`d45d61c` on branch `phase-13` (ORCHESTRATOR-OBSERVED from `git log --oneline`, 2026-11-13; parent 29f010a; working tree clean afterwards). This record is added in a follow-up commit, as in earlier phases. Not pushed.
