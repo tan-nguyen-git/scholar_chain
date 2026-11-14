@@ -1,0 +1,202 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-f-failure-recovery-v1
+spec_experiment: F (failure and recovery, spec Phase 15), reduced
+status: authored_not_approved_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: cloud
+data_class: real_data
+hypothesis: >-
+  One safe, injected failure in the bounded pipeline (a Hadoop stage whose
+  input key does not exist in this environment's raw bucket) is caught by the
+  state machine, recorded as one FAILED record in the run-events queue and
+  as a FAILED execution, makes run-bounded-pipeline.sh exit 6, and leaves no
+  partial output that blocks recovery; a new run with a new run id on the
+  pinned 1,000 cohort then succeeds with the same counts as experiment A's
+  scale-1k runs. A repeat of a succeeded run id (step 3) is most likely
+  refused by Step Functions at start-execution, because the execution name is
+  derived from the run id (UNVERIFIED); in that case it says nothing about
+  Hadoop idempotency, and that is reported, not hidden.
+scope_versus_spec: >-
+  The spec asks for retry, dead-letter, idempotency and recovery. Exercised
+  here: caught failure, failure record, recovery by a new run, and a repeat
+  of a succeeded run id. NOT exercised: dead-letter movement. A run-events
+  message reaches the dead-letter queue only after 3 receives without a
+  delete (infra/terraform/modules/workflow variables, max_receive_count 3),
+  and no registered reader exists. This is reported as NOT EXERCISED, not as
+  passed. Worker termination and poison messages are not used: no worker
+  service or work queue exists (see experiments/README.md, experiment C).
+shares_window_with: scholarchain-exp-a-pipeline-baseline-v1 (runs after A's last mapreduce run, inside an extension of at most 30 minutes of the same mapreduce cluster window)
+input:
+  dataset_id: dblp
+  dataset_version: 2026-11-01
+  recovery_cohort:
+    path: datasets/scale-cohorts/dblp-2026-11-01/dblp-1000.jsonl.gz
+    sha256: 9c7c7153586c4e51cdf5f16059909d3494601742287a8847dda67ed2ca954fde
+    declared_sample_size: 1000
+  injected_failure: >-
+    The hadoop pipeline spec of experiment A for scale-1k with its input URI
+    replaced by a key under the raw bucket that does not exist
+    (s3://@RAW@/experiments/exp-f/absent-input.jsonl.gz). The URI stays inside
+    the environment's buckets, so run-bounded-pipeline.sh accepts it; nothing
+    is written to that key.
+  pipeline_specs:
+    status: not_authored
+    owners: hadoop-engineer (stage arguments)
+    failure_location: experiments/pipeline-specs/exp-f-hadoop-absent-input.json (to be pinned with sha256 in a manifest revision)
+    recovery_location: experiments/pipeline-specs/exp-a-hadoop-scale-1k.json (the experiment A file, pinned there)
+  cohort_upload:
+    status: BLOCKED (named blocker B-UPLOAD, owner infra-engineer, Phase 15)
+    note: >-
+      No script uploads the recovery cohort to the raw bucket or verifies the
+      uploaded object against the sha256 above; the only S3 copy in
+      scripts/run-bounded-pipeline.sh is the job jar (the single "s3 cp" of
+      the job jar, in step 6 "job-artifacts"; read 2026-11-13, cited by name
+      because the script's line numbers move). The recovery run (step 2) cannot start until a registered
+      infra-engineer script uploads the cohort and records a sha256 equal to
+      the pinned value. The failure run (step 1) reads no data and does not
+      depend on it, but this experiment is not started without step 2.
+variables:
+  independent: injected failure present or absent
+  fixed:
+    - everything fixed in experiment A, same commit, jar and cluster
+    - the injected failure is the only change between the failure run and the recovery run
+seed: not_applicable_deterministic_source_order
+production_commit:
+  sha: not_recorded
+  requirement: the same recorded commit with a passing sbt check as experiment A, filled in a manifest revision before approval
+commands:
+  dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-f-failure-recovery-v1.yaml
+  approved_execution: scripts/run-experiment.sh --manifest experiments/manifests/exp-f-failure-recovery-v1.yaml --execute --i-am-the-human-architect-and-approve-experiment <sha256 of this file>
+  execution_note: >-
+    Refused by the current run-experiment.sh revision (gate G5). The steps
+    below are executed by deploy-engineer (S15) only after registration.
+  step_1_failure: scripts/run-bounded-pipeline.sh --phase hadoop --pipeline-spec experiments/pipeline-specs/exp-f-hadoop-absent-input.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size 1000 --timeout-seconds 1800 --i-acknowledge-the-usd-25-budget
+  step_1_expected: exit 6, execution FAILED, one run-events record with status FAILED and an error name; observed values are recorded whatever they are
+  step_2_recovery: scripts/run-bounded-pipeline.sh --phase hadoop --pipeline-spec experiments/pipeline-specs/exp-a-hadoop-scale-1k.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size 1000 --timeout-seconds 1800 --i-acknowledge-the-usd-25-budget
+  step_2_expected: exit 0, execution SUCCEEDED, counts equal to experiment A scale-1k
+  step_3_repeat: scripts/run-bounded-pipeline.sh --phase hadoop --pipeline-spec experiments/pipeline-specs/exp-a-hadoop-scale-1k.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size 1000 --run-id <run id of step 2> --timeout-seconds 1800 --i-acknowledge-the-usd-25-budget
+  step_3_precondition: >-
+    Step 3 starts only after step 2's provenance record
+    target/pipeline-runs/<run id of step 2>-hadoop.json has been archived by
+    scripts/archive-evidence.sh and its sha256 written in the run notes.
+    Reason: if the repeat does start, run-bounded-pipeline.sh rewrites that
+    same file (the function sc_write_record, whose comment says it "Writes
+    (or overwrites)" the record; the file name is the execution name, which
+    is built from the run id and phase in step 8 "start-execution"), and the
+    step 2 raw record
+    would be lost. If the archive cannot be made (for example
+    archive-evidence.sh refuses), step 3 is NOT RUN and reported so.
+  step_3_expected: >-
+    Most likely outcome (UNVERIFIED, from reading the script, not observed):
+    run-bounded-pipeline.sh builds the execution name from the run id and
+    phase ("<run id>-hadoop") and starts the execution under that name, both
+    in step 8 "start-execution" (cited by name, not line number, because
+    infra-engineer edits that script); a Step Functions standard
+    workflow is understood to refuse a second execution with a name already
+    used, so the script would exit 1 at step 8 start-execution, before any
+    EMR step runs. In that case no record is written (the ERR trap handler,
+    the function sc_on_err, calls sc_write_record only after an execution
+    ARN exists), and the repeat
+    observes NOTHING about Hadoop requireFresh (open item F4); Hadoop
+    idempotency is then reported as NOT EXERCISED. If instead the execution
+    starts, the outcome, the run-events record and the output object
+    checksums before and after are recorded whatever they are, and the step
+    2 record is compared with its archived copy.
+  step_3_informative_outcomes: >-
+    Informative about Step Functions name reuse only: exit 1 at step 8 with
+    the AWS error text recorded, step 2's local record byte-identical to its
+    archived copy, and output object count and sha256 unchanged. Informative
+    about Hadoop idempotency only: an execution that starts and reaches
+    SUCCEEDED or FAILED, with output checksums before and after. Not
+    informative about either: any exit 2 refusal, or exit 1 before step 8;
+    such a result is kept and reported as a failed step.
+  queue_read: >-
+    The run-events records are read by the human or by a registered script.
+    This manifest names no raw AWS command.
+metrics:
+  required_counts:
+    - executions_started
+    - executions_failed
+    - executions_succeeded
+    - run_events_records_by_status
+    - dead_letter_queue_depth_before_and_after
+    - output_object_count_and_sha256_after_each_step
+    - recovery_counts_versus_experiment_a_scale_1k
+  performance:
+    - time_from_start_to_failure_seconds
+    - time_from_failure_record_to_recovery_success_seconds
+    - cluster_window_extension_minutes
+    - estimated_cost_usd_from_window_minutes
+  timestamps: synchronized_utc
+  runs_per_size: 1
+  summary: one run of each step; report each observed status and exit code; no rate or average is computed
+  raw_result_location: target/experiment-runs/<experiment_id>-<UTC timestamp>/ and target/pipeline-runs/<runId>-hadoop.json per step
+  raw_archiving: >-
+    Read from the scripts/archive-evidence.sh header and code on 2026-11-13,
+    not run (that script has never been run and is not registered). It copies
+    every regular file under target/experiment-runs/ to find depth 4 (the run
+    directory and at most two sub-directory levels below it; deeper files are
+    not listed at all), and every *.json file directly in target/pipeline-runs/
+    (depth 1 only), each with a sha256 line in MANIFEST.sha256 of the archive.
+    Not copied, and so without a MANIFEST.sha256 line: a file larger than
+    SC_OPS_EVIDENCE_MAX_FILE_BYTES (default 52428800 bytes), listed
+    SKIPPED-TOO-LARGE in INDEX.txt; a symbolic link, listed
+    SKIPPED-NOT-REGULAR; Terraform plan or state files and secret-class
+    names, listed SKIPPED-EXCLUDED. CloudWatch metric exports and queue
+    depths are listed MISSING by that script (it makes no cloud call); they
+    count as raw results here only if saved as files in the run directory.
+    Each archive is a new directory, so the step 2 record archived before
+    step 3 (commands.step_3_precondition) is not overwritten by a later
+    archive. A secret-shape pattern hit fails the archive (exit 6), and then
+    step 3 is NOT RUN. The collection-time sha256 is the only checksum of a
+    skipped file.
+  checksum_rule: every raw file gets a sha256 at collection; raw files are never edited
+expected_result_form: >-
+  A three-row table (failure, recovery, repeat): run id, exit code, execution
+  status, run-events record status, output checksums, seconds. Then a list of
+  the spec behaviours with EXERCISED or NOT EXERCISED and the evidence path.
+stopping_rule:
+  - Do not start until the human approves this manifest file by its sha256 and the cost ceiling below.
+  - Stop if the forecast total project charges would reach USD 25 or this experiment's estimate reaches cost_limit_usd.
+  - Stop when the cluster window extension reaches 30 minutes, with steps incomplete.
+  - Run each step once; no retry of the failure step; one documented retry of step 2 only, with a new run id.
+  - If step 1 does not fail (exit 0), stop and report: the injection did not work, and no recovery claim is made.
+  - Step 1 is expected to exit 6. Stop the experiment on exit 1 of step 1 or step 2 (unexpected command failure), on exit 6 of step 2 (the recovery execution ended in a final status other than SUCCEEDED), and on exit 7 of any step (the wait timed out and the execution is still running; tell the human at once, see failure_handling); keep and report the record. The one documented retry of step 2 (below) needs a new human decision after an exit 6 or 7.
+  - Do not start step 3 before step 2's provenance record is archived with its sha256 (commands.step_3_precondition). An exit 1 of step 3 at start-execution is an expected result and ends the experiment; it is not retried.
+  - The 30-minute extension cap is a human stop rule; no code enforces it (see cost_limit_basis).
+failure_handling: >-
+  Every step is kept and reported, including an unexpected success of step 1
+  and an exit 7 (the human is told at once; the execution may still run).
+cost_limit_usd: 0.50
+cost_limit_basis: >-
+  PROPOSED ceiling for the human to set; not a measurement. Marginal cost
+  inside experiment A's mapreduce window: at most 0.5 h extension x about USD
+  0.745 per cluster-hour plus 0.5 h x USD 0.02 endpoint = about USD 0.38, from
+  the Phase 12 ESTIMATES in docs/infrastructure.md section 7 (prices
+  UNVERIFIED). Run alone, without A's window, it would also pay a cluster
+  start and idle (about 0.75 h more, about USD 0.56) and the ceiling must be
+  raised by the human. The 0.5 h extension cap is a HUMAN STOP RULE, not a
+  code bound: --timeout-seconds 1800 only ends the script's wait (exit 7);
+  run-bounded-pipeline.sh does not stop the execution (the --timeout-seconds
+  item of the "Bounds" block of its header, and the "Exit codes" line).
+  The code-bounded worst case of one hung hadoop execution is the Phase 12
+  figure in docs/infrastructure.md section 7 (mapreduce cluster 4.75 h,
+  about USD 3.54, plus the endpoint), and it holds only if a Step Functions
+  timeout cancels the EMR step (UNVERIFIED); otherwise the cluster bills
+  about USD 0.75 per hour until a human acts.
+region: us-east-2
+resource_limits:
+  emr_primary: 1 x m5.xlarge (the mapreduce cluster of experiment A)
+  emr_core: 2 x m5.xlarge
+  emr_task_groups: 0
+  emr_scaling: none
+  execution_timeout_seconds_per_step: 1800
+  neptune: not used
+  fargate: not used
+fixture_versus_real: Real data only for the recovery run; the failure run reads no data.
+limitations:
+  - Dead-letter behaviour is not exercised (no registered queue reader).
+  - One failure kind only (missing input); no worker termination, poison message or downstream throttling.
+  - Idempotency of a repeated run id is observed, not asserted, because of open item F4; if Step Functions refuses the reused execution name (the likely outcome, UNVERIFIED), Hadoop idempotency is NOT EXERCISED. Testing it would need a different execution name for a repeated run id, which is a script change for infra-engineer.
+  - Blocked before any run on the same open items as experiment A, including B-UPLOAD (cohort upload with sha256 verification, infra-engineer, Phase 15).

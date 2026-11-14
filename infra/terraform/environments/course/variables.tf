@@ -502,9 +502,12 @@ variable "services_image_tag" {
 variable "services_desired_count" {
   description = "Desired task count of the one services service."
   type        = number
-  # Default 0: the service is not reachable as built (loopback-only bind)
-  # and Main needs an export directory and a token; a running task only costs
-  # money (about USD 0.025 per hour, UNVERIFIED). Set 1 for a smoke window.
+  # Default 0: the service is not reachable as built (no load balancer or
+  # ingress; services_container_command is empty; the image carries no export
+  # or configuration; the bind is configurable by --bind-host with
+  # --allow-non-loopback-bind) and Main needs an export directory and a
+  # token; a running task only costs money (about USD 0.025 per hour,
+  # UNVERIFIED). Set 1 for a smoke window.
   default = 0
 }
 

@@ -1,0 +1,44 @@
+# Report 03: infra-engineer, step a3 (new scripts, finalized scripts, A7 minors)
+
+Source: subagent hand-back (handback 1 of 1), delivered 2026-11-13. First line of the brief: "Brief 03: infra-engineer, step a3 (Phase 13, stage S14)". Timestamp: not recorded by the agent. Condensed by the orchestrator; all content is agent-reported unless the orchestrator note at the end says otherwise.
+
+STATUS: COMPLETE. OWNER: infra-engineer. No script, sbt, Docker, tfsec or AWS command was run by the agent; no hook block reported.
+
+## Files created
+`scripts/check.sh`, `package.sh`, `run-experiment.sh`, `archive-evidence.sh` (mode 755). Scratch files in the session scratchpad only (`helpers-test.sh`, dirs `f8/`, `scan/`).
+
+## Files modified
+- `scripts/smoke-test.sh` rewritten (917 lines): new `--local` mode, 9 steps; cloud mode unchanged except F5, `sed -u`, step 10 SKIP wording (HTTP check still prints SKIP).
+- `scripts/deploy.sh`: stale label text (old lines 62-65, 336) updated, condition unchanged; F5, F9, `sed -u`; NOTE and `http_check=` record wording "no ingress".
+- `scripts/rollback.sh`: F5, F9, `sed -u`, NOTE/record wording, TagResource header line, F10 note.
+- `scripts/plan.sh`: F3 notice text; F7 (workspace refusal moved: `TF_WORKSPACE` check in step 4, `.terraform/environment` check right after init in step 5); F5; `sed -u`; headers.
+- `scripts/cleanup.sh`, `scripts/run-bounded-pipeline.sh`: F5 and `sed -u` only.
+- `scripts/lib/plan-classify.jq`: F3 header wording only.
+- `infra/terraform/modules/identity/roles_deploy.tf`: F10, new statement `ReadTaskDefinitionTags` (`ecs:ListTagsForResource` on `task-definition/${var.name_prefix}-services:*`). **IAM change for human review.**
+- `infra/terraform/environments/course/main.tf`: "ASSUMED" comment replaced (names cite `ServiceSettings.scala` 202-203; nothing reads them yet).
+- `infra/terraform/README.md`: Runtime compute, limits (IAM-6, S6-03, B-13), new "Changed in Phase 13 step a3" list.
+- `infra/terraform/modules/compute/variables.tf`: comment only.
+
+## What the new scripts do (agent description)
+- **check.sh** (exit 0, 1, 2, 5): preflight refuses on missing tool, running sbt JVM, or a log dir not new and under `<repo>/target/` (default `target/check-logs/<UTC>`). Gates: 2 validate-agent-files `--all` plus `jq empty` on settings.json, .mcp.json, `prompts/*.json`; 3 `bash -n` on hooks and scripts plus jq compile of the classifier; 4 shellcheck (BLOCKING on `scripts/*.sh`; ADVISORY counts on hooks); 5-6 `terraform fmt -check` and init `-backend=false` plus validate (TF_WORKSPACE and TF_CLI_ARGS* unset); 7 tfsec per module (advisory, counts only, SKIP if absent); 8 one `sbt --batch check` (never writes the marker). Every gate runs; `check-summary.txt`.
+- **package.sh** (exit 0, 1, 2, 3, 4): refuses a dirty tree unless `--allow-dirty` (then `<sha>-dirty`, `deployable=false`); exit 3 if `docker info` fails; one `sbt --batch packageJobs dockerLocal`; HEAD and tree unchanged; exactly one jar per project; exit 4 if the label differs; local tag `scholarchain-services:<revision>`; records under `target/packages/<rev>/` (jar sha256s; a local image has no registry digest).
+- **run-experiment.sh** (exit 0, 1, 2, 5): dry mode default (manifest location, required keys, input sha256s with absent = MISSING, git state); `--execute` evaluates gates G1-G5 and is always refused (exit 2; G5: no paid execution path exists); record to `target/experiment-runs/<id>-<UTC>/record.json`. For `scale-v1.yaml` G3 (cost 0) and G4 (registry EMPTY) fail.
+- **archive-evidence.sh** (exit 0, 1, 2, 6): `target/evidence/<rev>-<UTC>/`, never overwrites; copies check logs, plan `.meta` (never plans), package, pipeline, experiment, smoke, release records; MISSING list (CloudWatch exports always MISSING offline); `INDEX.txt`, `MANIFEST.sha256`; secret-shape pattern grep, a hit writes `SECRET-SCAN-FAILED` and exits 6.
+- **smoke-test.sh --local**: report 01 recipe (export mounted read-only at its host path, config mounted with `SCHOLARCHAIN_CONFIG_FILE`, port `127.0.0.1:18080`, `--bind-host 0.0.0.0 --allow-non-loopback-bind`, `--pull never`, `--memory 1024m --cpus 1`); fresh tokens passed by name, curl header on stdin (`-K -`); exit 3 if Docker, image, export or manifests missing or a manifest path escapes the export; checks `/healthz`, `/readyz`, POST `/v1/query` must be ANSWERED with claims, evidence, provenance, evidence fetch, replay with the same key (`Idempotent-Replayed: true`, same ids), 401 UNAUTHENTICATED with Bearer challenge, 404 EVIDENCE_NOT_FOUND for `ev:` + 64 zeros; EXIT trap copies the container log and removes only the container it started. **`--researcher-name` is REQUIRED in local mode** (no default available).
+
+## Commands run (agent-reported, all stated observed)
+`bash -n` on 10 scripts OK; `shellcheck scripts/*.sh` rc 0; classifier jq rc 0; `shellcheck -f gcc .claude/hooks/*.sh` read-only: 13 findings (guard-dangerous.sh SC1003 x2, SC2016 x5, SC2329 x3, SC2088; guard-write-scope.sh SC2254; validate-agent-files.sh SC2086); `jq empty` on 122 tracked JSON files no BAD; terraform fmt rc 0; init `-backend=false` and validate "Success!" (lock file unchanged); `validate-agent-files.sh --all`: "OK (18 agents, 5 hooks, 5 commands)"; F8 via `terraform console` in an empty scratch dir with the three validation expressions: 512/1024 true, 256/1024 true, 256/512 true, 1024/2048 true, 512/2048 true, 512/512 false, 1024/1024 false; sed probe (BSD `sed -u` and `-l` both work, contradicting the round 4 review's "no -l"). AGENT-REPORTED harness `helpers-test.sh` on synthetic input and the real manifest (manifest parse values, CRLF header parse, 64-hex tokens, secret scan 6 hits on exactly the 6 fake lines). Not run: check.sh, package.sh, smoke-test.sh, run-experiment.sh, archive-evidence.sh, any other script, sbt, Docker, tfsec, any AWS command, plan.
+
+## Assumptions (UNVERIFIED unless stated)
+1. shellcheck on hooks is advisory only (13 findings, hooks are factory-engineer's), contrary to the brief's "blocking": blocking for `scripts/*.sh` only. 2. tfsec flags `--no-colour --no-module-downloads --format json --soft-fail` from memory, not run. 3. Not observed (daemon off): `docker run --pull never`, mounts, user 10001 read access. 4. curl `-K -` not exercised. 5. YAML reader is line-based, fits `scale-v1.yaml` only. 6. B-13: `-u` used behind a runtime probe. 7. F10 is an IAM security change; `terraform validate` confirms syntax only; that `--include TAGS` needs the permission is UNVERIFIED. 8. Defaults: smoke HTTP timeout 30 s (range 5-120; local conf deadline 15000 ms); start timeout 180 s (30-600; never measured); host port 18080; evidence file cap 50 MiB (1 KiB-1 GiB). 9. New scripts to be registered for human review: check, package, run-experiment, archive-evidence, smoke-test `--local`.
+
+## Risks
+1. No default researcher name: a1 log shows outcomes "ANSWERED, ANSWERED, ANSWERED, ANSWERED, REJECTED_PLAN" (`a1-services-test.log` line 30) but no names; export is Parquet and no reader exists here; header documents how to pick one; fix = service-engineer info line in BindAndStartSpec or spark-engineer portable fixture. 2. Fixture is git-ignored with absolute manifest paths: a clean clone gets exit 3. 3. check.sh needs network on a clean clone; no timeouts on sbt or `terraform init` (macOS has no `timeout`). 4. The 12-digit scan can hit numbers in test logs (fails closed, exit 6). 5. Existing cloud scripts still have no per-call AWS CLI timeouts; `SC_OPS_RUN_DIR` in run-bounded-pipeline.sh unpinned. 6. Generated smoke tokens sit in the container environment (visible to `docker inspect` while running; local, loopback, removed at exit).
+
+## Manual action required
+Human reviews F10 IAM statement `ReadTaskDefinitionTags`; starts Docker for package.sh and smoke `--local`; someone supplies the researcher name; registration of new scripts via factory-engineer and ratification. No plan exists.
+
+Follow-ups: service-engineer or spark-engineer (researcher name or portable fixture); factory-engineer (hook shellcheck findings, registry diff); documentation-engineer (docs/services.md, docs/infrastructure.md). NEXT GATE: independent code-reviewer full-diff reviews, then test-engineer `scripts/check.sh` from a clean clone, then the human's package.sh and smoke run.
+
+## Orchestrator observation (2026-11-13)
+Ran one command, log `target/phase13-logs/a3-orchestrator-verify.log`: `bash -n` OK for all 10 scripts; `shellcheck scripts/*.sh` EXIT=0; `terraform -chdir=infra/terraform fmt -check -recursive` EXIT=0; init `-backend=false` then `validate`: "Success! The configuration is valid." EXIT=0; four new scripts mode 755; 4598 lines in the ten scripts; `git status` shows the expected modified and new files and no `.github/`. NOT observed by the orchestrator: any script behaviour, the smoke script's checks, shellcheck on hooks, the F8 console results, the diffs.

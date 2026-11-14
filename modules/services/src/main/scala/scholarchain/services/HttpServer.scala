@@ -69,12 +69,17 @@ object HttpServer {
       .withFallback(ConfigFactory.defaultReference())
   }
 
-  /** Binds the routes on the loopback address of `settings`; refuses any other host. */
+  /**
+   * Binds the routes on `settings.bindHost`: a loopback address, or a literal non-loopback address
+   * only with `settings.allowNonLoopbackBind` ([[ServiceSettings.bindErrors]]). Any other host is
+   * refused here too, whatever validated the settings before.
+   */
   def bind(
       composition: ServiceComposition,
       settings: ServiceSettings
-  )(using system: ActorSystem): Future[Http.ServerBinding] =
-    if (!ServiceSettings.LoopbackHosts.contains(settings.bindHost))
-      Future.failed(new IllegalArgumentException("the services bind to a loopback address only"))
+  )(using system: ActorSystem): Future[Http.ServerBinding] = {
+    val refused = settings.bindErrors
+    if (refused.nonEmpty) Future.failed(new IllegalArgumentException(refused.mkString("; ")))
     else Http().newServerAt(settings.bindHost, settings.bindPort).bind(composition.routes.route)
+  }
 }

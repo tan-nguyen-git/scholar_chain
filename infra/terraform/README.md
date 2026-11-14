@@ -305,8 +305,11 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   control; batch work scales on EMR.
 - Secrets by ARN through the execution role: `SC_API_QUERY_TOKEN` (the services
   bearer token, `docs/services.md` section 7), and `ANTHROPIC_API_KEY`,
-  `VOYAGE_API_KEY` (ASSUMED names; no provider client exists yet). No value is
-  in Terraform, the plan or the ECS API.
+  `VOYAGE_API_KEY` (the names equal the services constants
+  `ServiceSettings.AnthropicKeyEnv` and `VoyageKeyEnv`, `ServiceSettings.scala`
+  lines 202-203, Phase 13 step a1; nothing reads them yet, because `Main` wires
+  the local rule model, not a provider client). No value is in Terraform, the
+  plan or the ECS API.
 - Plain environment: the infrastructure-derived core configuration keys
   (`SCHOLARCHAIN_STORAGE_*`, `SCHOLARCHAIN_DYNAMODB_*`, `SCHOLARCHAIN_S3_VECTORS_*`,
   application keys, and the Neptune endpoint and port when enabled). The other
@@ -316,13 +319,20 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   so these S3, DynamoDB, vector and Neptune variables are set on the task but
   not consumed until Phase 13 (round 4, C-11; `docs/infrastructure.md` also
   says so).
-- **NOT REACHABLE AS BUILT.** `HttpServer.bind` refuses every host except
-  loopback (`docs/services.md` 4.4 and 17.1 item 1), so no load balancer,
-  target group or ingress rule is created. Phase 13 BLOCKED-ON service-engineer
-  (bind-host switch behind a fronting load balancer, or Pekko HTTP 1.4.x).
-  Also open for Phase 13: `Main` needs `--export-dir` (a local directory) and
-  `--spark-run`, and the image carries no export; `services_container_command`
-  is empty, so a started task exits 2.
+- **NOT REACHABLE AS BUILT.** No load balancer, target group or ingress rule
+  is created. Since Phase 13 step a1, `Main` can bind a literal non-loopback
+  address with `--bind-host <address> --allow-non-loopback-bind`. That opt-in
+  serves plain HTTP, and the bearer token is NOT the only gate to reason
+  about: `/healthz` and `/readyz` need no token, and repeated `/readyz` calls
+  can open a downstream circuit breaker (`docs/services.md` 17.1 item 4);
+  every other route needs a bearer token (`Main.NonLoopbackWarning`, which the service prints on
+  such a bind, and `docs/services.md` section 4.4). `docs/services.md` 17.1
+  item 1 still asks for a fronting load balancer or Pekko HTTP 1.4.x before
+  any exposure.
+  `Main` still needs `--export-dir` (a local directory) and `--spark-run`, the
+  image carries no export, and `services_container_command` is empty, so a
+  started task exits 2. The HTTP smoke checks run against a LOCAL container
+  only (`scripts/smoke-test.sh --local`).
 - Internal discovery: none. One service has no peers; Cloud Map would add a
   private hosted zone for nothing.
 - Deployment (repair 1, S6-01): Terraform registers every task-definition
@@ -339,8 +349,11 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   the profile at it, note that `rollback.sh` registers a revision with tags;
   since round 4 (A3-3) the role holds `ecs:TagResource` on revisions of the
   services family, only with `ecs:CreateAction = RegisterTaskDefinition`
-  (whether ECS needs it is UNVERIFIED offline), and that `terraform output`
-  needs state access the role does not have.
+  (whether ECS needs it is UNVERIFIED offline), and since Phase 13 (F10)
+  `ecs:ListTagsForResource` on the same family, for the `describe-task-definition
+  --include TAGS` read in `rollback.sh` step 6 (that the read needs it is
+  UNVERIFIED AWS behaviour), and that `terraform output` needs state access the
+  role does not have.
 
 ## Workflow and messaging (step a3)
 
@@ -679,6 +692,83 @@ the services desired count still off by default.
 
 ## Limits and recorded review items (Phase 12 review, repair 1)
 
+Changed in Phase 13 repair round 3 (re-review reports 21 and 23; no cloud
+call, no script run except `scripts/tests/run-script-tests.sh`, which now
+executes `archive-evidence.sh` on synthetic trees only):
+
+- [R1-N1, R1-N3] `archive-evidence.sh` reads `git_sha=`, `tree=` and
+  `failed_blocking_gates=` from the chosen `check-summary.txt` and labels every
+  gathered record with the commit it names; a check of another commit
+  (CHECK-LOG-REVISION-MISMATCH), a failed check (CHECK-FAILED) or a failed
+  directory listing (LIST-ERROR) is indexed and ends the script with the new
+  exit 8 (archive kept, marked EVIDENCE-PROBLEM). The script header lists what
+  is and is not checked.
+- [R1-N2] The tool check of `deploy.sh`, `rollback.sh`,
+  `run-bounded-pipeline.sh` and `smoke-test.sh` (cloud mode) uses `type -P`,
+  so a missing AWS CLI is refused with exit 2 again (the `aws()` function of
+  `aws-bounds.sh` had hidden it from `command -v`).
+- [R1-N8, R1-N9, R1-N10] A symbolic-link intermediate directory in a manifest
+  input path is refused; an evidence directory that overlaps a gathered source
+  is refused; `*.tfvars` files are never archived; the secret scan also
+  matches AWS session token assignments and 64-hex values next to a token,
+  bearer, secret, api_key or password name (a bare 64-hex value is not
+  matched: every sha256 has that shape).
+- Theme 3 findings 2 and 3: comments no longer give "loopback-only bind" as the
+  reason the service is unreachable (comment and text changes only).
+
+Changed in Phase 13 repair round 1 (review reports 11 and 13; no cloud call,
+no script run except `scripts/tests/run-script-tests.sh`):
+
+- [T1-M1, T1-m1] The `archive-evidence.sh` secret scan moved to
+  `scripts/lib/secret-scan.sh`: the 12-digit account rule runs after canonical
+  UUIDs are masked (run ids no longer match), grep errors fail the script
+  (exit 7) instead of reading as 0 hits, every file is read as text, and AWS
+  secret-key assignments, `Authorization: Bearer`, JWTs and an ASSUMED Voyage
+  key shape (`pa-`, UNVERIFIED) were added.
+- [T1-M2] `deploy.sh` and `rollback.sh` write `image_digest=` (the ECR digest)
+  into their records; `archive-evidence.sh` lists it in `INDEX.txt`.
+  UNOBSERVED (no cloud call).
+- [T1-M3] One shared preamble, `scripts/lib/aws-bounds.sh`: AWS CLI connect
+  10 s and read 30 s per attempt, reads at most 3 attempts, every other call
+  1 attempt; `terraform plan -lock-timeout=0s`. AWS behaviour UNVERIFIED
+  offline; the file lists what is not bounded.
+- [T1-m5] `terraform init -lockfile=readonly` in `check.sh`, `plan.sh` and
+  `cleanup.sh` (`target/phase13-logs/r1-infra/terraform-init-lockfile-readonly.log`:
+  `-backend=false -lockfile=readonly` on the course root, exit 0, lock file
+  unchanged).
+- [T1-m2, T1-m6, T3-F1] `archive-evidence.sh --check-log-dir` needs a
+  `check-summary.txt` and refuses `target/terraform-plans`; raw experiment
+  files and smoke response files are archived with checksums.
+- [T1-m3, T1-i4, T3-F7, T3-F12] `run-experiment.sh`: inputs paired per
+  mapping, quotes removed, MISSING with a declared sha256 fails, secret-pattern
+  paths refused, `execution_scope: local_only` allows cost 0 in gate G3,
+  `human_approval_required` and `production_commit` checked.
+- [T1-M4] `scripts/tests/run-script-tests.sh`, run by `check.sh` gate 9.
+
+Changed in Phase 13 step a3 (round 4 minors, re-review report 31):
+
+- [F3] The classifier header and the `plan.sh` notice now say that only
+  CloudWatch alarms reach PROTECTION-REMOVED (budget and EBS default deletes
+  are STATEFUL-REFUSED).
+- [F5] Every script refuses (exit 2) outside a git work tree instead of
+  running `cd ""`.
+- [F7] `plan.sh` refuses a non-default workspace in steps 4 and 5, before any
+  plan is saved.
+- [F8] The default pair 512 CPU and 1024 MiB passes the three validation
+  expressions of `modules/compute`. Step a3 reported this from a `terraform
+  console` run in an empty directory (agent-reported, no log). Repair round 1
+  re-ran the same three expressions in an empty directory and logged them
+  (`target/phase13-logs/r1-infra/probes.log`, 2026-11-13, Terraform 1.17.2,
+  darwin arm64): 512 with 1024 `true`, 512 with 512 `false`, 1024 with 1024
+  `false`, 256 with 1024 `true`. Whether AWS Fargate accepts the pair is still
+  UNVERIFIED offline.
+- [F9] `SC_OPS_RELEASE_DIR` must resolve under `<repo>/target/`, checked in
+  step 1 of `deploy.sh` and `rollback.sh`.
+- [F10] The optional deployment role grants `ecs:ListTagsForResource` on the
+  services task-definition family (for `rollback.sh` step 6; UNVERIFIED AWS
+  behaviour). A security change for the human's review.
+- [B-13] See below.
+
 Recorded in round 4 (fresh review, reports 24 to 26; not changed):
 
 - [A-R6] The deployment role could drop `RegisterTaskDefinition` if rollback
@@ -704,9 +794,16 @@ Recorded in round 4 (fresh review, reports 24 to 26; not changed):
   environment (error text UNVERIFIED). `TF_CLI_ARGS*` are not cleared.
 - [B-12] A category approval token also allows a replacement of the covered
   resources, exactly like a deletion.
-- [B-13] The plan output passes through `sed` into `tee`; BSD `sed` buffers into a
-  pipe, so the output can appear in chunks and buffered text is lost on SIGINT.
-  The output is not hidden.
+- [B-13] The plan output passes through `sed` into `tee`; `sed` buffers into a
+  pipe, so the output could appear in chunks and buffered text was lost on
+  SIGINT. Phase 13: every script's mask now runs `sed -u` (unbuffered) when a
+  start-up probe shows the local `sed` accepts it; otherwise it falls back to
+  the old buffered `sed -E`. The output is not hidden either way. That the
+  macOS `sed` accepts `-u` was agent-reported in step a3 without a log;
+  repair round 1 ran the same probe and logged it
+  (`target/phase13-logs/r1-infra/probes.log`, 2026-11-13: `/usr/bin/sed`,
+  Darwin 24.6.0 arm64, output `y`, exit 0). GNU `sed` documents `-u`; not run
+  here.
 - [A3-6] Interface endpoints have no endpoint policy (see the network section).
 
 Recorded, not changed in this round (finding id in brackets):
@@ -719,7 +816,8 @@ Recorded, not changed in this round (finding id in brackets):
   per hour while enabled).
 - [N9] No VPC flow logs (see the network section).
 - [IAM-6] Secret injection is by ARN only; the Anthropic and Voyage variable
-  names are ASSUMED until Phase 13.
+  names match the services constants since Phase 13 step a1 (see "Runtime
+  compute"); no provider client reads them yet.
 - [IAM-7] The Neptune bulk-loader trust (`rds.amazonaws.com`) has no
   SourceAccount or SourceArn condition (support on this path UNVERIFIED; misuse
   needs PassRole in this account).
@@ -749,8 +847,23 @@ Recorded, not changed in this round (finding id in brackets):
 - [P8-17] `compute.reachable = false` is a hard-coded literal that Phase 13 must
   change.
 - [F4] Hadoop `JobMain` is a local-runner CLI (see "EMR placement").
-- [S6-03] `deploy.sh --skip-build` is refused until `packaging/Dockerfile`
-  carries an `org.opencontainers.image.revision` label (build-engineer).
+- [S6-03] `deploy.sh --skip-build` accepts only an image whose
+  `org.opencontainers.image.revision` label equals HEAD. Since Phase 13 step a2
+  `packaging/Dockerfile` sets the label (`sbt dockerLocal`: HEAD for a clean
+  tree, `<sha>-dirty` or `unknown` otherwise), so an image from a dirty tree is
+  refused. Observed 2026-11-13 for a DIRTY tree only: `scripts/package.sh
+  --allow-dirty` built the image and read its label. Cited by name:
+  `target/phase13-logs/package.log` is the FOURTH `package.sh` run (21:21Z,
+  after repair round 1); its `[info] dockerLocal: built
+  scholarchain-services:local, org.opencontainers.image.revision=...-dirty`
+  line names the label `29f010ac17b853f7e6630aa2670913b9d665236d-dirty`, its
+  line 84 is `SCHOLARCHAIN RESULT package.sh OK exit=0 ... deployable=false`
+  and its line 85 is `EXIT=0`. The first three runs were overwritten in that
+  log and survive only in `docs/agent-runs/phase-13/STATE.md`, which also
+  records the orchestrator's `docker image inspect` of the label (section
+  "package.sh run"). No clean-tree
+  image has been built, and `deploy.sh --skip-build` has never run, so the
+  refusal itself is read from code, not observed.
 
 Cross-owner items (not infra-engineer's to change): F3 and F8 (spark-engineer:
 settable `LoadNames`), F4 (hadoop-engineer: cluster entry point), F7 and P8-06

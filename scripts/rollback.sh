@@ -18,7 +18,8 @@
 # environment, secrets (ARNs), roles and size stay as they are now. This
 # script registers that revision itself; it is not in Terraform state
 # (S6-11), stays registered after cleanup, and needs ecs:TagResource if run
-# under the optional deployment role (UNVERIFIED; the role does not grant it).
+# under the optional deployment role (UNVERIFIED; granted since round 4, A3-3,
+# only as part of RegisterTaskDefinition).
 #
 # Steps: 1 preflight  2 clean tree  3 approval  4 read outputs  5 image exists
 #        6 register revision  7 update service  8 wait stable  9 verify revision  10 record
@@ -37,8 +38,20 @@
 #                           (default AWS_PROFILE); the value is never printed
 #   SC_OPS_TF_DIR           default <repo>/infra/terraform/environments/course
 #                           (read with `terraform output` only)
-#   SC_OPS_RELEASE_DIR      default <repo>/target/releases
+#   SC_OPS_RELEASE_DIR      default <repo>/target/releases; must resolve under
+#                           <repo>/target/ (checked in step 1, before anything
+#                           changes; Phase 13, F9)
 #   TF_VAR_allowed_account_ids    REQUIRED: the caller account must be in it
+#
+# Rollback record (step 10, target/releases/rollback-<UTC>-<sha>.txt): the
+# SHAs rolled back to and from, image (repository:tag), image_digest (the ECR
+# digest sha256:<64 hex> of the rollback tag, read in step 5; Phase 13 repair
+# round 1, T1-M2; UNOBSERVED, no cloud call has run), revisions, Region,
+# counts. No ARN or account ID.
+#
+# Deployment role (Phase 13, F10): the `--include TAGS` read in step 6 needs
+# ecs:ListTagsForResource (UNVERIFIED AWS behaviour); the optional deployment
+# role grants it on this environment's services task-definition family only.
 #
 # Exit codes: 0 rolled back and verified; 1 unexpected command failure (the
 # command's own code is printed); 2 refused; 4 deployed revision does not match.
@@ -78,13 +91,32 @@ sc_on_err() {
 }
 trap 'sc_on_err "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
+# Phase 13 repair round 1 (T1-M3, human decision D1): the shared AWS CLI and
+# Terraform bounds (connect 10 s, read 30 s, reads at most 3 attempts, every
+# other call, including register-task-definition and update-service, 1
+# attempt; AWS behaviour UNVERIFIED offline). Every `aws` call below goes
+# through its aws() function. NOT bounded: the ECS waiter as a whole.
+SC_LIB_BOUNDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib/aws-bounds.sh"
+[ -f "$SC_LIB_BOUNDS" ] || sc_fail "scripts/lib/aws-bounds.sh not found" 2
+# shellcheck source=/dev/null
+. "$SC_LIB_BOUNDS"
+
+# Phase 13 (B-13): sed block-buffers into a pipe. `-u` (unbuffered) is
+# accepted by the macOS sed (observed 2026-11-13,
+# target/phase13-logs/r1-infra/probes.log) and by GNU sed (documented); it is
+# used only when this probe shows the local sed accepts it.
+SC_SED_OPTS=(-E)
+if printf 'x\n' | sed -u -E -e 's/x/y/' >/dev/null 2>&1; then
+  SC_SED_OPTS=(-u -E)
+fi
+
 sc_mask_account() {
   # Account-ID contexts only (repair 1, S6-04): ARNs, ECR registry hosts, the
   # word account followed by the number, account_id / owner_id / registry_id
   # attributes (any case), and quoted standalone 12-digit values (repair 2,
   # N-C1). Each rule needs a non-alphanumeric character or a quote right after
   # the 12 digits, so hex SHAs and sha256 values are never touched.
-  sed -E \
+  sed "${SC_SED_OPTS[@]}" \
     -e 's/(arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:)[0-9]{12}/\1<account>/g' \
     -e 's/(amazonaws\.com\/)[0-9]{12}(\/)/\1<account>\2/g' \
     -e 's/(^|[^0-9A-Za-z])[0-9]{12}(\.dkr\.ecr\.)/\1<account>\2/g' \
@@ -147,16 +179,52 @@ sc_is_sha "$SC_PREVIOUS_SHA" || sc_fail "--previous-sha must be a full 40-charac
 
 # ---------------------------------------------------------------- 1 preflight
 sc_step 1 preflight
+# Repair round 3 (R1-N2): `type -P` finds an executable FILE on PATH only.
+# `command -v aws` always succeeds once scripts/lib/aws-bounds.sh has defined
+# the aws() function, so it could never refuse a missing AWS CLI.
 for tool in git terraform jq aws; do
-  command -v "$tool" >/dev/null 2>&1 || sc_fail "required tool not found on PATH: $tool" 2
+  type -P "$tool" >/dev/null 2>&1 || sc_fail "required tool not found on PATH: $tool" 2
 done
 # Round 4 (B-10): the repository is the one this script lives in; a different
 # current directory (another clone) is refused, so the checks, the build and
 # the classifier always belong to the same tree.
+# Phase 13 (F5): outside any git work tree `git rev-parse` fails; that is
+# refused (exit 2) instead of running `cd ""`.
 SC_SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-SC_REPO_ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+SC_TOPLEVEL="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" || SC_TOPLEVEL=""
+[ -n "$SC_TOPLEVEL" ] || sc_fail "the current directory is not inside a git work tree; run this script from inside its own repository (${SC_SCRIPT_ROOT})" 2
+SC_REPO_ROOT="$(cd "$SC_TOPLEVEL" && pwd -P)"
 [ "$SC_REPO_ROOT" = "$SC_SCRIPT_ROOT" ] || sc_fail "the current directory is in a different repository (${SC_REPO_ROOT}) than this script (${SC_SCRIPT_ROOT}); run it from inside its own repository" 2
 export AWS_PAGER=""
+# Phase 13 (F9): the record directory is pinned under target/ and checked
+# here, before any change.
+SC_RELEASE_DIR="${SC_OPS_RELEASE_DIR:-${SC_REPO_ROOT}/target/releases}"
+case "$SC_RELEASE_DIR" in
+  /*) ;;
+  *) SC_RELEASE_DIR="$(pwd -P)/${SC_RELEASE_DIR}" ;;
+esac
+case "/${SC_RELEASE_DIR}/" in
+  */../* | */./*) sc_fail "SC_OPS_RELEASE_DIR must not contain . or .. path segments" 2 ;;
+esac
+case "${SC_RELEASE_DIR}/" in
+  "${SC_REPO_ROOT}/target/"*) ;;
+  *) sc_fail "SC_OPS_RELEASE_DIR must be under ${SC_REPO_ROOT}/target/" 2 ;;
+esac
+# Finding T1-i1: the nearest existing ancestor is resolved and checked before
+# mkdir -p, so no directory is created through a symbolic link outside target/.
+SC_ANCESTOR="$SC_RELEASE_DIR"
+while [ ! -d "$SC_ANCESTOR" ]; do SC_ANCESTOR="$(dirname "$SC_ANCESTOR")"; done
+SC_ANCESTOR="$(cd "$SC_ANCESTOR" && pwd -P)"
+case "${SC_ANCESTOR}/" in
+  "${SC_REPO_ROOT}/" | "${SC_REPO_ROOT}/target/"*) ;;
+  *) sc_fail "SC_OPS_RELEASE_DIR resolves outside ${SC_REPO_ROOT}/target/ (symbolic link?)" 2 ;;
+esac
+mkdir -p "$SC_RELEASE_DIR"
+SC_RELEASE_DIR="$(cd "$SC_RELEASE_DIR" && pwd -P)"
+case "${SC_RELEASE_DIR}/" in
+  "${SC_REPO_ROOT}/target/"*) ;;
+  *) sc_fail "SC_OPS_RELEASE_DIR resolves outside ${SC_REPO_ROOT}/target/ (symbolic link?)" 2 ;;
+esac
 SC_REGION="${SC_OPS_AWS_REGION:-us-east-2}"
 case "$SC_REGION" in
   [a-z][a-z]-*-[0-9]) ;;
@@ -173,6 +241,7 @@ SC_TF_DIR_REAL="$(cd "$SC_TF_DIR" && pwd -P)"
 SC_TF_DIR="$SC_TF_DIR_REAL"
 [ -d "$SC_TF_DIR" ] || sc_fail "Terraform root not found: $SC_TF_DIR" 2
 sc_resolve_profile
+sc_aws_bounds_print
 sc_check_account
 printf 'region: %s\nrollback target sha: %s\n' "$SC_REGION" "$SC_PREVIOUS_SHA"
 sc_ok
@@ -211,12 +280,25 @@ sc_ok
 
 # ------------------------------------------------------------- 5 image exists
 sc_step 5 image-exists
-if aws ecr describe-images --repository-name "$SC_REPO_NAME" --image-ids "imageTag=${SC_PREVIOUS_SHA}" \
-  --query 'imageDetails[0].imageDigest' --output text; then
+# Finding T1-M2: the ECR digest of the rollback image is captured and written
+# to the rollback record (image_digest=). UNOBSERVED: no cloud call has run.
+SC_IMAGE_DIGEST=""
+if SC_IMAGE_DIGEST="$(trap - ERR; aws ecr describe-images --repository-name "$SC_REPO_NAME" --image-ids "imageTag=${SC_PREVIOUS_SHA}" \
+  --query 'imageDetails[0].imageDigest' --output text)"; then
   printf 'image %s:%s is in ECR\n' "$SC_REPO_NAME" "$SC_PREVIOUS_SHA"
 else
   sc_fail "image ${SC_REPO_NAME}:${SC_PREVIOUS_SHA} is not in ECR (expired by the lifecycle policy?); no rollback target" 2
 fi
+case "$SC_IMAGE_DIGEST" in
+  sha256:*) ;;
+  *) sc_fail "ECR returned no image digest for ${SC_REPO_NAME}:${SC_PREVIOUS_SHA} (got '${SC_IMAGE_DIGEST}')" 2 ;;
+esac
+SC_DIGEST_HEX="${SC_IMAGE_DIGEST#sha256:}"
+case "$SC_DIGEST_HEX" in
+  *[!0-9a-f]*) sc_fail "the image digest is not sha256:<lowercase hex>" 2 ;;
+esac
+[ "${#SC_DIGEST_HEX}" -eq 64 ] || sc_fail "the image digest is not sha256:<64 hex characters>" 2
+printf 'image digest: %s\n' "$SC_IMAGE_DIGEST"
 sc_ok
 
 # -------------------------------------------------------- 6 register revision
@@ -273,25 +355,26 @@ printf 'service revision: %s; primary deployment: %s; image tag: %s; desired %s,
 [ "$SC_PRIMARY_TD" = "$SC_NEW_TD_ARN" ] || sc_fail "primary deployment is ${SC_PRIMARY_TD##*/}, expected ${SC_NEW_TD_ARN##*/}" 4
 [ "$SC_LIVE_TAG" = "$SC_PREVIOUS_SHA" ] || sc_fail "deployed image tag ${SC_LIVE_TAG} is not the rollback SHA ${SC_PREVIOUS_SHA}" 4
 [ "$SC_RUNNING" = "$SC_DESIRED" ] || sc_fail "running count ${SC_RUNNING} differs from desired ${SC_DESIRED}" 4
-printf 'NOTE: the service binds loopback only (docs/services.md 4.4); no HTTP check is possible or claimed.\n'
+printf 'NOTE: no load balancer or ingress exists and the task has no export or configuration file; no HTTP check is possible or claimed.\n'
 sc_ok
 
 # ----------------------------------------------------------------- 10 record
 sc_step 10 rollback-record
-SC_RELEASE_DIR="${SC_OPS_RELEASE_DIR:-${SC_REPO_ROOT}/target/releases}"
-mkdir -p "$SC_RELEASE_DIR"
 SC_STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 SC_RECORD="${SC_RELEASE_DIR}/rollback-${SC_STAMP}-${SC_PREVIOUS_SHA}.txt"
 {
   printf 'rolled_back_utc=%s\n' "$SC_STAMP"
   printf 'rolled_back_to_sha=%s\n' "$SC_PREVIOUS_SHA"
   printf 'rolled_back_from_sha=%s\n' "$SC_CURRENT_SHA"
+  printf 'image=%s:%s\n' "$SC_REPO_NAME" "$SC_PREVIOUS_SHA"
+  printf 'image_digest=%s\n' "$SC_IMAGE_DIGEST"
+  printf 'image_digest_source=ecr describe-images for the tag, step 5\n'
   printf 'revision=%s\n' "${SC_NEW_TD_ARN##*/}"
   printf 'previous_revision=%s\n' "${SC_CURRENT_TD_ARN##*/}"
   printf 'region=%s\n' "$SC_REGION"
   printf 'desired_count=%s\nrunning_count=%s\n' "$SC_DESIRED" "$SC_RUNNING"
   printf 'data_operations=none\n'
-  printf 'http_check=NOT RUN (loopback-only bind)\n'
+  printf 'http_check=NOT RUN (no ingress; see smoke-test.sh)\n'
 } >"$SC_RECORD"
 printf 'rollback record: %s\n' "$SC_RECORD"
 sc_ok

@@ -95,13 +95,32 @@ sc_on_err() {
 }
 trap 'sc_on_err "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
+# Phase 13 repair round 1 (T1-M3, human decision D1): the shared bounds.
+# This script makes no AWS CLI call; for Terraform: plan -lock-timeout=0s
+# (fail at once on a held lock) and AWS_MAX_ATTEMPTS=3 exported for the AWS
+# provider's refresh reads (that the provider reads it is UNVERIFIED). NOT
+# bounded: the wall time of init, state list and the plan refresh.
+SC_LIB_BOUNDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib/aws-bounds.sh"
+[ -f "$SC_LIB_BOUNDS" ] || sc_fail "scripts/lib/aws-bounds.sh not found" 2
+# shellcheck source=/dev/null
+. "$SC_LIB_BOUNDS"
+
+# Phase 13 (B-13): sed block-buffers into a pipe, so the plan output reached
+# tee in chunks. `-u` (unbuffered) is accepted by the macOS sed (observed
+# 2026-11-13, target/phase13-logs/r1-infra/probes.log) and by GNU sed
+# (documented); it is used only when this probe shows the local sed accepts it.
+SC_SED_OPTS=(-E)
+if printf 'x\n' | sed -u -E -e 's/x/y/' >/dev/null 2>&1; then
+  SC_SED_OPTS=(-u -E)
+fi
+
 sc_mask_account() {
   # Account-ID contexts only (repair 1, S6-04): ARNs, ECR registry hosts, the
   # word account followed by the number, account_id / owner_id / registry_id
   # attributes (any case), and quoted standalone 12-digit values (repair 2,
   # N-C1). Each rule needs a non-alphanumeric character or a quote right after
   # the 12 digits, so hex SHAs and sha256 values are never touched.
-  sed -E \
+  sed "${SC_SED_OPTS[@]}" \
     -e 's/(arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:)[0-9]{12}/\1<account>/g' \
     -e 's/(amazonaws\.com\/)[0-9]{12}(\/)/\1<account>\2/g' \
     -e 's/(^|[^0-9A-Za-z])[0-9]{12}(\.dkr\.ecr\.)/\1<account>\2/g' \
@@ -160,8 +179,12 @@ command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || sc_
 # Round 4 (B-10): the repository is the one this script lives in; a different
 # current directory (another clone) is refused, so the checks, the build and
 # the classifier always belong to the same tree.
+# Phase 13 (F5): outside any git work tree `git rev-parse` fails; that is
+# refused (exit 2) instead of running `cd ""`.
 SC_SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-SC_REPO_ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+SC_TOPLEVEL="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" || SC_TOPLEVEL=""
+[ -n "$SC_TOPLEVEL" ] || sc_fail "the current directory is not inside a git work tree; run this script from inside its own repository (${SC_SCRIPT_ROOT})" 2
+SC_REPO_ROOT="$(cd "$SC_TOPLEVEL" && pwd -P)"
 [ "$SC_REPO_ROOT" = "$SC_SCRIPT_ROOT" ] || sc_fail "the current directory is in a different repository (${SC_REPO_ROOT}) than this script (${SC_SCRIPT_ROOT}); run it from inside its own repository" 2
 export AWS_PAGER=""
 SC_CLASSIFY="${SC_REPO_ROOT}/scripts/lib/plan-classify.jq"
@@ -225,6 +248,7 @@ else
   done
 fi
 sc_resolve_profile
+sc_tf_bounds_print
 printf 'cleanup step: %s\nenvironment: %s\nregion: %s\n' "$SC_CLEANUP_STEP" "$SC_ENVIRONMENT" "$SC_REGION"
 sc_ok
 
@@ -248,7 +272,8 @@ sc_ok
 
 # -------------------------------------------------------------- 4 list state
 sc_step 4 list-state
-terraform -chdir="$SC_TF_DIR" init -input=false
+# -lockfile=readonly (T1-m5): init never rewrites the tracked lock file.
+terraform -chdir="$SC_TF_DIR" init -input=false -lockfile=readonly
 SC_STATE_ALL="$(terraform -chdir="$SC_TF_DIR" state list)"
 # Repair 1 (P8-10): data sources (data.* and module.<m>.data.*) are listed by
 # `terraform state list` but a destroy does not delete anything for them.
@@ -307,16 +332,16 @@ printf 'saved plan: %s\nplan log (copy of the output below): %s\n' "$SC_PLAN_FIL
 SC_PLAN_RC=0
 # Plan output is printed in full and copied to the log (tee).
 if [ -n "$SC_DESTROY_FLAG" ] && [ -n "$SC_VAR_FILE_ARGS" ]; then
-  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -detailed-exitcode "$SC_DESTROY_FLAG" \
+  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -lock-timeout="$SC_TF_LOCK_TIMEOUT" -detailed-exitcode "$SC_DESTROY_FLAG" \
     -var "region=${SC_REGION}" -var "cleanup_mode=true" "$SC_VAR_FILE_ARGS" -out="$SC_PLAN_FILE" 2>&1 | sc_mask_account | tee "$SC_PLAN_LOG" || SC_PLAN_RC=$?
 elif [ -n "$SC_DESTROY_FLAG" ]; then
-  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -detailed-exitcode "$SC_DESTROY_FLAG" \
+  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -lock-timeout="$SC_TF_LOCK_TIMEOUT" -detailed-exitcode "$SC_DESTROY_FLAG" \
     -var "region=${SC_REGION}" -var "cleanup_mode=true" -out="$SC_PLAN_FILE" 2>&1 | sc_mask_account | tee "$SC_PLAN_LOG" || SC_PLAN_RC=$?
 elif [ -n "$SC_VAR_FILE_ARGS" ]; then
-  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -detailed-exitcode \
+  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -lock-timeout="$SC_TF_LOCK_TIMEOUT" -detailed-exitcode \
     -var "region=${SC_REGION}" -var "cleanup_mode=true" "$SC_VAR_FILE_ARGS" -out="$SC_PLAN_FILE" 2>&1 | sc_mask_account | tee "$SC_PLAN_LOG" || SC_PLAN_RC=$?
 else
-  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -detailed-exitcode \
+  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -lock-timeout="$SC_TF_LOCK_TIMEOUT" -detailed-exitcode \
     -var "region=${SC_REGION}" -var "cleanup_mode=true" -out="$SC_PLAN_FILE" 2>&1 | sc_mask_account | tee "$SC_PLAN_LOG" || SC_PLAN_RC=$?
 fi
 case "$SC_PLAN_RC" in

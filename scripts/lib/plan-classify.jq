@@ -26,12 +26,14 @@
 #                                           the apply would fail part-way)
 #   APPROVAL-UNUSED neptune|vectors        (a token was given but the plan
 #                                           deletes nothing it covers)
-#   PROTECTION-REMOVED <address> actions=<a>   (a budget, an account-wide EBS
-#                                           encryption default or a CloudWatch
-#                                           alarm is deleted without being
-#                                           recreated: a notice, not a refusal,
-#                                           because alarms leave with their
-#                                           feature switch; the human reads it)
+#   PROTECTION-REMOVED <address> actions=<a>   (a CloudWatch alarm is deleted
+#                                           without being recreated: a notice,
+#                                           not a refusal, because alarms leave
+#                                           with their feature switch; the human
+#                                           reads it. Only alarms reach this
+#                                           line: a budget or EBS encryption
+#                                           default delete is STATEFUL-REFUSED,
+#                                           category other; Phase 13, F3)
 #   SECURITY-CHANGE <address> actions=<a>
 #   HIGH-COST <address> actions=<a>
 #   REFUSE-COUNT <n>                       (STATEFUL-REFUSED plus

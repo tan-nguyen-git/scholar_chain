@@ -98,7 +98,7 @@ variable "task_memory_mib" {
   description = "Fargate task memory, MiB."
   type        = number
   # Default 1024: the image sets -XX:MaxRAMPercentage=75 (packaging/Dockerfile
-  # line 18), so the JVM heap is about 768 MiB; 512 MiB would leave about
+  # ENTRYPOINT), so the JVM heap is about 768 MiB; 512 MiB would leave about
   # 384 MiB for Pekko HTTP, the runtime and its in-memory job state.
   default = 1024
 
@@ -124,10 +124,13 @@ variable "task_memory_mib" {
 variable "desired_count" {
   description = "Desired task count of the services service."
   type        = number
-  # Default 0: as built the service cannot be reached (loopback-only bind,
-  # docs/services.md 4.4 and 17.1) and Main needs a local export directory and
-  # the token variables, so a running task only costs money. Set 1 for a
-  # bounded smoke window once Phase 13 resolves the bind and the composition.
+  # Default 0: as built the service cannot be reached (no load balancer or
+  # ingress rule; the container command is empty by default; the image carries
+  # no export or configuration) and Main needs a local export directory and
+  # the token variables, so a running task only costs money. The bind is
+  # configurable since Phase 13 step a1 (--bind-host with
+  # --allow-non-loopback-bind; docs/services.md 4.4 and 17.1). Set 1 for a
+  # bounded smoke window once an ingress, a command and an export exist.
   default = 0
 
   validation {

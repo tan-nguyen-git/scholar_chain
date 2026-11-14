@@ -234,7 +234,7 @@ locals {
         properties = {
           markdown = join("\n", [
             "## ${var.name_prefix}",
-            "Custom metrics (API latency, LLM usage, S3 Vectors client, errors) belong in namespace `${var.metrics_namespace}`. **No code publishes them yet** (services expose Prometheus text at /metrics). The services task is not reachable as built (loopback-only bind, docs/services.md 4.4).",
+            "Custom metrics (API latency, LLM usage, S3 Vectors client, errors) belong in namespace `${var.metrics_namespace}`. **No code publishes them yet** (services expose Prometheus text at /metrics). The services task is not reachable as built (no load balancer or ingress, empty container command by default, no export or configuration in the image; docs/services.md 4.4 and 17.1).",
           ])
         }
       },

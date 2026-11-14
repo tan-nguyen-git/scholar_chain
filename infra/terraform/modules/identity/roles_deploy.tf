@@ -92,6 +92,16 @@ data "aws_iam_policy_document" "deployment" {
   }
 
   statement {
+    sid = "ReadTaskDefinitionTags"
+    # Phase 13 (F10): scripts/rollback.sh step 6 reads the live revision with
+    # `aws ecs describe-task-definition --include TAGS`; returning the tags
+    # needs ecs:ListTagsForResource (UNVERIFIED AWS behaviour offline). Read
+    # only, and limited to revisions of this environment's services family.
+    actions   = ["ecs:ListTagsForResource"]
+    resources = ["arn:${local.partition}:ecs:${var.region}:${local.account_id}:task-definition/${var.name_prefix}-services:*"]
+  }
+
+  statement {
     sid     = "RollEnvironmentServices"
     actions = ["ecs:UpdateService", "ecs:DescribeServices"]
     # Wildcard reason: service names are fixed in step a3; the pattern is

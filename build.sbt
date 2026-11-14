@@ -18,8 +18,11 @@
 //
 // Environment input surface: this build definition reads NO environment variables.
 // Outside the build definition, the sbt launcher honours JAVA_HOME, JAVA_OPTS, and SBT_OPTS, and the
-// docker CLI invoked by `dockerLocal` honours its own DOCKER_* variables. None of them changes
-// which projects, dependencies, or tasks this build defines.
+// docker CLI invoked by `dockerLocal` honours its own DOCKER_* variables. The git CLI that
+// `dockerLocal` runs to read the image revision label gets an environment with every GIT_*
+// variable removed and user and system git configuration disabled (see `gitOutput`), so no GIT_*
+// variable and no user or system git setting changes that label. None of them changes which
+// projects, dependencies, or tasks this build defines.
 //
 // Aliases: fmt, check, packageJobs, dockerLocal. `sbt check` is the repository definition of done.
 // No secrets, no cloud endpoints, no deployment procedures.
@@ -50,6 +53,89 @@ def loadLedger(file: File): Map[String, String] = {
   finally in.close()
   import scala.collection.JavaConverters._
   props.stringPropertyNames.asScala.map(k => k -> props.getProperty(k).trim).toMap
+}
+
+// ---- Source revision for the services image ---------------------------------------------------
+
+// Seconds one git call may run before it is killed and treated as failed (label `unknown`).
+// 30 s: `git status --porcelain --untracked-files=all` on this repository was observed to take
+// about 0.02 s, so 30 s leaves a wide margin for a cold disk or a large untracked tree, while a
+// git that hangs (a stuck lock, an fsmonitor hook, a slow network file system) cannot stall the
+// build for longer than 30 s per call (three calls per revision, two revisions per dockerLocal).
+val GitTimeoutSeconds = 30L
+
+// Runs git in `base` and returns its trimmed stdout, or None when git is not on PATH, exits
+// non-zero (for example a source tree that is not a git work tree), or runs longer than
+// GitTimeoutSeconds (it is then killed). stdin is closed and stderr is discarded.
+// Environment: every GIT_* variable inherited from sbt is removed, so GIT_DIR, GIT_WORK_TREE,
+// GIT_INDEX_FILE, GIT_OBJECT_DIRECTORY, GIT_COMMON_DIR, GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT and
+// the rest cannot point git at another repository, index, or configuration. Then
+// GIT_CONFIG_GLOBAL=/dev/null and GIT_CONFIG_NOSYSTEM=1 disable user and system configuration
+// (for example status.showUntrackedFiles=no or a global excludes file), so only the repository's
+// own .git/config and .git/info/exclude apply. `--no-optional-locks` keeps `git status` from
+// rewriting the index, so the read takes no lock another git process could contend for.
+def gitOutput(base: File, args: String*): Option[String] = {
+  val cmd = Seq("git", "--no-optional-locks", "-C", base.getAbsolutePath) ++ args
+  val pb = new java.lang.ProcessBuilder(cmd: _*)
+  val env = pb.environment()
+  env.keySet.toArray(Array.empty[String]).filter(_.startsWith("GIT_")).foreach(k => env.remove(k))
+  env.put("GIT_CONFIG_GLOBAL", "/dev/null")
+  env.put("GIT_CONFIG_NOSYSTEM", "1")
+  val outFile = java.io.File.createTempFile("scholarchain-git-", ".out")
+  try {
+    pb.redirectOutput(outFile)
+    pb.redirectError(java.lang.ProcessBuilder.Redirect.DISCARD)
+    val started =
+      try Some(pb.start())
+      catch { case _: java.io.IOException => None }
+    started.flatMap { p =>
+      p.getOutputStream.close()
+      if (!p.waitFor(GitTimeoutSeconds, java.util.concurrent.TimeUnit.SECONDS)) {
+        p.destroyForcibly()
+        None
+      } else if (p.exitValue() == 0) Some(IO.read(outFile).trim)
+      else None
+    }
+  } finally {
+    outFile.delete()
+    ()
+  }
+}
+
+// The value of the image label org.opencontainers.image.revision, which scripts/deploy.sh
+// --skip-build compares with `git rev-parse HEAD`:
+//   <40-hex SHA>        HEAD, when `git status --porcelain --untracked-files=all
+//                       --ignore-submodules=none` reports nothing (tracked changes, every untracked
+//                       file, and submodule changes; files ignored by .gitignore are not reported,
+//                       and target/ is ignored), so the jar was built from exactly that commit;
+//   <40-hex SHA>-dirty  HEAD plus uncommitted or untracked changes (local builds still work);
+//   unknown             git is missing, times out, the tree is not a git work tree, `base` is not
+//                       the top level of its work tree, or HEAD is not a 40-hex SHA.
+// Neither of the last two can equal a 40-hex SHA, so deploy.sh --skip-build refuses them.
+// The explicit --untracked-files=all and --ignore-submodules=none override the repository's own
+// status.showUntrackedFiles and diff.ignoreSubmodules settings too.
+def sourceRevision(base: File): String = {
+  val Sha = "^[0-9a-f]{40}$".r
+  val isTopLevel = gitOutput(base, "rev-parse", "--show-toplevel").exists { top =>
+    new File(top).getCanonicalPath == base.getCanonicalPath
+  }
+  if (!isTopLevel) "unknown"
+  else
+    gitOutput(base, "rev-parse", "--verify", "HEAD") match {
+      case Some(sha @ Sha()) =>
+        gitOutput(
+          base,
+          "status",
+          "--porcelain",
+          "--untracked-files=all",
+          "--ignore-submodules=none"
+        ) match {
+          case Some("") => sha
+          case Some(_) => s"$sha-dirty"
+          case None => "unknown"
+        }
+      case _ => "unknown"
+    }
 }
 
 def ledgerValue(l: Map[String, String], key: String): String =
@@ -529,38 +615,82 @@ lazy val root = project
         }
       )
       .value,
-    dockerBuildLocal := {
-      val log = streams.value.log
-      val jar = (services / assembly).value
+    // The revision is read twice: once in the outer body of this dynamic task, which runs before
+    // the inner task's dependency `services / assembly` compiles and packages the sources, and once
+    // after that assembly. If the two differ (an edit, a new untracked file, or a commit made while
+    // the jar was built), the task fails and no image is built, so the label cannot name a state
+    // the jar was not built from. The `dockerLocal` alias also runs `services/assembly` first; the
+    // assembly inside this task runs again after the first read, so an edit made between the two
+    // is compiled into the jar and changes the second read. Not detected: a change made and then
+    // fully reverted between the two reads, and a change to a file .gitignore ignores.
+    dockerBuildLocal := Def.taskDyn {
       val base = (ThisBuild / baseDirectory).value
-      val dockerfile = base / "packaging" / "Dockerfile"
-      val context = target.value / "docker-context"
-      val dockerAvailable =
-        try Process(Seq("docker", "info")).!(ProcessLogger(_ => (), _ => ())) == 0
-        catch { case _: java.io.IOException => false }
-      if (!dockerAvailable)
-        sys.error(
-          "dockerLocal: docker is not available ('docker info' failed or docker is not on PATH). " +
-            "Start Docker and retry. No image was built."
-        )
-      IO.delete(context)
-      IO.createDirectory(context)
-      IO.copyFile(jar, context / "scholarchain-services.jar")
-      val cmd = Seq(
-        "docker",
-        "build",
-        "--file",
-        dockerfile.getAbsolutePath,
-        "--tag",
-        "scholarchain-services:local",
-        context.getAbsolutePath
-      )
-      log.info(s"dockerLocal: ${cmd.mkString(" ")}")
-      val exit = Process(cmd).!(ProcessLogger(log.info(_), log.info(_)))
-      if (exit != 0) sys.error(s"dockerLocal: docker build failed with exit code $exit")
-      log.info("dockerLocal: built scholarchain-services:local (local only, not pushed)")
-    }
+      val revisionBefore = sourceRevision(base)
+      Def.task {
+        val log = streams.value.log
+        val jar = (services / assembly).value
+        val dockerfile = base / "packaging" / "Dockerfile"
+        val context = target.value / "docker-context"
+        val revision = sourceRevision(base)
+        if (revision != revisionBefore)
+          sys.error(
+            s"dockerLocal: the source revision changed while the services jar was built " +
+              s"('$revisionBefore' before services/assembly, '$revision' after). " +
+              "Stop editing or committing, then run sbt dockerLocal again. No image was built."
+          )
+        dockerImage(log, dockerfile, context, jar, revision)
+      }
+    }.value
   )
+
+// Builds the services image from `jar` with the revision label `revision`. Used by dockerBuildLocal.
+def dockerImage(
+    log: Logger,
+    dockerfile: File,
+    context: File,
+    jar: File,
+    revision: String
+): Unit = {
+  val dockerAvailable =
+    try Process(Seq("docker", "info")).!(ProcessLogger(_ => (), _ => ())) == 0
+    catch { case _: java.io.IOException => false }
+  if (!dockerAvailable)
+    sys.error(
+      "dockerLocal: docker is not available ('docker info' failed or docker is not on PATH). " +
+        "Start Docker and retry. No image was built."
+    )
+  IO.delete(context)
+  IO.createDirectory(context)
+  IO.copyFile(jar, context / "scholarchain-services.jar")
+  if (revision == "unknown")
+    log.warn(
+      "dockerLocal: git or the repository is unavailable; the image revision label is " +
+        "'unknown', so scripts/deploy.sh --skip-build will refuse this image."
+    )
+  else if (revision.endsWith("-dirty"))
+    log.warn(
+      "dockerLocal: the work tree has uncommitted or untracked changes; the image revision " +
+        s"label is '$revision', so scripts/deploy.sh --skip-build will refuse this image."
+    )
+  val cmd = Seq(
+    "docker",
+    "build",
+    "--file",
+    dockerfile.getAbsolutePath,
+    "--build-arg",
+    s"SOURCE_REVISION=$revision",
+    "--tag",
+    "scholarchain-services:local",
+    context.getAbsolutePath
+  )
+  log.info(s"dockerLocal: ${cmd.mkString(" ")}")
+  val exit = Process(cmd).!(ProcessLogger(log.info(_), log.info(_)))
+  if (exit != 0) sys.error(s"dockerLocal: docker build failed with exit code $exit")
+  log.info(
+    "dockerLocal: built scholarchain-services:local, org.opencontainers.image.revision=" +
+      s"$revision (local only, not pushed)"
+  )
+}
 
 // ---- Aliases ----------------------------------------------------------------------------------
 

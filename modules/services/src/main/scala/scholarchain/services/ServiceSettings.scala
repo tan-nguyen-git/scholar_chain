@@ -88,11 +88,27 @@ object RetrySettings {
  * [[scholarchain.services.http.BearerAuth]] reads them from the process environment by these names
  * at start-up. The names cannot start with `SCHOLARCHAIN_`, because the core configuration loader
  * refuses every unknown `SCHOLARCHAIN_*` variable. Configuration version 3 has no key for them, so
- * they are service constants here (an open item for domain-engineer, recorded in the step e
- * report).
+ * they are service constants here (human decision 14, Phase 10).
+ *
+ * THE BIND ADDRESS (Phase 13, item A1). By default the services bind to a loopback address only
+ * (`127.0.0.1`, `::1` or `localhost`). A non-loopback address is accepted only when
+ * `allowNonLoopbackBind` is true, which `Main` sets only for the explicit flag
+ * `--allow-non-loopback-bind`, and then only as a LITERAL IP address (no host name, so no DNS
+ * lookup decides where the server listens). The wildcards `0.0.0.0` and `::` are non-loopback
+ * addresses: without the opt-in they are refused like any other, so a wildcard cannot be bound by
+ * accident. The opt-in with a loopback host is refused too, so the flag is never silently inert.
+ * SECURITY TRADE-OFF of the opt-in: the server speaks plain HTTP (no TLS). Not every route is
+ * behind a bearer token: `/healthz` and `/readyz` answer without a token (`http/RouteTable.scala`),
+ * and repeated `/readyz` calls drive readiness probes through the circuit breakers and can open one
+ * for `breaker.openMillis` (`docs/services.md` 17.1 item 4); every other route needs a bearer
+ * token. Pekko HTTP 1.3.0 lacks the 1.4.x parser hardening (`docs/services.md` 17.1 item 1). Who
+ * can reach the bound address (a private network, a published local port, a fronting load balancer)
+ * is the deployer's decision, not this module's.
  *
  * @param bindHost
- *   loopback only (`127.0.0.1`, `::1` or `localhost`): Phase 10 is local only
+ *   a loopback address, or with `allowNonLoopbackBind` a literal IPv4 or IPv6 address
+ * @param allowNonLoopbackBind
+ *   the explicit opt-in to a non-loopback `bindHost` (default false)
  * @param maxBodyBytes
  *   the largest request body; a larger one is `413`, a chunked one `411`
  * @param maxDepth
@@ -120,13 +136,16 @@ final case class ServiceSettings(
     maxBundlesPerEvidence: Int,
     maxEvidenceTextChars: Int,
     queryTokenEnvName: String,
-    readTokenEnvName: String
+    readTokenEnvName: String,
+    allowNonLoopbackBind: Boolean = false
 ) {
+
+  /** The bind-address rule alone (also checked by [[HttpServer.bind]]); empty when permitted. */
+  def bindErrors: Vector[String] = ServiceSettings.bindErrors(bindHost, allowNonLoopbackBind)
 
   def errors: Vector[String] = {
     val envName = "[A-Z][A-Z0-9_]{2,63}".r
-    (if (ServiceSettings.LoopbackHosts.contains(bindHost)) Vector.empty
-     else Vector("bindHost must be a loopback address: the services bind to localhost only")) ++
+    bindErrors ++
       (if (bindPort >= 0 && bindPort <= 65535) Vector.empty
        else Vector("bindPort must be in [0, 65535]")) ++
       (if (maxBodyBytes >= 1024 && maxBodyBytes <= 1048576) Vector.empty
@@ -173,6 +192,53 @@ final case class ServiceSettings(
 
 object ServiceSettings {
   val LoopbackHosts: Set[String] = Set("127.0.0.1", "::1", "localhost")
+
+  /**
+   * Names (never values) of the environment variables that will hold the model provider keys. They
+   * are the names the Terraform secret records inject (`infra/terraform/environments/course`
+   * `services_secrets`). No provider client exists yet and nothing in this module reads them; they
+   * are fixed here so the future composition and the infrastructure use one name each.
+   */
+  val AnthropicKeyEnv = "ANTHROPIC_API_KEY"
+  val VoyageKeyEnv = "VOYAGE_API_KEY"
+
+  private val Ipv4 =
+    "(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])(\\.(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])){3}".r
+  private val Ipv6Chars = "[0-9A-Fa-f:.]{2,45}".r
+
+  /**
+   * The address of a literal IPv4 or IPv6 host, or None. A host name is never resolved: only a
+   * string that is already an address is accepted (no zone index, no brackets).
+   */
+  def literalAddress(host: String): Option[java.net.InetAddress] =
+    if (host == null) None
+    else if (Ipv4.matches(host) || (host.contains(':') && Ipv6Chars.matches(host)))
+      try Some(java.net.InetAddress.getByName(host))
+      catch { case scala.util.control.NonFatal(_) => None }
+    else None
+
+  /** The bind-address rule (see the class scaladoc); the messages never repeat the host. */
+  def bindErrors(host: String, allowNonLoopback: Boolean): Vector[String] =
+    if (!allowNonLoopback)
+      if (LoopbackHosts.contains(host)) Vector.empty
+      else
+        Vector(
+          "bindHost must be a loopback address (127.0.0.1, ::1 or localhost) unless the " +
+            "non-loopback bind is opted in with --allow-non-loopback-bind"
+        )
+    else
+      literalAddress(host) match {
+        case None =>
+          Vector(
+            "with --allow-non-loopback-bind, bindHost must be a literal IPv4 or IPv6 address " +
+              "(no host name)"
+          )
+        case Some(a) if a.isLoopbackAddress || LoopbackHosts.contains(host) =>
+          Vector(
+            "--allow-non-loopback-bind needs a non-loopback bindHost; drop the flag to bind loopback"
+          )
+        case Some(_) => Vector.empty
+      }
 
   /** Names of the environment variables that hold the two bearer tokens (names only, no value). */
   val QueryTokenEnv = "SC_API_QUERY_TOKEN"

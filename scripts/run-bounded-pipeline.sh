@@ -159,13 +159,34 @@ sc_on_err() {
 }
 trap 'sc_on_err "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
+# Phase 13 repair round 1 (T1-M3, human decision D1): the shared AWS CLI and
+# Terraform bounds (connect 10 s, read 30 s per attempt; reads such as
+# describe-execution, describe-cluster, list-instance-groups and head-object
+# at most 3 attempts; s3 cp and stepfunctions start-execution 1 attempt; AWS
+# behaviour UNVERIFIED offline). Every `aws` call below goes through its
+# aws() function. The wait for the execution stays bounded by
+# --timeout-seconds (exit 7); the total transfer time of s3 cp is NOT bounded.
+SC_LIB_BOUNDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib/aws-bounds.sh"
+[ -f "$SC_LIB_BOUNDS" ] || sc_fail "scripts/lib/aws-bounds.sh not found" 2
+# shellcheck source=/dev/null
+. "$SC_LIB_BOUNDS"
+
+# Phase 13 (B-13): sed block-buffers into a pipe. `-u` (unbuffered) is
+# accepted by the macOS sed (observed 2026-11-13,
+# target/phase13-logs/r1-infra/probes.log) and by GNU sed (documented); it is
+# used only when this probe shows the local sed accepts it.
+SC_SED_OPTS=(-E)
+if printf 'x\n' | sed -u -E -e 's/x/y/' >/dev/null 2>&1; then
+  SC_SED_OPTS=(-u -E)
+fi
+
 sc_mask_account() {
   # Account-ID contexts only (repair 1, S6-04): ARNs, ECR registry hosts, the
   # word account followed by the number, account_id / owner_id / registry_id
   # attributes (any case), and quoted standalone 12-digit values (repair 2,
   # N-C1). Each rule needs a non-alphanumeric character or a quote right after
   # the 12 digits, so hex SHAs, sha256 values and run IDs are never touched.
-  sed -E \
+  sed "${SC_SED_OPTS[@]}" \
     -e 's/(arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:)[0-9]{12}/\1<account>/g' \
     -e 's/(amazonaws\.com\/)[0-9]{12}(\/)/\1<account>\2/g' \
     -e 's/(^|[^0-9A-Za-z])[0-9]{12}(\.dkr\.ecr\.)/\1<account>\2/g' \
@@ -298,8 +319,11 @@ fi
 
 # ---------------------------------------------------------------- 1 preflight
 sc_step 1 preflight
+# Repair round 3 (R1-N2): `type -P` finds an executable FILE on PATH only.
+# `command -v aws` always succeeds once scripts/lib/aws-bounds.sh has defined
+# the aws() function, so it could never refuse a missing AWS CLI.
 for tool in git terraform jq aws uuidgen; do
-  command -v "$tool" >/dev/null 2>&1 || sc_fail "required tool not found on PATH: $tool" 2
+  type -P "$tool" >/dev/null 2>&1 || sc_fail "required tool not found on PATH: $tool" 2
 done
 command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || sc_fail "neither shasum nor sha256sum found" 2
 # Run id after the tool check (repair 2, N-C7), so a missing uuidgen is the
@@ -311,8 +335,12 @@ sc_is_run_id "$SC_RUN_ID" || sc_fail "--run-id must be run-<lowercase version 4 
 # Round 4 (B-10): the repository is the one this script lives in; a different
 # current directory (another clone) is refused, so the checks, the build and
 # the classifier always belong to the same tree.
+# Phase 13 (F5): outside any git work tree `git rev-parse` fails; that is
+# refused (exit 2) instead of running `cd ""`.
 SC_SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-SC_REPO_ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+SC_TOPLEVEL="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" || SC_TOPLEVEL=""
+[ -n "$SC_TOPLEVEL" ] || sc_fail "the current directory is not inside a git work tree; run this script from inside its own repository (${SC_SCRIPT_ROOT})" 2
+SC_REPO_ROOT="$(cd "$SC_TOPLEVEL" && pwd -P)"
 [ "$SC_REPO_ROOT" = "$SC_SCRIPT_ROOT" ] || sc_fail "the current directory is in a different repository (${SC_REPO_ROOT}) than this script (${SC_SCRIPT_ROOT}); run it from inside its own repository" 2
 export AWS_PAGER=""
 SC_REGION="${SC_OPS_AWS_REGION:-us-east-2}"
@@ -338,6 +366,7 @@ sc_is_uint "$SC_POLL" || sc_fail "SC_OPS_POLL_SECONDS must be an integer" 2
 [ "$SC_POLL" -ge 10 ] || SC_POLL=10
 SC_RUN_DIR="${SC_OPS_RUN_DIR:-${SC_REPO_ROOT}/target/pipeline-runs}"
 sc_resolve_profile
+sc_aws_bounds_print
 sc_check_account
 printf 'region: %s\nphase: %s\nrun id: %s\ndataset: %s %s\ndeclared sample size: %s (maximum %s; not enforced at run time)\ntimeout: %s s\n' \
   "$SC_REGION" "$SC_PHASE" "$SC_RUN_ID" "$SC_DATASET_ID" "$SC_DATASET_VERSION" "$SC_SAMPLE" "$SC_MAX_SAMPLE" "$SC_TIMEOUT"

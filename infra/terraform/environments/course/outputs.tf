@@ -92,9 +92,14 @@ output "compute" {
     task_definition_arn    = module.compute.task_definition_arn # repair 1, S6-01: what deploy.sh releases
     log_group              = module.compute.log_group_name
     sizing                 = module.compute.sizing
-    # Hard-coded literal (P8-17): true as built; Phase 13 must change it when
-    # the loopback-only bind is fixed. Not derived from any resource.
-    reachable = false # loopback-only bind; Phase 13 BLOCKED-ON service-engineer
+    # Hard-coded literal (P8-17), not derived from any resource; accurate as
+    # built.
+    # Reasons (repair round 3): no load balancer, target group or ingress rule
+    # exists; services_container_command defaults to [] so a task exits 2; the
+    # image carries no export or configuration. The bind itself is now
+    # configurable (Main --bind-host with --allow-non-loopback-bind, Phase 13
+    # step a1) and is not the reason.
+    reachable = false # no ingress, no container command, no export in the image
   }
 }
 

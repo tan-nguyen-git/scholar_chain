@@ -1,0 +1,147 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-d-query-load-local-fixture-v1
+spec_experiment: D (query load, spec Phase 15), local fixture tier, no cloud
+status: authored_not_approved_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: local_only
+data_class: fixture_data
+hypothesis: >-
+  The services container started by the smoke-test.sh local recipe (image
+  scholarchain-services:local, --cpus 1, --memory 1024m, bounded fixture
+  export, rule-based model, no AWS client, no LLM) answers the bounded
+  collaboration query at closed-loop concurrency levels 1, 2, 4 and 8, and
+  its p50, p95 and p99 latency, throughput and error rate per level are
+  recorded. This is a laptop measurement of the composed runtime on fixture
+  data; it says nothing about cloud latency, Neptune, DynamoDB, S3 Vectors or
+  LLM latency, and no such claim is made from it.
+purpose: >-
+  The only query-load measurement possible at USD 0 and without an AWS
+  account. It exercises the same HTTP routes, idempotency handling and
+  evidence pipeline as experiment D cloud, with local adapters.
+input:
+  fixture_export:
+    location: the bounded fixture export used by smoke-test.sh --local (git-ignored; a clean clone lacks it)
+    status: not_pinned
+    requirement: >-
+      Pinned in a manifest revision before approval by the sha256 of its load
+      manifest files and its graph run id. The container mount problem is
+      solved without changing the export (Main --uri-prefix-map, Phase 13
+      step a1c; smoke-test.sh --local passed twice, in
+      target/phase13-logs/smoke-local-3.log and
+      target/phase13-logs/smoke-local-4.log, the latter with RESULT OK
+      exit=0 passed_checks=11 at line 49; local container, dirty tree),
+      but the export itself is still git-ignored, so a clean clone lacks it.
+      The provenance of this export, the Phase 8 dblp-1000 export, is
+      unconfirmed (human decision D7 open, review finding T3-F15), so results
+      from it are reported separately from every real-data result and must
+      be re-labelled if it is confirmed to be the real pinned cohort; the
+      data_class above is kept as authored until the human decides D7.
+  container_configuration:
+    path: modules/services/container/scholarchain-local.conf
+    sha256: 0f1a8e83d79eed7a0c3141a27b76924090c4be64ee95f359659e7820f1012826
+    note: untracked at authoring time (2026-11-13); if it changes before commit the dry validation reports a mismatch, which is intended
+  question_set:
+    status: not_authored
+    location: load-tests/query-load/questions-local-fixture-v1.jsonl (to be pinned with sha256 in a manifest revision)
+    rule: >-
+      Fixed list of questions "How many coauthors does <name> have?" with
+      names that ANSWER on the fixture, order fixed, each client starting at
+      offset equal to its index. Candidate names: the BindAndStartSpec test
+      "Main over the mounted Phase 8 fixture export" logged 4 ANSWERED and 1
+      REJECTED_PLAN of 5 candidates per run, with the names and questions, in
+      target/phase13-logs/a1b-services-test.log lines 82-92 and
+      target/phase13-logs/a1c-services-test.log lines 82-92 (the run-2 lines
+      carry outcomes only).
+variables:
+  independent: closed-loop client concurrency (1, 2, 4, 8)
+  fixed:
+    - production commit and local image built from it (image id recorded)
+    - container limits --cpus 1 --memory 1024m, port on host loopback only
+    - fixture export and container configuration above
+    - rule-based model (no LLM), no AWS client
+    - host machine, recorded by model and OS version; no other load during the runs
+seed: fixed_question_order_client_offset_equals_client_index
+production_commit:
+  sha: not_recorded
+  requirement: filled in a manifest revision before approval, with the passing sbt check log path
+commands:
+  dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-d-query-load-local-fixture-v1.yaml
+  approved_execution: scripts/run-experiment.sh --manifest experiments/manifests/exp-d-query-load-local-fixture-v1.yaml --execute --i-am-the-human-architect-and-approve-experiment <sha256 of this file>
+  execution_note: >-
+    Refused by the current run-experiment.sh revision (gate G5), even at cost
+    0. Needs: Docker running, an image from scripts/package.sh, and a local
+    load-generator script authored by infra-engineer and registered. The
+    container recipe is the "Container recipe" block of the scripts/smoke-test.sh
+    header (cited by name, not line number, because the header changes).
+  load_profile_per_level_run: 60 seconds measured or 200 completed requests, whichever comes first, after 10 warm-up requests
+metrics:
+  required_counts:
+    - requests_sent
+    - requests_completed
+    - responses_by_http_status
+    - responses_by_query_outcome
+    - warm_up_requests_discarded
+    - idempotent_replays_observed
+  performance:
+    - latency_p50_p95_p99_ms
+    - throughput_requests_per_second
+    - error_rate
+    - container_cpu_and_memory_from_docker_stats
+  timestamps: synchronized_utc
+  runs_per_size: 3
+  summary: sizes are the concurrency levels; report every run and the median and range per level; percentiles are per run
+  raw_result_location: target/experiment-runs/<experiment_id>-<UTC timestamp>/ (per-request latency lines, container log, docker stats samples)
+  raw_archiving: >-
+    Read from the scripts/archive-evidence.sh header and code on 2026-11-13,
+    not run (that script has never been run and is not registered). It copies
+    every regular file under target/experiment-runs/ to find depth 4 (the run
+    directory and at most two sub-directory levels below it; deeper files are
+    not listed at all), each with a sha256 line in MANIFEST.sha256 of the
+    archive. Not copied, and so without a MANIFEST.sha256 line: a file larger
+    than SC_OPS_EVIDENCE_MAX_FILE_BYTES (default 52428800 bytes), listed
+    SKIPPED-TOO-LARGE in INDEX.txt; a symbolic link, listed
+    SKIPPED-NOT-REGULAR; Terraform plan or state files and secret-class
+    names, listed SKIPPED-EXCLUDED. The container.log name exclusion
+    (NOT-GATHERED) applies only to target/smoke-runs/, not to this
+    directory, so a container log written here is copied unless it exceeds
+    the size limit (a full smoke-test container log was 37556714 bytes on
+    2026-11-13). A secret-shape pattern hit fails the archive (exit 6). The
+    collection-time sha256 below is therefore the only checksum of a skipped
+    file.
+  checksum_rule: every raw file gets a sha256 at collection; raw files are never edited
+expected_result_form: >-
+  One row per level run (level, run number, requests, p50, p95, p99,
+  throughput, error rate, CPU, memory), then one row per level with median
+  and range. Every table is titled FIXTURE DATA, LOCAL CONTAINER.
+stopping_rule:
+  - Do not start until the human approves this manifest file by its sha256.
+  - No cloud call of any kind; stop at once if the container or the generator attempts one.
+  - Stop a level run at 60 seconds or 200 completed requests; at most 2,400 measured requests in total.
+  - Stop the experiment if a level run's error rate exceeds 50 percent and report the level reached.
+  - Run levels in ascending order; no retuning between levels.
+failure_handling: >-
+  Every level run is kept, including errors. A container that exits early is
+  a result; its log is kept. A rerun is a new run id.
+cost_limit_usd: 0
+cost_limit_basis: Local only. No AWS, Anthropic or Voyage spend; the rule-based model makes no external call.
+region: us-east-2
+region_note: recorded by run-experiment.sh only; never contacted by this experiment
+resource_limits:
+  container_cpus: 1
+  container_memory: 1024m
+  max_measured_requests: 2400
+  cloud: none
+fixture_versus_real: >-
+  Fixture export of unconfirmed provenance only (data_class fixture_data as
+  authored; human decision D7 open). Never combined with, averaged with, or
+  presented as a substitute for
+  experiments/manifests/exp-d-query-load-cloud-v1.yaml. If D7 confirms the
+  export is the real pinned cohort, every result of this manifest is
+  re-labelled, and it is still reported separately (local container, not
+  the deployed system).
+limitations:
+  - Fixture data on one laptop; not a measure of the deployed system.
+  - No LLM, Neptune, DynamoDB or vector latency.
+  - The fixture export is git-ignored and not yet pinned.
+  - The provenance of the Phase 8 dblp-1000 export is unconfirmed (human decision D7 open, T3-F15); results from it are reported separately and must be re-labelled if it is confirmed to be the real pinned cohort.

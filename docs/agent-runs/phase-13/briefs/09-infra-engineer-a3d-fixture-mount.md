@@ -1,0 +1,17 @@
+# Brief 09: infra-engineer, step a3d (Phase 13): mount the export at /fixture and pass the URI prefix mapping
+
+Work order: `docs/agent-runs/phase-13/prompt.md`, state and evidence: `docs/agent-runs/phase-13/STATE.md` (sections "Local smoke run" and the a3c and a1c rows). READ: `reports/07-infra-engineer-a3c-portable-fixture.md` (why the host-path mount fails and why manifests must stay byte-identical) and `reports/08-service-engineer-a1c-uri-prefix-map.md` (the new `Main --uri-prefix-map` argument and its rules). This continues step a3c, which stopped BLOCKED-ON; the blocker is now resolved by a1c (101 services tests pass, observed).
+
+## Task (`scripts/smoke-test.sh` only)
+1. In `--local` mode mount the export read-only at the ONE-LEVEL path `/fixture` (only one-level targets worked on Docker Desktop, observed), not at its host path.
+2. Pass to the container: `--export-dir /fixture/_load/graph=graph-v1-er-researcher-v1/run=<run>` (derive the load directory part the same way the script does today; keep the existing checks that the export and manifests exist) and `--uri-prefix-map <host export dir>=/fixture`, where `<host export dir>` is the absolute export path the manifests name (the script's `SC_EXPORT_DIR`). Respect the argument rules in report 08: no `=`, `,`, `\`, `?`, `#`, `@`, whitespace or `..` in the path; the script's existing check of the export path already forbids `:` and `,`; extend it if needed, with exit 2 and a clear message. If the host path contains a forbidden character, refuse with exit 2 and say why (do not work around it).
+3. The script's existing "manifest URIs point outside the export" check (exit 3) stays and must still be consistent with the mapping (the mapping requires every S3 manifest table URI to be under `<host export dir>`).
+4. Rewrite the header and step comments: the claims "mount at the host absolute path" are false on Docker Desktop for macOS (observed failure, reports 07 and STATE.md); state the new recipe and that the old one was observed to fail; keep the researcher-name default and every other refusal, exit code and step marker.
+5. Do not touch the export, the manifests, sidecars, `modules/**`, Docker images, or any other script unless it repeats the same false claim (then edit only that text).
+
+## Rules (copy of prompt.md section 7)
+- You own `scripts/**`. Decline anything else and name the owner.
+- Run: `bash -n`, `shellcheck`, read files. Read-only throwaway probes `docker run --rm --pull never --entrypoint ls ...` are allowed only to confirm the `/fixture` mount lists the export (no `-R`, no combined multi-command probes: guard D4 refused one containing `--rm` with `-R`). **Do NOT run** `smoke-test.sh` or any other script, sbt, Terraform, or any AWS command; the orchestrator reruns the smoke test after your report.
+- Keep prose that mentions secret-file words, Terraform apply or destroy words, or constitutional file names out of Bash commands; no mixed `$(...)` with `scripts/` paths (guard D9 refused one); read script text with the Read tool.
+- A hook block is evidence: do not rephrase, restructure or use another tool to reach the blocked result; return `STATUS: BLOCKED-ON` with the exact text.
+- Observed versus assumed; claims with file and line; no secret values. One handback at the end using the infra-engineer contract. Nothing here authorises cloud calls, registering scripts, or editing the export.

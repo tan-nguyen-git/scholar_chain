@@ -1,0 +1,152 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-d-query-load-cloud-v1
+spec_experiment: D (query load, spec Phase 15), reduced for budget
+status: authored_not_approved_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: cloud
+data_class: real_data
+hypothesis: >-
+  The deployed services task (one Fargate task, 0.5 vCPU, 1024 MiB, no
+  autoscaling) answers the bounded collaboration query over the real loaded
+  DBLP subset at closed-loop concurrency levels 1, 2, 4 and 8, and its p50,
+  p95 and p99 latency, throughput and error rate are recorded per level
+  together with task CPU and memory, Neptune latency, DynamoDB throttles,
+  vector-query latency and LLM latency. No latency or saturation level is
+  assumed; with one task and no scaling, queueing above some level is
+  expected to be visible and is reported as observed.
+scope_versus_spec: >-
+  Spec levels 1, 10, 50 and 100 are reduced to 1, 2, 4 and 8 ("adjusted for
+  budget", spec Phase 15): one task of 0.5 vCPU, a per-request LLM charge,
+  and a total request cap below. The services module has no autoscaling
+  policy (infra/terraform/modules/compute: desired_count 0 to 2, no scaling
+  resource), so no ECS task-count change is expected or claimed.
+prerequisites_not_met:
+  - services Main composes no AWS clients (Phase 13 decision 2); a Phase 14 or later change by service-engineer is required
+  - deployed environment with Neptune, DynamoDB and S3 Vectors loaded from the real subset (S15 and S16, deploy-engineer)
+  - embedding dimension mismatch D9 (manifest 1024 versus the 256-dimension Voyage index) closed by rag-engineer and storage-engineer
+  - a load-generator script authored by infra-engineer and registered; none exists
+input:
+  dataset_id: dblp
+  dataset_version: 2026-11-01
+  loaded_subset: >-
+    The real subset loaded by the S15 bounded pipeline run. Its graph run id,
+    load manifest checksums and vector count are pinned in a manifest
+    revision before approval; none exists now.
+  question_set:
+    status: not_authored
+    location: load-tests/query-load/questions-cloud-v1.jsonl (to be pinned with sha256 in a manifest revision)
+    rule: >-
+      Fixed list of bounded collaboration questions using the template "How
+      many coauthors does <name> have?" (the same template as scripts/smoke-test.sh
+      and the question helper in modules/services BindAndStartSpec, cited by
+      name, not line number), names drawn deterministically from the loaded subset, order fixed,
+      each client cycling through the list from a fixed offset (client index).
+variables:
+  independent: closed-loop client concurrency (1, 2, 4, 8)
+  fixed:
+    - production commit, image digest and task definition revision, recorded
+    - one Fargate task, task_cpu 512, task_memory_mib 1024
+    - Neptune Serverless 1 to 2.5 NCU; DynamoDB on demand with the Terraform ceilings
+    - synthesis Anthropic Claude Haiku 4.5; embeddings Voyage voyage-4-lite 256 dimensions
+    - question list and its order; think time 0
+    - Region us-east-2
+seed: fixed_question_order_client_offset_equals_client_index
+production_commit:
+  sha: not_recorded
+  requirement: filled in a manifest revision before approval, with the passing sbt check log path and the deployed image digest
+commands:
+  dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-d-query-load-cloud-v1.yaml
+  approved_execution: scripts/run-experiment.sh --manifest experiments/manifests/exp-d-query-load-cloud-v1.yaml --execute --i-am-the-human-architect-and-approve-experiment <sha256 of this file>
+  execution_note: >-
+    Refused by the current run-experiment.sh revision (gate G5). The load
+    generator does not exist; it is infra-engineer's to author under
+    scripts/ and the human's to register. Each level run would be: warm-up of
+    5 requests (discarded and counted separately), then the measured window.
+  load_profile_per_level_run: 60 seconds measured or 50 completed requests, whichever comes first
+metrics:
+  required_counts:
+    - requests_sent
+    - requests_completed
+    - responses_by_http_status
+    - responses_by_query_outcome
+    - warm_up_requests_discarded
+    - llm_calls_and_retries
+    - embedding_calls
+    - dynamodb_throttled_requests
+    - ecs_running_task_count_over_time
+  performance:
+    - latency_p50_p95_p99_ms
+    - throughput_requests_per_second
+    - error_rate
+    - task_cpu_and_memory_utilization
+    - neptune_query_latency_ms
+    - vector_query_latency_ms
+    - llm_latency_ms
+    - estimated_cost_usd_aws_anthropic_voyage_separately
+  timestamps: synchronized_utc
+  runs_per_size: 3
+  summary: sizes are the concurrency levels; report every run and the median and range per level; percentiles are per run, never pooled across runs without saying so
+  raw_result_location: target/experiment-runs/<experiment_id>-<UTC timestamp>/ (per-request latency lines and CloudWatch exports saved there as files)
+  raw_archiving: >-
+    Read from the scripts/archive-evidence.sh header and code on 2026-11-13,
+    not run (that script has never been run and is not registered). It copies
+    every regular file under target/experiment-runs/ to find depth 4 (the run
+    directory and at most two sub-directory levels below it; deeper files are
+    not listed at all), each with a sha256 line in MANIFEST.sha256 of the
+    archive. Not copied, and so without a MANIFEST.sha256 line: a file larger
+    than SC_OPS_EVIDENCE_MAX_FILE_BYTES (default 52428800 bytes), listed
+    SKIPPED-TOO-LARGE in INDEX.txt; a symbolic link, listed
+    SKIPPED-NOT-REGULAR; Terraform plan or state files and secret-class
+    names, listed SKIPPED-EXCLUDED. The script makes no cloud call: it lists
+    CloudWatch metric exports as MISSING, so a CloudWatch export is archived
+    only if it was saved as a file in the run directory. A secret-shape
+    pattern hit fails the archive (exit 6); exported AWS metric files may
+    contain the 12-digit account ID shape, which that scan flags. The
+    collection-time sha256 is the only checksum of a skipped file.
+  checksum_rule: every raw file gets a sha256 at collection; raw files are never edited
+expected_result_form: >-
+  One row per level run (level, run number, requests, p50, p95, p99,
+  throughput, error rate, CPU, memory, Neptune, vector and LLM latency), then
+  one row per level with median and range over its runs, then the AWS,
+  Anthropic and Voyage spend as separate items and their sum.
+stopping_rule:
+  - Do not start until the human approves this manifest file by its sha256 and the cost ceiling below.
+  - Stop if the forecast total project charges (AWS plus Anthropic plus Voyage) would reach USD 25 or this experiment's estimate reaches cost_limit_usd.
+  - Hard cap 600 measured requests in total (4 levels x 3 runs x 50) plus 60 warm-up requests.
+  - Stop a level run at 60 seconds or 50 completed requests; stop the experiment after 1 hour of environment window.
+  - Stop the experiment if the error rate of a level run exceeds 50 percent, or on any DynamoDB throttle alarm, and report the level reached.
+  - Run levels in ascending order; no retuning of the service or the environment between levels.
+failure_handling: >-
+  Every level run is kept, including errors and timeouts. A run stopped by a
+  rule is reported with the rule that stopped it. A rerun is a new run id.
+cost_limit_usd: 3.00
+cost_limit_basis: >-
+  PROPOSED ceiling for the human to set; not a measurement. AWS part from the
+  Phase 12 ESTIMATES in docs/infrastructure.md section 7 (prices UNVERIFIED)
+  for a 1 hour window: Neptune at its 2.5 NCU maximum about USD 0.40, one
+  Fargate task about USD 0.03, DynamoDB and S3 Vectors requests of 660 queries
+  a few cents; about USD 0.45, IF the Neptune window is shared with the S15
+  load window (otherwise Neptune has no automatic stop and bills until a
+  human disables it). Anthropic and Voyage per-request prices are NOT known
+  to the repository; the remaining USD 2.55 is a human-set ceiling for them,
+  to be checked against the providers' current price lists before approval.
+  Worst case per request is 2 model calls with up to 3 attempts each
+  (docs/runtime-agents.md, maxAttempts 3) and one query embedding.
+region: us-east-2
+resource_limits:
+  fargate_tasks: 1 (desired_count 1; no autoscaling)
+  fargate_task_size: 512 CPU units, 1024 MiB
+  neptune_ncu: 1 to 2.5
+  max_measured_requests: 600
+  max_window_hours: 1
+  emr: not used
+fixture_versus_real: >-
+  Real data only. The fixture-data load test is a separate manifest,
+  experiments/manifests/exp-d-query-load-local-fixture-v1.yaml, and its
+  numbers are never combined with this one.
+limitations:
+  - Four concurrency levels at most 8 clients; far below the spec example of 100.
+  - One task and no scaling policy, so no scale-out or scale-in event can be shown.
+  - Three runs per level give a range, not a confidence interval.
+  - Blocked before any run on the prerequisites listed above.

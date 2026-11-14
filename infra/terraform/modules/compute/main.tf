@@ -11,12 +11,14 @@
 # and the Hadoop and Spark batch work scales on EMR, not here. A separate
 # query-worker service is a later option once a queue consumer exists.
 #
-# NOT REACHABLE AS BUILT. HttpServer.bind refuses every host except
-# 127.0.0.1, ::1 and localhost (docs/services.md 4.4, 17.1 item 1). No load
-# balancer, target group or ingress rule is created, because nothing could
-# reach a loopback-bound process. This is a Phase 13 BLOCKED-ON for
-# service-engineer (bind-host switch behind a fronting load balancer, or
-# Pekko HTTP 1.4.x).
+# NOT REACHABLE AS BUILT. No load balancer, target group or ingress rule is
+# created; the container command (var.container_command) is empty by default,
+# so a started task exits 2; the image carries no export or configuration.
+# The bind is configurable since Phase 13 step a1 (Main --bind-host with
+# --allow-non-loopback-bind; loopback is the default), but that opt-in serves
+# plain HTTP with /healthz and /readyz unauthenticated (docs/services.md 4.4,
+# 17.1 items 1 and 4), so exposure still needs a fronting load balancer or
+# Pekko HTTP 1.4.x first.
 #
 # Internal discovery: none. One service has no peers to find, and a Cloud Map
 # namespace would add a private hosted zone (standing monthly charge) for

@@ -6,9 +6,9 @@
 # `terraform plan` reads the AWS account (ask list in .claude/settings.json).
 #
 # What it does
-#   1. checks tools and configuration       5. terraform init -input=false
+#   1. checks tools and configuration       5. terraform init -input=false -lockfile=readonly
 #   2. refuses a dirty source tree          6. terraform validate
-#   3. pins the image tag to the HEAD SHA   7. terraform plan -out=<saved plan> (output shown in full)
+#   3. pins the image tag to the HEAD SHA   7. terraform plan -lock-timeout=0s -out=<saved plan> (output shown in full)
 #   4. checks the plan-time inputs          8. classifies the plan (scripts/lib/plan-classify.jq) and
 #                                              REFUSES: a stateful delete or replacement without the
 #                                              matching approval, a Neptune delete while its deletion
@@ -34,6 +34,10 @@
 #     a first apply, and nothing is compared.
 #   - allowed_account_ids must be set (TF_VAR_allowed_account_ids or the
 #     variable file), so the provider refuses any other account.
+#   - A non-default Terraform workspace (TF_WORKSPACE in step 4, the selected
+#     workspace file right after init in step 5) is refused before any plan
+#     is saved (round 4, B-11; Phase 13, F7).
+#   - Outside a git work tree the script refuses in step 1 (Phase 13, F5).
 #   - Any *.tfvars, *.tfvars.json or *.auto.tfvars* file in the Terraform root
 #     other than course.example.tfvars is refused in step 4, before init
 #     (repair 2, A-R4: auto-loaded files override the checked inputs). Names
@@ -112,6 +116,25 @@ sc_on_err() {
 }
 trap 'sc_on_err "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
+# Phase 13 repair round 1 (T1-M3, human decision D1): the shared bounds.
+# This script makes no AWS CLI call; for Terraform: plan -lock-timeout=0s
+# (fail at once on a held lock) and AWS_MAX_ATTEMPTS=3 exported for the AWS
+# provider's refresh reads (that the provider reads it is UNVERIFIED). NOT
+# bounded: the wall time of init (provider download) and of the plan refresh.
+SC_LIB_BOUNDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib/aws-bounds.sh"
+[ -f "$SC_LIB_BOUNDS" ] || sc_fail "scripts/lib/aws-bounds.sh not found" 2
+# shellcheck source=/dev/null
+. "$SC_LIB_BOUNDS"
+
+# Phase 13 (B-13): sed block-buffers into a pipe, so the plan output reached
+# tee in chunks. `-u` (unbuffered) is accepted by the macOS sed (observed
+# 2026-11-13, target/phase13-logs/r1-infra/probes.log) and by GNU sed
+# (documented); it is used only when this probe shows the local sed accepts it.
+SC_SED_OPTS=(-E)
+if printf 'x\n' | sed -u -E -e 's/x/y/' >/dev/null 2>&1; then
+  SC_SED_OPTS=(-u -E)
+fi
+
 sc_mask_account() {
   # Masks an AWS account ID only where it appears as one: inside an ARN
   # (arn:<partition>:<service>:<region>:<account>), in an ECR registry host
@@ -121,7 +144,7 @@ sc_mask_account() {
   # Every rule needs a non-alphanumeric character or a quote right after the
   # 12 digits, so hex SHAs and sha256 values are never touched (repair 1,
   # S6-04).
-  sed -E \
+  sed "${SC_SED_OPTS[@]}" \
     -e 's/(arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:)[0-9]{12}/\1<account>/g' \
     -e 's/(amazonaws\.com\/)[0-9]{12}(\/)/\1<account>\2/g' \
     -e 's/(^|[^0-9A-Za-z])[0-9]{12}(\.dkr\.ecr\.)/\1<account>\2/g' \
@@ -188,8 +211,12 @@ command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || sc_
 # Round 4 (B-10): the repository is the one this script lives in; a different
 # current directory (another clone) is refused, so the checks, the build and
 # the classifier always belong to the same tree.
+# Phase 13 (F5): outside any git work tree `git rev-parse` fails; that is
+# refused (exit 2) instead of running `cd ""`.
 SC_SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-SC_REPO_ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+SC_TOPLEVEL="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" || SC_TOPLEVEL=""
+[ -n "$SC_TOPLEVEL" ] || sc_fail "the current directory is not inside a git work tree; run this script from inside its own repository (${SC_SCRIPT_ROOT})" 2
+SC_REPO_ROOT="$(cd "$SC_TOPLEVEL" && pwd -P)"
 [ "$SC_REPO_ROOT" = "$SC_SCRIPT_ROOT" ] || sc_fail "the current directory is in a different repository (${SC_REPO_ROOT}) than this script (${SC_SCRIPT_ROOT}); run it from inside its own repository" 2
 export AWS_PAGER=""
 SC_CLASSIFY="${SC_REPO_ROOT}/scripts/lib/plan-classify.jq"
@@ -229,6 +256,7 @@ case "$SC_PLAN_DIR" in
 esac
 sc_check_plan_dir
 sc_resolve_profile
+sc_tf_bounds_print
 printf 'region: %s\nterraform root: %s\n' "$SC_REGION" "$SC_TF_DIR"
 [ -z "$SC_NEPTUNE_TOKEN" ] || printf 'approval given: Neptune teardown of %s\n' "$SC_NEPTUNE_TOKEN"
 [ -z "$SC_VECTOR_TOKEN" ] || printf 'approval given: vector rebuild in %s\n' "$SC_VECTOR_TOKEN"
@@ -292,11 +320,26 @@ fi
 # check for the human.
 printf 'PRE-CHECK (read-only, run by the human before enabling EMR): aws ec2 get-ebs-encryption-by-default --region %s\n' "$SC_REGION"
 printf '  If it prints false, EMR node volumes are not encrypted by default; see infra/terraform/README.md, "EMR placement".\n'
+# Round 4 (B-11): a non-default workspace has its own, empty state, so it is
+# refused instead of being read as a first apply. Phase 13 (F7): checked
+# here, before init and before any plan is saved.
+SC_WORKSPACE="${TF_WORKSPACE:-}"
+[ -z "$SC_WORKSPACE" ] || [ "$SC_WORKSPACE" = "default" ] ||
+  sc_fail "TF_WORKSPACE is set to a non-default workspace; this environment uses the default workspace (a named workspace has empty state, which would skip the sticky-name check)" 2
 sc_ok
 
 # ---------------------------------------------------------------- 5 init
 sc_step 5 terraform-init
-terraform -chdir="$SC_TF_DIR" init -input=false
+# -lockfile=readonly (Phase 13 repair round 1, T1-m5): init never rewrites
+# the tracked .terraform.lock.hcl, so the clean tree of step 2 stays clean;
+# a provider package that matches none of the recorded hashes fails init.
+terraform -chdir="$SC_TF_DIR" init -input=false -lockfile=readonly
+# Phase 13 (F7): the selected-workspace file is read right after init and
+# before the plan (it was read after the plan was saved).
+if [ -f "${SC_TF_DIR}/.terraform/environment" ]; then
+  SC_WORKSPACE="$(cat "${SC_TF_DIR}/.terraform/environment")"
+  [ "$SC_WORKSPACE" = "default" ] || sc_fail "the selected Terraform workspace is not default; select it with terraform workspace select default (human)" 2
+fi
 sc_ok
 
 # ------------------------------------------------------------ 6 validate
@@ -317,10 +360,10 @@ SC_PLAN_RC=0
 # Output goes to the terminal AND the log (tee). Exit codes with
 # -detailed-exitcode: 0 no changes, 1 error, 2 changes present.
 if [ -n "$SC_VAR_FILE_ARGS" ]; then
-  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -detailed-exitcode \
+  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -lock-timeout="$SC_TF_LOCK_TIMEOUT" -detailed-exitcode \
     -var "region=${SC_REGION}" "$SC_VAR_FILE_ARGS" -out="$SC_PLAN_FILE" 2>&1 | sc_mask_account | tee "$SC_PLAN_LOG" || SC_PLAN_RC=$?
 else
-  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -detailed-exitcode \
+  terraform -chdir="$SC_TF_DIR" plan -input=false -lock=true -lock-timeout="$SC_TF_LOCK_TIMEOUT" -detailed-exitcode \
     -var "region=${SC_REGION}" -out="$SC_PLAN_FILE" 2>&1 | sc_mask_account | tee "$SC_PLAN_LOG" || SC_PLAN_RC=$?
 fi
 case "$SC_PLAN_RC" in
@@ -346,7 +389,9 @@ if printf '%s\n' "$SC_SUMMARY" | grep '^SECURITY-CHANGE' >/dev/null; then
   printf 'NOTE: IAM, KMS, secret, security-group or access-policy changes are present: human security review required (docs/agents.md section 7).\n'
 fi
 if printf '%s\n' "$SC_SUMMARY" | grep '^PROTECTION-REMOVED' >/dev/null; then
-  printf 'NOTE: a budget, EBS encryption default or alarm is deleted without replacement (PROTECTION-REMOVED above): the human confirms this is intended.\n'
+  # Phase 13 (F3): only CloudWatch alarms reach PROTECTION-REMOVED; a budget or
+  # EBS encryption default delete is a STATEFUL-REFUSED line (category other).
+  printf 'NOTE: a CloudWatch alarm is deleted without replacement (PROTECTION-REMOVED above): the human confirms this is intended.\n'
 fi
 if printf '%s\n' "$SC_SUMMARY" | grep '^APPROVAL-UNUSED' >/dev/null; then
   printf 'NOTE: an approval was given but the plan deletes nothing it covers (APPROVAL-UNUSED above); it is not recorded.\n' >&2
@@ -358,15 +403,8 @@ SC_PLAN_ENV="$(printf '%s' "$SC_PLAN_JSON" | jq -r '.variables.environment.value
 # Round 3 (R2-2): `trap - ERR;` first in each conditional substitution, so the
 # expected failure (no names output on a first plan) does not run sc_on_err in
 # the subshell under errtrace (bash 3.2) and print a false RESULT FAIL line.
-# Round 4 (B-11): a non-default workspace has its own, empty state, so it
-# is refused instead of being read as a first apply.
-SC_WORKSPACE="${TF_WORKSPACE:-}"
-[ -z "$SC_WORKSPACE" ] || [ "$SC_WORKSPACE" = "default" ] ||
-  sc_fail "TF_WORKSPACE is set to a non-default workspace; this environment uses the default workspace (a named workspace has empty state, which would skip the sticky-name check)" 2
-if [ -f "${SC_TF_DIR}/.terraform/environment" ]; then
-  SC_WORKSPACE="$(cat "${SC_TF_DIR}/.terraform/environment")"
-  [ "$SC_WORKSPACE" = "default" ] || sc_fail "the selected Terraform workspace is not default; select it with terraform workspace select default (human)" 2
-fi
+# The workspace refusals (round 4, B-11) run in steps 4 and 5, before the
+# plan is saved (Phase 13, F7).
 SC_NAMES_RC=0
 SC_APPLIED_NAMES="$(trap - ERR; terraform -chdir="$SC_TF_DIR" output -json names 2>/dev/null)" || SC_NAMES_RC=$?
 if [ "$SC_NAMES_RC" -eq 0 ]; then

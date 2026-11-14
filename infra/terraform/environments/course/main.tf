@@ -214,8 +214,10 @@ module "emr" {
 # -------------------------------------------------------- step a3: compute
 # Spec module 10. ONE Fargate service for the services image (human
 # decisions 8-9), public subnet, public IP, the a1 runtime_egress group (no
-# inbound, outbound 443 and Neptune). NOT REACHABLE AS BUILT: loopback-only
-# bind, Phase 13 BLOCKED-ON service-engineer. No load balancer. Loader and
+# inbound, outbound 443 and Neptune). NOT REACHABLE AS BUILT: no load
+# balancer or ingress, services_container_command is empty by default, and the
+# image carries no export or configuration (the bind is configurable since
+# Phase 13 step a1: Main --bind-host with --allow-non-loopback-bind). Loader and
 # embedding tasks (none defined yet) use the same placement with the
 # loader_egress group and the loader role (repair 1, N4).
 
@@ -257,8 +259,10 @@ locals {
 
   # Secret injection by ARN. SC_API_QUERY_TOKEN is the services bearer token
   # name (docs/services.md section 7). ANTHROPIC_API_KEY and VOYAGE_API_KEY
-  # are ASSUMED names: no provider client exists in the repository yet; the
-  # Phase 13 composition (rag-engineer, service-engineer) confirms them.
+  # equal the services constants ServiceSettings.AnthropicKeyEnv and
+  # VoyageKeyEnv (modules/services ServiceSettings.scala lines 202-203, Phase
+  # 13 step a1). As built nothing reads them yet: Main wires the local rule
+  # model, not a provider client.
   services_secrets = {
     ANTHROPIC_API_KEY  = module.identity.api_key_secret_arns["anthropic"]
     VOYAGE_API_KEY     = module.identity.api_key_secret_arns["voyage"]

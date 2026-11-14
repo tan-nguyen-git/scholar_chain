@@ -53,16 +53,34 @@
 #   SC_OPS_LOCAL_IMAGE      local image; with a build only scholarchain-services:local
 #                           (the name `sbt dockerLocal` writes) is accepted;
 #                           with --skip-build any name whose revision label is HEAD
-#   SC_OPS_RELEASE_DIR      release records, default <repo>/target/releases
+#   SC_OPS_RELEASE_DIR      release records, default <repo>/target/releases; must
+#                           resolve under <repo>/target/ (checked in step 1,
+#                           before anything changes; Phase 13, F9)
+#
+# Release record (step 12, target/releases/release-<UTC>-<sha>.txt): git_sha,
+# image (repository:tag), image_digest (the ECR digest sha256:<64 hex> of that
+# tag, read with ecr describe-images in step 7 on both the push and the
+# already-in-ECR branch; Phase 13 repair round 1, T1-M2; UNOBSERVED, no cloud
+# call has run), revision, previous revision and release SHA, plan file and
+# sha256, Region, counts. No ARN or account ID.
+#
+# Bounds (scripts/lib/aws-bounds.sh, T1-M3): every aws call has a 10 s
+# connect and 30 s read timeout per attempt; reads (describe, list, get,
+# wait) at most 3 attempts, update-service 1 attempt. NOT bounded: the ECS
+# waiter as a whole (its own limit), docker login and push, the sbt build.
+# AWS behaviour UNVERIFIED offline.
 #   TF_VAR_allowed_account_ids    REQUIRED: the caller account must be in it
 #
 # Usage
 #   scripts/deploy.sh --stage infra   --plan-file <path> --i-am-the-human-architect-and-approve-plan <sha256>
 #   scripts/deploy.sh --stage release --plan-file <path> --i-am-the-human-architect-and-approve-plan <sha256> [--skip-build]
 # --skip-build is refused unless the local image carries the label
-# org.opencontainers.image.revision equal to HEAD (repair 1, S6-03; the
-# Dockerfile has no such label yet, so --skip-build is refused until
-# build-engineer adds it). Without --skip-build the script builds with
+# org.opencontainers.image.revision equal to HEAD (repair 1, S6-03).
+# packaging/Dockerfile sets that label from the build argument
+# SOURCE_REVISION, which `sbt dockerLocal` fills with HEAD for a clean tree,
+# `<sha>-dirty` for a tree with uncommitted or untracked changes, and
+# `unknown` without git (Phase 13 step a2), so an image built from a dirty
+# tree, or of unknown origin, is refused here. Without --skip-build the script builds with
 # `sbt dockerLocal`, which always writes scholarchain-services:local (build.sbt),
 # so any other SC_OPS_LOCAL_IMAGE is refused on that path (round 4, B-01):
 # the image that is pushed is the one this run built.
@@ -119,13 +137,31 @@ sc_on_err() {
 }
 trap 'sc_on_err "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
+# Phase 13 repair round 1 (T1-M3, human decision D1): the shared AWS CLI and
+# Terraform bounds (connect 10 s, read 30 s, reads at most 3 attempts, every
+# other call 1 attempt; AWS behaviour UNVERIFIED offline). Every `aws` call
+# below goes through its aws() function.
+SC_LIB_BOUNDS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)/lib/aws-bounds.sh"
+[ -f "$SC_LIB_BOUNDS" ] || sc_fail "scripts/lib/aws-bounds.sh not found" 2
+# shellcheck source=/dev/null
+. "$SC_LIB_BOUNDS"
+
+# Phase 13 (B-13): sed block-buffers into a pipe. `-u` (unbuffered) is
+# accepted by the macOS sed (observed 2026-11-13,
+# target/phase13-logs/r1-infra/probes.log) and by GNU sed (documented); it is
+# used only when this probe shows the local sed accepts it.
+SC_SED_OPTS=(-E)
+if printf 'x\n' | sed -u -E -e 's/x/y/' >/dev/null 2>&1; then
+  SC_SED_OPTS=(-u -E)
+fi
+
 sc_mask_account() {
   # Account-ID contexts only (repair 1, S6-04): ARNs, ECR registry hosts, the
   # word account followed by the number, account_id / owner_id / registry_id
   # attributes (any case), and quoted standalone 12-digit values (repair 2,
   # N-C1). Each rule needs a non-alphanumeric character or a quote right after
   # the 12 digits, so hex SHAs and sha256 values are never touched.
-  sed -E \
+  sed "${SC_SED_OPTS[@]}" \
     -e 's/(arn:aws[a-z-]*:[a-z0-9-]*:[a-z0-9-]*:)[0-9]{12}/\1<account>/g' \
     -e 's/(amazonaws\.com\/)[0-9]{12}(\/)/\1<account>\2/g' \
     -e 's/(^|[^0-9A-Za-z])[0-9]{12}(\.dkr\.ecr\.)/\1<account>\2/g' \
@@ -207,17 +243,53 @@ if [ "$SC_STAGE" = "release" ]; then
   SC_TOOLS="$SC_TOOLS docker"
   [ "$SC_SKIP_BUILD" = "true" ] || SC_TOOLS="$SC_TOOLS sbt"
 fi
+# Repair round 3 (R1-N2): `type -P` finds an executable FILE on PATH only.
+# `command -v aws` always succeeds once scripts/lib/aws-bounds.sh has defined
+# the aws() function, so it could never refuse a missing AWS CLI.
 for tool in $SC_TOOLS; do
-  command -v "$tool" >/dev/null 2>&1 || sc_fail "required tool not found on PATH: $tool" 2
+  type -P "$tool" >/dev/null 2>&1 || sc_fail "required tool not found on PATH: $tool" 2
 done
 command -v shasum >/dev/null 2>&1 || command -v sha256sum >/dev/null 2>&1 || sc_fail "neither shasum nor sha256sum found" 2
 # Round 4 (B-10): the repository is the one this script lives in; a different
 # current directory (another clone) is refused, so the checks, the build and
 # the classifier always belong to the same tree.
+# Phase 13 (F5): outside any git work tree `git rev-parse` fails; that is
+# refused (exit 2) instead of running `cd ""`.
 SC_SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-SC_REPO_ROOT="$(cd "$(git rev-parse --show-toplevel)" && pwd -P)"
+SC_TOPLEVEL="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" || SC_TOPLEVEL=""
+[ -n "$SC_TOPLEVEL" ] || sc_fail "the current directory is not inside a git work tree; run this script from inside its own repository (${SC_SCRIPT_ROOT})" 2
+SC_REPO_ROOT="$(cd "$SC_TOPLEVEL" && pwd -P)"
 [ "$SC_REPO_ROOT" = "$SC_SCRIPT_ROOT" ] || sc_fail "the current directory is in a different repository (${SC_REPO_ROOT}) than this script (${SC_SCRIPT_ROOT}); run it from inside its own repository" 2
 export AWS_PAGER=""
+# Phase 13 (F9): the release record directory is pinned under target/ and
+# checked here, before any change (round 4 left it unpinned).
+SC_RELEASE_DIR="${SC_OPS_RELEASE_DIR:-${SC_REPO_ROOT}/target/releases}"
+case "$SC_RELEASE_DIR" in
+  /*) ;;
+  *) SC_RELEASE_DIR="$(pwd -P)/${SC_RELEASE_DIR}" ;;
+esac
+case "/${SC_RELEASE_DIR}/" in
+  */../* | */./*) sc_fail "SC_OPS_RELEASE_DIR must not contain . or .. path segments" 2 ;;
+esac
+case "${SC_RELEASE_DIR}/" in
+  "${SC_REPO_ROOT}/target/"*) ;;
+  *) sc_fail "SC_OPS_RELEASE_DIR must be under ${SC_REPO_ROOT}/target/" 2 ;;
+esac
+# Finding T1-i1: the nearest existing ancestor is resolved and checked before
+# mkdir -p, so no directory is created through a symbolic link outside target/.
+SC_ANCESTOR="$SC_RELEASE_DIR"
+while [ ! -d "$SC_ANCESTOR" ]; do SC_ANCESTOR="$(dirname "$SC_ANCESTOR")"; done
+SC_ANCESTOR="$(cd "$SC_ANCESTOR" && pwd -P)"
+case "${SC_ANCESTOR}/" in
+  "${SC_REPO_ROOT}/" | "${SC_REPO_ROOT}/target/"*) ;;
+  *) sc_fail "SC_OPS_RELEASE_DIR resolves outside ${SC_REPO_ROOT}/target/ (symbolic link?)" 2 ;;
+esac
+mkdir -p "$SC_RELEASE_DIR"
+SC_RELEASE_DIR="$(cd "$SC_RELEASE_DIR" && pwd -P)"
+case "${SC_RELEASE_DIR}/" in
+  "${SC_REPO_ROOT}/target/"*) ;;
+  *) sc_fail "SC_OPS_RELEASE_DIR resolves outside ${SC_REPO_ROOT}/target/ (symbolic link?)" 2 ;;
+esac
 SC_CLASSIFY="${SC_REPO_ROOT}/scripts/lib/plan-classify.jq"
 [ -f "$SC_CLASSIFY" ] || sc_fail "plan classifier not found: scripts/lib/plan-classify.jq" 2
 SC_REGION="${SC_OPS_AWS_REGION:-us-east-2}"
@@ -236,6 +308,7 @@ SC_TF_DIR_REAL="$(cd "$SC_TF_DIR" && pwd -P)"
 SC_TF_DIR="$SC_TF_DIR_REAL"
 [ -d "$SC_TF_DIR" ] || sc_fail "Terraform root not found: $SC_TF_DIR" 2
 sc_resolve_profile
+sc_aws_bounds_print
 sc_check_account
 printf 'stage: %s\nregion: %s\n' "$SC_STAGE" "$SC_REGION"
 sc_ok
@@ -333,7 +406,7 @@ if [ "$SC_SKIP_BUILD" = "true" ]; then
   # unknown origin is refused rather than pushed under HEAD.
   SC_LABEL="$(docker image inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$SC_LOCAL_IMAGE" 2>/dev/null || true)"
   [ "$SC_LABEL" = "$SC_GIT_SHA" ] ||
-    sc_fail "--skip-build refused: image ${SC_LOCAL_IMAGE} has revision label '${SC_LABEL}', not HEAD ${SC_GIT_SHA} (packaging/Dockerfile has no revision label yet: build-engineer)" 2
+    sc_fail "--skip-build refused: image ${SC_LOCAL_IMAGE} has revision label '${SC_LABEL}', not HEAD ${SC_GIT_SHA} (a build from a dirty tree is labelled <sha>-dirty, one without git unknown; rebuild from the clean committed tree, or drop --skip-build)" 2
   printf 'local image revision label equals HEAD\n'
 else
   # Round 4 (B-01): the build writes only $SC_BUILT_IMAGE; pushing any other
@@ -360,16 +433,31 @@ sc_ok
 sc_step 7 push-image
 SC_TAG="$SC_GIT_SHA"
 [ "$SC_TAG" != "latest" ] || sc_fail "refusing the tag latest" 2
-if aws ecr describe-images --repository-name "$SC_REPO_NAME" --image-ids "imageTag=${SC_TAG}" \
-  --query 'imageDetails[0].imageDigest' --output text >/dev/null 2>&1; then
+# Finding T1-M2: the ECR image digest (sha256:<64 hex>, a content hash, no
+# account ID) is captured on BOTH branches and written to the release record
+# (image_digest=). UNOBSERVED: no push or describe-images call has run.
+SC_IMAGE_DIGEST=""
+if SC_IMAGE_DIGEST="$(trap - ERR; aws ecr describe-images --repository-name "$SC_REPO_NAME" --image-ids "imageTag=${SC_TAG}" \
+  --query 'imageDetails[0].imageDigest' --output text 2>/dev/null)"; then
   printf 'image %s:%s already in ECR (immutable tag); not pushed again\n' "$SC_REPO_NAME" "$SC_TAG"
 else
+  SC_IMAGE_DIGEST=""
   aws ecr get-login-password | docker login --username AWS --password-stdin "$SC_REGISTRY" 2>&1 | sc_mask_account
   docker tag "$SC_LOCAL_IMAGE" "${SC_ECR_URL}:${SC_TAG}"
   docker push "${SC_ECR_URL}:${SC_TAG}" 2>&1 | sc_mask_account
-  aws ecr describe-images --repository-name "$SC_REPO_NAME" --image-ids "imageTag=${SC_TAG}" \
-    --query 'imageDetails[0].imageDigest' --output text
+  SC_IMAGE_DIGEST="$(aws ecr describe-images --repository-name "$SC_REPO_NAME" --image-ids "imageTag=${SC_TAG}" \
+    --query 'imageDetails[0].imageDigest' --output text)"
 fi
+case "$SC_IMAGE_DIGEST" in
+  sha256:*) ;;
+  *) sc_fail "ECR returned no image digest for ${SC_REPO_NAME}:${SC_TAG} (got '${SC_IMAGE_DIGEST}'); the release cannot be recorded" 1 ;;
+esac
+SC_DIGEST_HEX="${SC_IMAGE_DIGEST#sha256:}"
+case "$SC_DIGEST_HEX" in
+  *[!0-9a-f]*) sc_fail "the image digest is not sha256:<lowercase hex>" 1 ;;
+esac
+[ "${#SC_DIGEST_HEX}" -eq 64 ] || sc_fail "the image digest is not sha256:<64 hex characters>" 1
+printf 'image digest: %s\n' "$SC_IMAGE_DIGEST"
 sc_ok
 
 # -------------------------------------------------------- 8 resolve revision
@@ -382,7 +470,6 @@ fi
 SC_PREVIOUS_IMAGE="$(aws ecs describe-task-definition --task-definition "$SC_CURRENT_TD_ARN" \
   --query "taskDefinition.containerDefinitions[?name=='services'].image | [0]" --output text)"
 SC_PREVIOUS_SHA="${SC_PREVIOUS_IMAGE##*:}"
-SC_RELEASE_DIR="${SC_OPS_RELEASE_DIR:-${SC_REPO_ROOT}/target/releases}"
 if [ "$SC_PREVIOUS_SHA" = "$SC_GIT_SHA" ]; then
   # Round 4 (B-06): the service already runs HEAD (a retry), so HEAD is not a
   # rollback target. Take it from the newest earlier release record.
@@ -451,7 +538,7 @@ printf 'service revision: %s; primary deployment: %s; image tag: %s; desired %s,
 if [ "$SC_DESIRED" = "0" ]; then
   printf 'NOTE: desired count is 0: the revision is set, but no task runs (services_desired_count).\n'
 fi
-printf 'NOTE: the service binds loopback only (docs/services.md 4.4); no HTTP check is possible or claimed.\n'
+printf 'NOTE: no load balancer or ingress exists and the task has no export or configuration file; no HTTP check is possible or claimed.\n'
 sc_ok
 
 # ------------------------------------------------------------------ 12 record
@@ -463,6 +550,8 @@ SC_RECORD="${SC_RELEASE_DIR}/release-${SC_STAMP}-${SC_GIT_SHA}.txt"
   printf 'released_utc=%s\n' "$SC_STAMP"
   printf 'git_sha=%s\n' "$SC_GIT_SHA"
   printf 'image=%s:%s\n' "$SC_REPO_NAME" "$SC_TAG"
+  printf 'image_digest=%s\n' "$SC_IMAGE_DIGEST"
+  printf 'image_digest_source=ecr describe-images for the tag, step 7\n'
   printf 'revision=%s\n' "${SC_NEW_TD_ARN##*/}"
   printf 'revision_source=terraform\n'
   printf 'previous_revision=%s\n' "${SC_CURRENT_TD_ARN##*/}"
@@ -471,9 +560,10 @@ SC_RECORD="${SC_RELEASE_DIR}/release-${SC_STAMP}-${SC_GIT_SHA}.txt"
   printf 'plan_sha256=%s\n' "$SC_PLAN_SHA256"
   printf 'region=%s\n' "$SC_REGION"
   printf 'desired_count=%s\nrunning_count=%s\n' "$SC_DESIRED" "$SC_RUNNING"
-  printf 'http_check=NOT RUN (loopback-only bind)\n'
+  printf 'http_check=NOT RUN (no ingress; see smoke-test.sh)\n'
 } >"$SC_RECORD"
 printf 'release record: %s\n' "$SC_RECORD"
+printf 'image digest recorded: %s\n' "$SC_IMAGE_DIGEST"
 printf 'PREVIOUS RELEASE SHA (rollback target): %s\n' "$SC_ROLLBACK_SHA"
 sc_ok
 printf 'SCHOLARCHAIN RESULT %s OK exit=0 stage=release sha=%s\n' "$SC_SCRIPT" "$SC_GIT_SHA"

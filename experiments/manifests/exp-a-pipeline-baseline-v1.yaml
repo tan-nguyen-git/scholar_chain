@@ -1,0 +1,203 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-a-pipeline-baseline-v1
+spec_experiment: A (Hadoop and Spark baseline, spec Phase 15)
+status: authored_not_approved_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: cloud
+data_class: real_data
+hypothesis: >-
+  The Hadoop MapReduce ingestion (S04) and the Spark graph construction and
+  analytics (S06) complete on the pinned authentic DBLP cohorts of 1,000,
+  10,000 and 50,000 DOI-linked publications at the approved minimum EMR
+  capacity (1 primary and 2 core m5.xlarge per cluster, no task group, no
+  scaling), with reproducible input, output, rejected-record and edge counts
+  across repeated runs of the same cohort. Duration, task counts, shuffle and
+  cost are recorded per run. No performance conclusion is assumed; the
+  result may be a failure, which is kept and reported.
+related_manifest: experiments/manifests/scale-v1.yaml (cost 0, local planning only; this manifest is its costed cloud baseline and does not replace it)
+input:
+  dataset_id: dblp
+  dataset_version: 2026-11-01
+  selection_rule: >-
+    Nested source-order cohorts from the first 25 MiB of the pinned official
+    2026-11-01 DBLP release (datasets/scale-cohorts/dblp-2026-11-01/README.md).
+    The instructor target of 100,000 works is NOT available as a cohort; the
+    largest pinned cohort is 50,000. A 100,000 cohort needs dataset-engineer
+    and a new manifest revision.
+  source_prefix:
+    path: datasets/scale-cohorts/dblp-2026-11-01/source-prefix-25m.gz
+    sha256: fdfcc5608b44a6138b1def1bd4dfcbdc86fb0230dee8f3f7911957f8968cb126
+  cohorts:
+    - id: scale-1k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-1000.jsonl.gz
+      sha256: 9c7c7153586c4e51cdf5f16059909d3494601742287a8847dda67ed2ca954fde
+      declared_sample_size: 1000
+    - id: scale-10k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz
+      sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
+      declared_sample_size: 10000
+    - id: scale-50k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz
+      sha256: b90612028f006bd4e7534365d2eeb3fd9e8ca9db45f3038b58172a79d213ee68
+      declared_sample_size: 50000
+  pipeline_specs:
+    status: not_authored
+    owners: hadoop-engineer (hadoop stage arguments), spark-engineer (spark arguments)
+    hadoop_location: experiments/pipeline-specs/exp-a-hadoop-<cohort id>.json (to be pinned with sha256 in a manifest revision)
+    spark_location: experiments/pipeline-specs/exp-a-spark-<cohort id>.json (to be pinned with sha256 in a manifest revision)
+    note: >-
+      The JSON shape is defined in the "Pipeline spec file" block of the
+      scripts/run-bounded-pipeline.sh header (cited by name, not line number,
+      because infra-engineer edits that script).
+      The stage arguments belong to the stage owners.
+  cohort_upload:
+    status: BLOCKED (named blocker B-UPLOAD, owner infra-engineer, Phase 15)
+    note: >-
+      No script uploads a pinned cohort to the raw bucket or verifies the
+      uploaded object against the sha256 values above. The only S3 copy in
+      scripts/run-bounded-pipeline.sh is the job jar (the single "s3 cp" of
+      the job jar, in step 6 "job-artifacts"; read 2026-11-13, cited by name
+      because the script's line numbers move); the earlier text of this
+      manifest, which said
+      the cohort upload was part of the bounded pipeline run, was wrong.
+      Until a registered infra-engineer script uploads each cohort and records
+      the sha256 of the object it uploaded (or of the object read back) equal
+      to the pinned value, no run of this manifest can start, and the S3 input
+      has no provenance link to the pinned local file.
+variables:
+  independent: cohort size (1,000 / 10,000 / 50,000 publications)
+  fixed:
+    - DBLP snapshot 2026-11-01 and the nested source-order extraction rule
+    - git revision of production code, recorded, with a passing sbt check on it
+    - job jars built for that revision (sha256 recorded by run-bounded-pipeline.sh)
+    - EMR releases emr-7.13.0 (mapreduce) and emr-spark-8.1.0 (spark), Terraform defaults
+    - 1 primary and 2 core m5.xlarge per cluster, no task group, no managed scaling
+    - Region us-east-2
+    - partitioning, serialization and algorithm configuration as committed
+  run_order: >-
+    Per engine, cohorts in ascending size, runs 1 to 3 of one cohort before the
+    next cohort. The Spark phase of a run reuses that run's Hadoop run id.
+seed: not_applicable_deterministic_source_order
+production_commit:
+  sha: not_recorded
+  requirement: >-
+    Filled in a manifest revision before approval: the commit under test and
+    the log path of the passing sbt check on it. Without it the run is refused
+    (experiment-engineer law 2).
+commands:
+  dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-a-pipeline-baseline-v1.yaml
+  approved_execution: scripts/run-experiment.sh --manifest experiments/manifests/exp-a-pipeline-baseline-v1.yaml --execute --i-am-the-human-architect-and-approve-experiment <sha256 of this file>
+  execution_note: >-
+    The current run-experiment.sh revision refuses every --execute (gate G5:
+    no paid execution path). Until a later registered revision exists, no run
+    of this manifest can start. The per-run pipeline commands it would drive
+    are listed below; they are executed by deploy-engineer (S15) only after
+    the scripts are registered (docs/agents.md section 8).
+  per_run_hadoop: scripts/run-bounded-pipeline.sh --phase hadoop --pipeline-spec experiments/pipeline-specs/exp-a-hadoop-<cohort id>.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size <declared_sample_size> --timeout-seconds 3600 --i-acknowledge-the-usd-25-budget
+  per_run_spark: scripts/run-bounded-pipeline.sh --phase spark --pipeline-spec experiments/pipeline-specs/exp-a-spark-<cohort id>.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size <declared_sample_size> --run-id <hadoop run id> --timeout-seconds 3600 --i-acknowledge-the-usd-25-budget
+  sample_size_caution: >-
+    --sample-size is declared and recorded but NOT enforced by
+    run-bounded-pipeline.sh (S6-14). The bound is the pinned cohort file.
+metrics:
+  required_counts:
+    - input_records
+    - output_records_per_stage
+    - rejected_records
+    - distinct_author_ids_after_resolution
+    - raw_coauthor_pairs
+    - distinct_coauthor_edges
+    - map_and_reduce_task_counts
+    - spark_task_and_stage_counts
+    - failed_and_retried_tasks
+  performance:
+    - end_to_end_wall_seconds
+    - hadoop_execution_wall_seconds
+    - spark_execution_wall_seconds
+    - shuffle_read_and_write_bytes
+    - input_bytes_and_output_bytes
+    - cluster_window_minutes_per_engine
+    - estimated_cost_usd_from_window_minutes
+    - measured_cost_usd_from_billing_when_available
+  timestamps: synchronized_utc
+  runs_per_size: 3
+  summary: report every run, the median and the range per cohort; n is at most 3 per cohort, so no confidence interval is claimed
+  raw_result_location: target/experiment-runs/<experiment_id>-<UTC timestamp>/ (written by run-experiment.sh), plus target/pipeline-runs/<runId>-<phase>.json per run
+  raw_archiving: >-
+    Read from the scripts/archive-evidence.sh header and code on 2026-11-13,
+    not run (that script has never been run and is not registered). It copies
+    every regular file under target/experiment-runs/ to find depth 4 (the run
+    directory and at most two sub-directory levels below it; deeper files are
+    not listed at all), and every *.json file directly in target/pipeline-runs/
+    (depth 1 only), each with a sha256 line in MANIFEST.sha256 of the archive.
+    Not copied, and so without a MANIFEST.sha256 line: a file larger than
+    SC_OPS_EVIDENCE_MAX_FILE_BYTES (default 52428800 bytes), listed
+    SKIPPED-TOO-LARGE in INDEX.txt; a symbolic link, listed
+    SKIPPED-NOT-REGULAR; Terraform plan or state files and secret-class
+    names, listed SKIPPED-EXCLUDED. CloudWatch metric exports are listed
+    MISSING by that script (it makes no cloud call); EMR and Step Functions
+    metrics count as raw results here only if saved as files in the run
+    directory. A secret-shape pattern hit fails the archive (exit 6). The
+    collection-time sha256 is the only checksum of a skipped file.
+  checksum_rule: every raw file gets a sha256 at collection; raw files are never edited
+expected_result_form: >-
+  One table row per run: cohort id, run id, engine, final status, counts
+  above, wall seconds, task counts, shuffle bytes, window minutes, estimated
+  cost. Then one row per cohort with median and range over completed runs and
+  the number of failed runs. Counts are expected to be identical across runs
+  of one cohort; any difference is reported as a determinism finding, not
+  averaged away.
+stopping_rule:
+  - Do not start until the human approves this manifest file by its sha256 and the cost ceiling below.
+  - Stop all runs if the forecast total project charges (AWS plus Anthropic plus Voyage) would reach USD 25.
+  - Stop if the estimated spend of this experiment reaches cost_limit_usd.
+  - Mapreduce cluster window at most 2.0 hours of executions; spark cluster window at most 1.5 hours; stop at the cap even with runs incomplete. These caps are human stop rules; no code enforces them (see cost_limit_basis).
+  - Stop after 3 completed runs per cohort; at most one documented retry per failed run, with a new run id.
+  - Stop on any refusal or exit code 1 from run-bounded-pipeline.sh and report it.
+  - Stop on exit code 6 (the execution ended in a final status other than SUCCEEDED) or exit code 7 (the wait timed out and the execution is still running) from run-bounded-pipeline.sh; start no further run, keep and report the record, and on exit 7 tell the human at once (see failure_handling). A retry after exit 6 or 7 is started only by a new human decision, with a new run id.
+  - After the last run the human sets both EMR enable variables back to false (reminder printed by run-bounded-pipeline.sh).
+failure_handling: >-
+  A failed, timed-out (exit 7) or other-status (exit 6) run is a result. Its
+  record is kept, counted and reported. A retry is a new run with a new run
+  id. Exit 7 leaves the execution running: the human is told at once, because
+  a hung step bills until a human acts (docs/infrastructure.md section 7).
+cost_limit_usd: 5.00
+cost_limit_basis: >-
+  PROPOSED ceiling for the human to set; not a measurement. Basis: the Phase 12
+  ESTIMATES in docs/infrastructure.md section 7 (every price UNVERIFIED): about
+  USD 0.745 per cluster-hour for 1 + 2 m5.xlarge, USD 0.02 per hour for the EMR
+  interface endpoint, and USD 0.85 for S3 and KMS requests of one bounded run.
+  With the window caps above plus 0.25 h start and 0.5 h idle per cluster:
+  2.75 h x 0.745 = 2.05; 2.25 h x 0.745 = 1.68; 5.0 h x 0.02 = 0.10; plus 0.85;
+  total about USD 4.68. No Neptune, DynamoDB, Anthropic or Voyage spend.
+  The 2.0 h and 1.5 h window caps are HUMAN STOP RULES, not code bounds.
+  run-bounded-pipeline.sh does not stop an execution on its wait timeout
+  (the --timeout-seconds item of the "Bounds" block of its header, and the
+  "Exit codes" line: it exits 7 and leaves the execution running), and no
+  script stops a cluster at a window cap. The code-bounded worst case is the
+  Phase 12 figure in docs/infrastructure.md section 7, per hung execution:
+  mapreduce cluster 4.75 h, about USD 3.54 (0.25 h start, the 4 h execution
+  timeout, 0.5 h idle); spark cluster 2.75 h, about USD 2.05; endpoint about
+  USD 0.15; within the Phase 12 total of about USD 13.0. That bound holds
+  only if a Step Functions timeout cancels the running EMR step, which is
+  UNVERIFIED; if it does not, a hung step bills about USD 0.75 per hour until
+  a human acts. The USD 4.68 above therefore holds only if the human applies
+  the caps.
+region: us-east-2
+resource_limits:
+  emr_primary: 1 x m5.xlarge per cluster
+  emr_core: 2 x m5.xlarge per cluster (SC_OPS_EMR_CORE_BASELINE 2)
+  emr_task_groups: 0
+  emr_scaling: none
+  clusters: mapreduce and spark, each enabled only for its window
+  execution_timeout_seconds_per_run: 3600
+  neptune: not used
+  fargate: not used
+fixture_versus_real: >-
+  Real data only (pinned authentic DBLP cohorts). No fixture-data result is
+  reported under this experiment id.
+limitations:
+  - The largest cohort is 50,000 publications, half the instructor target of 100,000 works.
+  - Three runs per cohort give a range, not a statistical confidence interval.
+  - One fixed cluster size; this experiment shows no scaling behaviour.
+  - Blocked before any run on open items: Hadoop cluster entry point (F4, hadoop-engineer), Spark load names (F3 and F8, spark-engineer), pipeline spec files (stage owners), script registration (factory-engineer and the human), an execution path in run-experiment.sh (infra-engineer), and B-UPLOAD, the cohort upload with sha256 verification (infra-engineer, Phase 15; see input.cohort_upload).

@@ -1,6 +1,24 @@
 manifest_version: 1
 experiment_id: scholarchain-dblp-scale-v1
 status: local_smoke_passed_scale_measurements_blocked
+human_approval_required: true
+execution_scope: cloud
+execution_scope_note: >-
+  The scale measurements are planned as local-and-distributed runs, so this
+  manifest is not local-only. cost_limit_usd 0 therefore authorizes no run of
+  them, and gate G3 of scripts/run-experiment.sh fails on purpose until a
+  costed, human-approved revision exists (Phase 13 repair round 2).
+production_commit:
+  sha: not_recorded
+  requirement: filled in a manifest revision before approval, with the passing sbt check log path (see validation.production_commit_recorded)
+revision_note: >-
+  Phase 13 repair round 2 (2026-11-13): the three cohort paths were corrected
+  from dblp-doi-1k/10k/50k.jsonl.gz, which do not exist, to the files
+  dblp-1000, dblp-10000 and dblp-50000.jsonl.gz, whose sha256 values in
+  datasets/scale-cohorts/dblp-2026-11-01/checksums.sha256 equal the values
+  pinned here (unchanged); the keys human_approval_required, execution_scope
+  and production_commit were added. The file sha256 changed; any earlier
+  approval of this file is void.
 hypothesis: >-
   Hadoop MapReduce parsing and Spark graph construction can process increasingly
   large authentic DBLP DOI-linked subsets with reproducible publication,
@@ -62,7 +80,7 @@ input:
       See datasets/scale-cohorts/dblp-2026-11-01/README.md and checksums.sha256.
     cohorts:
       - id: scale-1k
-        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-doi-1k.jsonl.gz
+        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-1000.jsonl.gz
         sha256: 9c7c7153586c4e51cdf5f16059909d3494601742287a8847dda67ed2ca954fde
         compressed_bytes: 46197
         publications: 1000
@@ -70,7 +88,7 @@ input:
         raw_publication_pair_occurrences: 1996
         author_occurrences_with_orcid: 176
       - id: scale-10k
-        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-doi-10k.jsonl.gz
+        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz
         sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
         compressed_bytes: 639436
         publications: 10000
@@ -78,7 +96,7 @@ input:
         raw_publication_pair_occurrences: 38938
         author_occurrences_with_orcid: 5533
       - id: scale-50k
-        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-doi-50k.jsonl.gz
+        path: datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz
         sha256: b90612028f006bd4e7534365d2eeb3fd9e8ca9db45f3038b58172a79d213ee68
         compressed_bytes: 4605185
         publications: 50000
