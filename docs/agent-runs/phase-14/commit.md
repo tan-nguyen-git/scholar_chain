@@ -15,6 +15,8 @@ Branch: `phase-13` (Phase 14 work was done on this branch; nothing was pushed in
 | 50c94ec | phase-14: record human decisions on open items | orchestrator |
 | be4bfb3 | phase-14: supersede stale open items, record recommendation text | orchestrator |
 
-The run record under `docs/agent-runs/phase-14/` is not in any commit yet.
+| a27ebd8 | phase-14: assemble run record, add phase-15 prompt | orchestrator, at the human's request |
+
+The commit hash of the final accepted state is the human's to record below. This table was written before a27ebd8 existed in the file, so a27ebd8 is listed from the `git log` output the orchestrator saw.
 
 Accepted commit (the human fills in): 

@@ -33,19 +33,19 @@ Caveat from the independent review (`reports/11`, finding 2): the human's reply 
 
 | # | Item | Notes |
 |---|---|---|
-| a | Ruling on `docs/agents.md` section 16 rule 4: does deploy-engineer's Edit-tool append after the D9 block count as getting around the block? | No agent ruled. The record states the facts. The block looked like a text-match false positive (section 14). The orchestrator recommended no ruling |
+| a | Ruling on `docs/agents.md` section 16 rule 4: does deploy-engineer's Edit-tool append after the D9 block count as getting around the block? | **Ruled by the human architect, 2026-11-16, in chat: "Not a breach".** Written here by the orchestrator at the human's request, quoting the human's words. The human gave no reason. The facts are in `repairs.md` row 4. The block looked like a text-match false positive (section 14). No agent ruled |
 | b | Fill the three Secrets Manager records (`scholarchain-course/anthropic-api-key`, `voyage-api-key`, `services-query-token`) | Only the human can. As of 2026-11-16 the human filled `voyage-api-key` and `services-query-token` (each shows a current version in the human's `describe-secret` output). `anthropic-api-key` is still empty, waiting on the key (about a week, per the human). `services_desired_count` stays 0 until then |
 | c | Any scale-up | Needs a cost estimate and the human's approval. There is no ingress, so an HTTP check needs a change first |
-| d | The three ECR entries (one tagged, two untagged) | Checked read-only on 2026-11-16: the untagged entries are an attestation manifest and an image config entry, pushed in the same second as the tagged OCI image index (`evidence-index.md`). The orchestrator reads them as parts of the tagged image and recommends accepting them. Deleting them by hand could damage the tagged image, and no cleanup was done. The human confirms |
+| d | The three ECR entries (one tagged, two untagged) | Checked read-only on 2026-11-16: the untagged entries are an attestation manifest and an image config entry, pushed in the same second as the tagged OCI image index (`evidence-index.md`). The orchestrator reads them as parts of the tagged image and recommends accepting them. Deleting them by hand could damage the tagged image, and no cleanup was done. **Confirmed by the human architect, 2026-11-16, in chat: "Yes, accept"** (accept the three entries, no cleanup). Written here by the orchestrator at the human's request, quoting the human's words |
 | e | AWS account upgraded to the Paid plan with a USD 20 monthly limit | Done by the human on 2026-11-16 (reported, screenshots). Effects on credits and on the USD 25 class cap are an open question to the professor |
 | f | Phase 15 scope | The human plans on the classmate's approved reductions for now. The professor has not confirmed them for this project. Reply pending |
 
 ## Ratification statement
 
-Not signed. Phase 14 is **not** ratified by this file. S16's run-time exit evidence (a running service and an HTTP check) is not met (`evidence-index.md`).
+The human architect entered "Approved" and the date 2026-11-16 below (this line replaces the earlier "Not signed" text, at the human's request). The approval covers only the scope stated below. S16's run-time exit evidence (a running service and an HTTP check) is **not** met and is deferred (`evidence-index.md`).
 
-Human architect's ratification (fill in, or leave blank): 
+Human architect's ratification (fill in, or leave blank): Approved
 
-Date: 
+Date: 11/16/2026
 
-Ratified scope (for example "infrastructure up, image pushed, service not running; run-time evidence deferred"): 
+Ratified scope: infrastructure up, image pushed, service not running; run-time evidence deferred. (Wording proposed by the orchestrator and accepted by the human with "Yes, fill it in", 2026-11-16.)
