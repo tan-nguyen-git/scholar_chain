@@ -19,7 +19,9 @@ final case class AnalyticsTables(
     communitySummaries: Vector[CommunitySummary] = Vector.empty,
     crossCommunityEdges: Vector[CrossCommunityEdge] = Vector.empty,
     bridgeMeasures: Vector[BridgeMeasure] = Vector.empty,
-    windowDeltas: Vector[WindowDelta] = Vector.empty
+    windowDeltas: Vector[WindowDelta] = Vector.empty,
+    coauthorEdges: Vector[CoauthorEdge] = Vector.empty,
+    nodes: Vector[GraphNode] = Vector.empty
 )
 
 /**
@@ -67,7 +69,11 @@ final class AnalyticsReadModel private (
     bridges: Map[(String, String), Vector[BridgeRankingRow]],
     components: Map[(String, String), ComponentRow],
     componentSummaries: Map[String, ComponentSummaryRow],
-    deltas: Map[(String, String, String), TemporalComparisonRow]
+    deltas: Map[(String, String, String), TemporalComparisonRow],
+    /**
+     * The coauthorship graph behind the node, neighbour and path templates (empty if no tables).
+     */
+    val graph: CoauthorGraph
 ) {
   import AnalyticsReadModel.*
 
@@ -162,6 +168,12 @@ object AnalyticsReadModel {
   /** Diagnostic key: metrics rows whose `componentId` names no component of their window. */
   val MetricsWithoutComponent = "METRICS_WITHOUT_COMPONENT"
 
+  /**
+   * Diagnostic key: 1 when the NODES and COAUTHOR_EDGES tables failed a check and were refused as a
+   * graph (the reason is `graph.refusal`); the eight runtime queries are unaffected.
+   */
+  val GraphRefused = "GRAPH_REFUSED"
+
   /** Diagnostic key: metrics rows not ranked by CORENESS because their coreness is absent. */
   val MetricsWithoutCoreness = "METRICS_WITHOUT_CORENESS"
 
@@ -255,7 +267,9 @@ object AnalyticsReadModel {
         communitySummaries = Option(tables.communitySummaries).getOrElse(Vector.empty),
         crossCommunityEdges = Option(tables.crossCommunityEdges).getOrElse(Vector.empty),
         bridgeMeasures = Option(tables.bridgeMeasures).getOrElse(Vector.empty),
-        windowDeltas = Option(tables.windowDeltas).getOrElse(Vector.empty)
+        windowDeltas = Option(tables.windowDeltas).getOrElse(Vector.empty),
+        coauthorEdges = Option(tables.coauthorEdges).getOrElse(Vector.empty),
+        nodes = Option(tables.nodes).getOrElse(Vector.empty)
       )
       for {
         _ <- checkAll("RESEARCHER_METRICS", t.metrics)
@@ -316,7 +330,8 @@ object AnalyticsReadModel {
           "TEMPORAL_DELTAS",
           t.windowDeltas.map(d => (d.researcherId, d.previousWindowId, d.nextWindowId))
         )
-        model <- assemble(t, windowedMetrics, graphPolicy, identityPolicy)
+        graph = CoauthorGraph.buildOrRefuse(t.coauthorEdges, t.nodes, graphPolicy)
+        model <- assemble(t, windowedMetrics, graphPolicy, identityPolicy, graph)
       } yield model
     }
 
@@ -324,7 +339,8 @@ object AnalyticsReadModel {
       t: AnalyticsTables,
       windowedMetrics: Vector[(ResearcherMetrics, String)],
       graphPolicy: Option[String],
-      identityPolicy: Option[String]
+      identityPolicy: Option[String],
+      graph: CoauthorGraph
   ): Either[String, AnalyticsReadModel] = {
     val rankOrder = byValueThenId[RankedResearcherRow](_.value, _.researcherId)
     val ranked: Vector[RankedResearcherRow] = for {
@@ -471,7 +487,8 @@ object AnalyticsReadModel {
       Map(
         MetricsWithoutComponent -> withoutComponent,
         MetricsWithoutCoreness -> withoutCoreness,
-        BridgeRowsWithoutBetweenness -> withoutBetweenness
+        BridgeRowsWithoutBetweenness -> withoutBetweenness,
+        GraphRefused -> (if (graph.refusal.isDefined) 1L else 0L)
       ),
       ranked
         .groupBy(r => (r.windowId, r.metric.wire))
@@ -503,7 +520,8 @@ object AnalyticsReadModel {
         .toMap,
       componentRows.map(r => (r.researcherId, r.windowId) -> r).toMap,
       componentSummaryRows.map(r => r.windowId -> r).toMap,
-      deltaRows.map(r => (r.researcherId, r.previousWindowId, r.nextWindowId) -> r).toMap
+      deltaRows.map(r => (r.researcherId, r.previousWindowId, r.nextWindowId) -> r).toMap,
+      graph
     )
   }
 }

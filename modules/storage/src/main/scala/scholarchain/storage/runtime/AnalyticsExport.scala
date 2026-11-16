@@ -31,6 +31,8 @@ object AnalyticsExport {
     OutputTable.CrossCommunityEdges,
     OutputTable.BridgeMeasures,
     OutputTable.TemporalDeltas,
+    OutputTable.CoauthorEdges,
+    OutputTable.Nodes,
     OutputTable.CanonicalResearchers,
     OutputTable.Authorships
   )
@@ -176,6 +178,17 @@ object AnalyticsExport {
                     tables = t.copy(windowDeltas = t.windowDeltas ++ rows),
                     reads = l.reads :+ r
                   )
+                )
+              case OutputTable.CoauthorEdges =>
+                decode[CoauthorEdge](source, ref).map((rows, r) =>
+                  l.copy(
+                    tables = t.copy(coauthorEdges = t.coauthorEdges ++ rows),
+                    reads = l.reads :+ r
+                  )
+                )
+              case OutputTable.Nodes =>
+                decode[GraphNode](source, ref).map((rows, r) =>
+                  l.copy(tables = t.copy(nodes = t.nodes ++ rows), reads = l.reads :+ r)
                 )
               case OutputTable.CanonicalResearchers =>
                 decode[CanonicalResearcher](source, ref).map((rows, r) =>

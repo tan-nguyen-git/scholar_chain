@@ -343,7 +343,10 @@ final class UriPrefixMapSpec extends AnyWordSpec with Matchers {
           )
           val body = Await.result(resp.entity.toStrict(10.seconds), 10.seconds).data.utf8String
           withClue(body)(resp.status.intValue shouldBe 200)
-        } finally running.stop()
+        } finally {
+          Await.result(Http()(using running.system).shutdownAllConnectionPools(), 10.seconds)
+          running.stop()
+        }
       } finally removeTree(copy)
     }
   }

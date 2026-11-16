@@ -127,7 +127,10 @@ final class LocalMainSpec extends AnyWordSpec with ApiSpecSupport {
           .find(_("name").str == "result-objects")
           .map(_("status").str) shouldBe Some("ok")
         get("/metrics")._1 shouldBe 401
-      } finally running.stop()
+      } finally {
+        Await.result(Http()(using running.system).shutdownAllConnectionPools(), 10.seconds)
+        running.stop()
+      }
     }
 
     "refuse to start without tokens, naming the variables and no value" in {

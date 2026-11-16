@@ -334,6 +334,23 @@ object Clusterer {
   /** Reason code: the member shares the cluster with a mention its pair was UNRESOLVED with. */
   val ChainedUnresolvedReason = "CLUSTER_CHAINED_PAIR_UNRESOLVED"
 
+  /** Cannot-link pairs indexed once by mention, in both directions (performance only). */
+  def indexCannotLinks(pairs: Iterable[(String, String)]): Map[String, Set[String]] =
+    pairs.iterator
+      .flatMap((a, b) => Iterator((a, b), (b, a)))
+      .toVector
+      .groupMap(_._1)(_._2)
+      .view
+      .mapValues(_.toSet)
+      .toMap
+
+  /**
+   * True when some cannot-link pair has both mentions in `ids`. Same result as scanning every pair,
+   * but costs the size of the component, not the size of the whole cannot-link set.
+   */
+  def hasCannotLinkInside(ids: Set[String], index: Map[String, Set[String]]): Boolean =
+    ids.exists(m => index.get(m).exists(partners => partners.exists(ids.contains)))
+
   /**
    * Merges mentions connected by ACCEPTED pairs. A connected component is NOT merged, and is
    * reported as contradicted, when it contains (a) a pair evaluated REJECTED or CONFLICT, (b) two
@@ -367,7 +384,7 @@ object Clusterer {
       if (a != b) parent(math.max(a, b)) = math.min(a, b)
     }
     val comps = mentions.indices.groupBy(find).values.map(_.sorted.toVector).toVector
-    val cannot = cannotLink.toSet
+    val cannot = Clusterer.indexCannotLinks(cannotLink)
     // Every distinct mention asserting each ORCID, over the whole run (A-2).
     val orcidHolders: Map[String, Set[String]] =
       mentions
@@ -384,7 +401,7 @@ object Clusterer {
         val ids = ms.map(_.mentionId).toSet
         val orcids = ms.flatMap(_.ids(IdentifierScheme.Orcid)).distinct
         val reasons = Vector(
-          if (cannot.exists((a, b) => ids.contains(a) && ids.contains(b)))
+          if (Clusterer.hasCannotLinkInside(ids, cannot))
             Some("REJECTED_OR_CONFLICT_PAIR_INSIDE")
           else None,
           if (orcids.size >= 2) Some("DIFFERENT_ORCIDS_INSIDE") else None,

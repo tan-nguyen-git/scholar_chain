@@ -137,7 +137,8 @@ final case class ServiceSettings(
     maxEvidenceTextChars: Int,
     queryTokenEnvName: String,
     readTokenEnvName: String,
-    allowNonLoopbackBind: Boolean = false
+    allowNonLoopbackBind: Boolean = false,
+    hosted: HostedSettings = HostedSettings.local
 ) {
 
   /** The bind-address rule alone (also checked by [[HttpServer.bind]]); empty when permitted. */
@@ -160,7 +161,7 @@ final case class ServiceSettings(
        else Vector("blockingThreads must be in [2, 256]")) ++
       (if (blockingQueue >= 0 && blockingQueue <= 4096) Vector.empty
        else Vector("blockingQueue must be in [0, 4096]")) ++
-      timeouts.errors ++ breaker.errors ++ retry.errors ++
+      timeouts.errors ++ breaker.errors ++ retry.errors ++ hosted.errors ++
       (if (
          neighborPageDefault >= 1 && neighborPageDefault <= neighborPageMax &&
          neighborPageMax <= neighborScanLimit && neighborScanLimit <= 10000
@@ -190,14 +191,77 @@ final case class ServiceSettings(
     if (errors.isEmpty) Right(this) else Left(errors.mkString("; "))
 }
 
+/**
+ * Which provider family the composition wires: the deterministic local ones, or the hosted ones.
+ */
+enum ProviderMode {
+  case Local, Hosted
+}
+
+object ProviderMode {
+  def parse(raw: String): Option[ProviderMode] =
+    Option(raw).map(_.trim.toLowerCase) match {
+      case Some("local") => Some(Local)
+      case Some("hosted") => Some(Hosted)
+      case _ => None
+    }
+}
+
+/**
+ * The hosted-provider selector (Phase 15). Default is [[ProviderMode.Local]], which changes
+ * nothing. With `Hosted`, the Anthropic model id is REQUIRED (no default: the project records no
+ * API model identifier), and both provider keys must be in the environment variables named by
+ * [[ServiceSettings.AnthropicKeyEnv]] and [[ServiceSettings.VoyageKeyEnv]]. The key values are
+ * never part of settings. The timeout and attempt overrides apply to both providers; absent means
+ * the adapter defaults (Voyage 30 s, Anthropic 60 s, 3 attempts).
+ */
+final case class HostedSettings(
+    mode: ProviderMode,
+    anthropicModelId: Option[String],
+    timeoutMillis: Option[Long],
+    maxAttempts: Option[Int]
+) {
+  def errors: Vector[String] = mode match {
+    case ProviderMode.Local =>
+      (if (anthropicModelId.isEmpty && timeoutMillis.isEmpty && maxAttempts.isEmpty) Vector.empty
+       else Vector("hosted-provider options are given but the provider mode is local"))
+    case ProviderMode.Hosted =>
+      (if (anthropicModelId.exists(HostedSettings.ModelId.matches)) Vector.empty
+       else
+         Vector(
+           s"the Anthropic model id is required with hosted providers " +
+             s"(${ServiceSettings.AnthropicModelFlag} or ${ServiceSettings.AnthropicModelEnv}) " +
+             "and must be an identifier of up to 64 letters, digits, dot, underscore or hyphen"
+         )) ++
+        (if (timeoutMillis.forall(t => t >= 1000L && t <= 300000L)) Vector.empty
+         else Vector("hosted timeout must be in [1000, 300000] ms")) ++
+        (if (maxAttempts.forall(a => a >= 1 && a <= 5)) Vector.empty
+         else Vector("hosted max attempts must be in [1, 5]"))
+  }
+}
+
+object HostedSettings {
+  val ModelId = "[A-Za-z0-9][A-Za-z0-9._-]{0,63}".r
+  val local: HostedSettings = HostedSettings(ProviderMode.Local, None, None, None)
+}
+
 object ServiceSettings {
+
+  /** Flag and variable names (names only) of the provider selector and the Anthropic model id. */
+  val ProvidersFlag = "--providers"
+  val AnthropicModelFlag = "--anthropic-model"
+  val HostedTimeoutFlag = "--hosted-timeout-ms"
+  val HostedAttemptsFlag = "--hosted-max-attempts"
+  val ProvidersEnv = "SC_PROVIDERS"
+  val AnthropicModelEnv = "SC_ANTHROPIC_MODEL"
+
   val LoopbackHosts: Set[String] = Set("127.0.0.1", "::1", "localhost")
 
   /**
    * Names (never values) of the environment variables that will hold the model provider keys. They
    * are the names the Terraform secret records inject (`infra/terraform/environments/course`
-   * `services_secrets`). No provider client exists yet and nothing in this module reads them; they
-   * are fixed here so the future composition and the infrastructure use one name each.
+   * `services_secrets`). With hosted providers selected, [[HostedProviders]] reads them from the
+   * process environment by these names, once per HTTP attempt; no value is ever stored or logged.
    */
   val AnthropicKeyEnv = "ANTHROPIC_API_KEY"
   val VoyageKeyEnv = "VOYAGE_API_KEY"

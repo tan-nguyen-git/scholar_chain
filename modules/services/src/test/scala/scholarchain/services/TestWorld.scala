@@ -224,6 +224,7 @@ object TestWorld {
       settings: ServiceSettings = ServiceSettings.default,
       idempotencyTtlSeconds: Int = 86400,
       localObjects: Option[ObjectStorePort] = None,
+      llmOverride: Option[LlmPort] = None,
       clock: scholarchain.rag.runtime.RuntimeClock = scholarchain.rag.runtime.RuntimeClock.system
   ): Harness = {
     val world = RuntimeFixtures.world()
@@ -246,7 +247,7 @@ object TestWorld {
     val dynamo = new FlakyDynamo(new LocalDynamoDbClient())
     // The audit and result objects: the rag fixture store, or a given store (LocalObjectStore).
     val objects = new SyncObjects(localObjects.getOrElse(world.audits))
-    val llm = new SlowLlm(new LocalRuleModel(), llmDelayMillis)
+    val llm = new SlowLlm(llmOverride.getOrElse(new LocalRuleModel()), llmDelayMillis)
     val composition = ServiceComposition
       .build(
         config(syncMs, jobMs, idempotencyTtlSeconds),

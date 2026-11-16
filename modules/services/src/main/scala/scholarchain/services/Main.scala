@@ -8,7 +8,8 @@ import org.apache.pekko.http.scaladsl.Http
 import scholarchain.core.config.{ScholarChainConfig, ScholarChainConfigLoader}
 import scholarchain.core.ids.{IdKind, RunIds}
 import scholarchain.core.model.SourceRef
-import scholarchain.core.ports.{GraphStorePort, ObjectStorePort, ResearcherDirectoryPort}
+import scholarchain.core.ports.{GraphStorePort, LlmPort, ObjectStorePort, ResearcherDirectoryPort}
+import scholarchain.rag.hosted.{HttpTransport, JdkHttpTransport}
 import scholarchain.rag.runtime.LocalRuleModel
 import scholarchain.services.http.BearerAuth
 import scholarchain.storage.directory.LocalResearcherDirectory
@@ -75,17 +76,34 @@ object Main {
       port: Int,
       bindHost: String = ServiceSettings.default.bindHost,
       allowNonLoopbackBind: Boolean = false,
-      uriPrefixMap: Option[UriPrefixMap] = None
+      uriPrefixMap: Option[UriPrefixMap] = None,
+      providers: Option[ProviderMode] = None,
+      anthropicModel: Option[String] = None,
+      hostedTimeoutMillis: Option[Long] = None,
+      hostedMaxAttempts: Option[Int] = None
   )
 
   val Usage: String =
     "usage: --export-dir <dir> --spark-run <run ID> [--port <n>] " +
       "[--bind-host <address> [--allow-non-loopback-bind]] " +
       "[--uri-prefix-map <from>=<to> (absolute paths; with it, every table URI must be under " +
-      "<from>)]"
+      "<from>)] " +
+      "[--providers <local|hosted> [--anthropic-model <id>] [--hosted-timeout-ms <n>] " +
+      "[--hosted-max-attempts <n>]] (hosted also reads ANTHROPIC_API_KEY and VOYAGE_API_KEY; " +
+      "env fallbacks SC_PROVIDERS and SC_ANTHROPIC_MODEL)"
 
   private val ValueFlags =
-    Set("--export-dir", "--spark-run", "--port", "--bind-host", UriPrefixMap.Flag)
+    Set(
+      "--export-dir",
+      "--spark-run",
+      "--port",
+      "--bind-host",
+      UriPrefixMap.Flag,
+      ServiceSettings.ProvidersFlag,
+      ServiceSettings.AnthropicModelFlag,
+      ServiceSettings.HostedTimeoutFlag,
+      ServiceSettings.HostedAttemptsFlag
+    )
   private val SwitchFlags = Set("--allow-non-loopback-bind")
 
   /** The graph data of one export, as the local adapters hold it. */
@@ -99,10 +117,13 @@ object Main {
   final class Running(
       val composition: ServiceComposition,
       val binding: Http.ServerBinding,
-      val system: ActorSystem
+      val system: ActorSystem,
+      val hosted: Option[HostedProviders] = None,
+      log: String => Unit = _ => ()
   ) {
     def port: Int = binding.localAddress.getPort
     def stop(): Unit = {
+      hosted.foreach(h => log(h.usageLine))
       Await.result(binding.unbind(), 10.seconds)
       composition.close()
       val _ = Await.result(system.terminate(), 10.seconds)
@@ -153,6 +174,33 @@ object Main {
             .filter(n => n >= 0 && n <= 65535)
             .toRight(s"--port must be in [0, 65535]; $Usage")
       }
+      providers <- values.get(ServiceSettings.ProvidersFlag) match {
+        case None => Right(None)
+        case Some(v) =>
+          ProviderMode
+            .parse(v)
+            .map(Some(_))
+            .toRight(s"${ServiceSettings.ProvidersFlag} must be local or hosted; $Usage")
+      }
+      model <- values.get(ServiceSettings.AnthropicModelFlag) match {
+        case Some(v) if !HostedSettings.ModelId.matches(v) =>
+          Left(s"${ServiceSettings.AnthropicModelFlag} is not a valid model identifier; $Usage")
+        case other => Right(other)
+      }
+      timeout <- values.get(ServiceSettings.HostedTimeoutFlag) match {
+        case None => Right(None)
+        case Some(v) =>
+          v.toLongOption
+            .map(Some(_))
+            .toRight(s"${ServiceSettings.HostedTimeoutFlag} must be a number; $Usage")
+      }
+      attempts <- values.get(ServiceSettings.HostedAttemptsFlag) match {
+        case None => Right(None)
+        case Some(v) =>
+          v.toIntOption
+            .map(Some(_))
+            .toRight(s"${ServiceSettings.HostedAttemptsFlag} must be a number; $Usage")
+      }
       mapping <- values.get(UriPrefixMap.Flag) match {
         case None => Right(None)
         case Some(v) => UriPrefixMap.parse(v).map(Some(_)).left.map(why => s"$why; $Usage")
@@ -163,7 +211,11 @@ object Main {
       port,
       values.getOrElse("--bind-host", ServiceSettings.default.bindHost),
       switches.contains("--allow-non-loopback-bind"),
-      mapping
+      mapping,
+      providers,
+      model,
+      timeout,
+      attempts
     )
   }
 
@@ -207,15 +259,39 @@ object Main {
       argv: Vector[String],
       env: Map[String, String],
       systemProperties: Map[String, String],
-      load: (Args, ScholarChainConfig) => Either[String, LocalData] = loadExport
+      load: (Args, ScholarChainConfig) => Either[String, LocalData] = loadExport,
+      log: String => Unit = _ => (),
+      hostedTransport: HttpTransport = new JdkHttpTransport()
   ): Either[String, Running] =
     for {
       args <- parseArgs(argv)
+      mode <- args.providers match {
+        case Some(m) => Right(m)
+        case None =>
+          env.get(ServiceSettings.ProvidersEnv) match {
+            case None => Right(ProviderMode.Local)
+            case Some(raw) =>
+              ProviderMode
+                .parse(raw)
+                .toRight(s"${ServiceSettings.ProvidersEnv} must be local or hosted")
+          }
+      }
+      hostedSettings = HostedSettings(
+        mode,
+        // The env fallback is read only in hosted mode: a stray SC_ANTHROPIC_MODEL must not break a
+        // local start. An explicit flag is always kept, so a flag in local mode is still refused.
+        args.anthropicModel.orElse(
+          if (mode == ProviderMode.Hosted) env.get(ServiceSettings.AnthropicModelEnv) else None
+        ),
+        args.hostedTimeoutMillis,
+        args.hostedMaxAttempts
+      )
       settings <- ServiceSettings.default
         .copy(
           bindHost = args.bindHost,
           bindPort = args.port,
-          allowNonLoopbackBind = args.allowNonLoopbackBind
+          allowNonLoopbackBind = args.allowNonLoopbackBind,
+          hosted = hostedSettings
         )
         .validated
       config <- ScholarChainConfigLoader
@@ -231,13 +307,26 @@ object Main {
         args.sparkRunId,
         None
       )
+      hosted <-
+        if (mode == ProviderMode.Hosted)
+          HostedProviders
+            .build(
+              hostedSettings,
+              env,
+              data.graphSources,
+              runtime.runtimeRunId,
+              log,
+              hostedTransport
+            )
+            .map(Some(_))
+        else Right(None)
       composition <- ServiceComposition.build(
         config,
         runtime,
         Backends(
           data.graph,
           data.directory,
-          new LocalRuleModel(),
+          hosted.fold[LlmPort](new LocalRuleModel())(_.llm),
           localObjectStore(),
           new LocalDynamoDbClient()
         ),
@@ -254,7 +343,9 @@ object Main {
             new Running(
               composition,
               Await.result(HttpServer.bind(composition, settings)(using system), 30.seconds),
-              system
+              system,
+              hosted,
+              log
             )
           )
         catch {
@@ -289,9 +380,10 @@ object Main {
       env: Map[String, String],
       systemProperties: Map[String, String],
       err: String => Unit,
-      load: (Args, ScholarChainConfig) => Either[String, LocalData] = loadExport
+      load: (Args, ScholarChainConfig) => Either[String, LocalData] = loadExport,
+      hostedTransport: HttpTransport = new JdkHttpTransport()
   ): Either[Int, Running] =
-    start(argv, env, systemProperties, load) match {
+    start(argv, env, systemProperties, load, err, hostedTransport) match {
       case Left(why) =>
         err(s"scholarchain-services: not started: $why")
         Left(UsageExitCode)
@@ -299,6 +391,13 @@ object Main {
         val host = running.composition.settings.bindHost
         err(s"scholarchain-services: listening on ${renderAddress(host, running.port)}")
         if (running.composition.settings.allowNonLoopbackBind) err(NonLoopbackWarning)
+        running.hosted.foreach(h =>
+          err(
+            s"scholarchain-services: hosted providers active (llm ${h.llm.model.modelId}, " +
+              s"embedder ${h.queryEmbedder.model.label}); semantic retrieval is NOT wired in " +
+              "this start path (no vector store or texts adapter)"
+          )
+        )
         Right(running)
     }
 

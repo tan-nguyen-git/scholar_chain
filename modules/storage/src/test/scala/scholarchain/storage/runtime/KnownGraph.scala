@@ -245,6 +245,50 @@ object KnownGraph {
   val windowDeltas: Vector[WindowDelta] =
     Vector(Fixtures.windowDelta, Fixtures.windowDeltaDeparture)
 
+  /** One coauthor edge (one joint work in 2024) of the window, endpoints in canonical order. */
+  def coauthorEdge(
+      x: String,
+      y: String,
+      prov: Provenance = Prov,
+      work: Option[String] = None,
+      windowStart: Int = 2024,
+      policy: String = GraphPolicy
+  ): CoauthorEdge = {
+    val pair = CanonicalPair.of(x, y).fold(e => throw new AssertionError(e), identity)
+    ok(
+      CoauthorEdge(
+        CoauthorEdge.family.current,
+        StableIds.unsafe(StableIds.coauthorEdgeId(pair, windowStart, 2025, policy)),
+        pair.a,
+        pair.b,
+        windowStart,
+        2025,
+        policy,
+        jointPublicationCount = 1L,
+        firstCollaborationYear = math.max(windowStart, 2024),
+        lastCollaborationYear = math.max(windowStart, 2024),
+        representativeWorkIds = Vector(work.getOrElse(workOf(x, y))),
+        supportingWorksRef = None,
+        provenance = prov
+      )
+    )
+  }
+
+  val coauthorEdges: Vector[CoauthorEdge] = Edges.map((a, b) => coauthorEdge(a, b))
+
+  val nodes: Vector[GraphNode] = All.zipWithIndex.map((r, i) =>
+    ok(
+      GraphNode(
+        GraphNode.family.current,
+        r,
+        NodeType.Researcher,
+        s"Known Researcher ${i + 1}",
+        Map("orcid" -> s"0000-0000-0000-000$i"),
+        Prov
+      )
+    )
+  )
+
   val tables: AnalyticsTables = AnalyticsTables(
     metrics = metrics,
     components = Vector(component),
@@ -255,6 +299,12 @@ object KnownGraph {
     bridgeMeasures = bridgeMeasures,
     windowDeltas = windowDeltas
   )
+
+  /** The tables of the eight runtime queries plus the NODES and COAUTHOR_EDGES tables. */
+  val graphTables: AnalyticsTables = tables.copy(coauthorEdges = coauthorEdges, nodes = nodes)
+
+  lazy val graphModel: AnalyticsReadModel =
+    AnalyticsReadModel.build(graphTables).fold(e => throw new AssertionError(e), identity)
 
   lazy val model: AnalyticsReadModel =
     AnalyticsReadModel.build(tables).fold(e => throw new AssertionError(e), identity)
