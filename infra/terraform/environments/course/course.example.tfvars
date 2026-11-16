@@ -53,7 +53,7 @@ neptune_skip_final_snapshot = false
 # neptune_snapshot_window_id = "20261115a"   # required when enable_neptune = true
 
 emr_instance_type               = "m5.xlarge"
-emr_core_instance_count         = 2
+emr_core_instance_count         = 1
 emr_idle_timeout_seconds        = 1800
 emr_interface_endpoint_services = ["elasticmapreduce"]
 emr_max_busy_hours              = 5

@@ -243,8 +243,12 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
 - Two clusters, because the build pins two runtimes: the hadoop job jar on
   `emr-7.13.0` (Hadoop 3.4.2) and the spark job jar on `emr-spark-8.1.0`
   (Spark 4.1.1, Scala 2.13). One cluster cannot carry two release labels.
-- Capacity: 1 primary + 2 core `m5.xlarge`, on-demand, fixed (hard maximum 4
-  core nodes by validation), no managed scaling, no task group.
+- Capacity: 1 primary + 1 core `m5.xlarge` by default
+  (`emr_core_instance_count`, hard maximum 4 core nodes by validation),
+  on-demand, no task group. Managed scaling applies to the spark cluster only
+  (min 1, max 3 core nodes by default); the mapreduce cluster is fixed. A
+  1 -> 3 -> 1 scaling cycle is an expectation, not an observed result, and
+  needs the Spark job to request more than one core node's capacity.
 - No Spot: neither runtime resumes a failed stage or step, so a reclaimed node
   fails the run and costs a rerun.
 - Hadoop entry point (F4, open for hadoop-engineer): the state machine runs

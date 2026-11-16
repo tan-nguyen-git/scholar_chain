@@ -430,18 +430,57 @@ variable "emr_instance_type" {
 }
 
 variable "emr_core_instance_count" {
-  description = "Core nodes per EMR cluster (fixed, hard maximum 4)."
+  description = "Initial core nodes per EMR cluster (hard maximum 4). Fixed on the mapreduce cluster; the spark cluster may be resized by managed scaling. A change on a live cluster is ignored (recreate it)."
   type        = number
-  # Default 2: 1 primary + 2 core = 3 nodes, about USD 0.72 per cluster-hour
-  # (UNVERIFIED). Raising it needs the human's approval with a cost estimate.
-  default = 2
+  # Default 1 (human decision, Phase 15): 1 primary + 1 core = 2 nodes, about
+  # USD 0.48 per cluster-hour (UNVERIFIED), a minimum-capacity baseline for
+  # experiment A. For the spark cluster it must lie between
+  # emr_managed_scaling_min and emr_managed_scaling_max (checked by a
+  # precondition in modules/emr). A visible scale-out in experiment B also
+  # needs the Spark job (cluster deploy mode, enough executors and partitions)
+  # to request more than one core node's capacity. Raising it needs the
+  # human's approval with a cost estimate.
+  default = 1
+
+  validation {
+    condition     = var.emr_core_instance_count >= 1 && var.emr_core_instance_count <= 4
+    error_message = "emr_core_instance_count must be 1 to 4."
+  }
+}
+
+variable "emr_managed_scaling_min" {
+  description = "Experiment B: managed scaling minimum, core instances, spark cluster only."
+  type        = number
+  # Default 1: baseline capacity for experiment A (1 primary + 1 core).
+  default = 1
+
+  validation {
+    condition     = var.emr_managed_scaling_min >= 1 && var.emr_managed_scaling_min <= var.emr_managed_scaling_max
+    error_message = "emr_managed_scaling_min must be 1 or more and at most emr_managed_scaling_max."
+  }
+}
+
+variable "emr_managed_scaling_max" {
+  description = "Experiment B: managed scaling maximum, core instances, spark cluster only (hard maximum 4)."
+  type        = number
+  # Default 3: 1 primary + 3 core = 4 nodes, about USD 0.96 per hour at the
+  # peak (UNVERIFIED price, USD 0.24 per node-hour). Expected, not observed:
+  # a 1 -> 3 -> 1 cycle if the Spark job asks for enough capacity. Raising it
+  # needs the human's approval with a cost estimate.
+  default = 3
+
+  validation {
+    condition     = var.emr_managed_scaling_max >= 1 && var.emr_managed_scaling_max <= 4
+    error_message = "emr_managed_scaling_max must be 1 to 4."
+  }
 }
 
 variable "emr_idle_timeout_seconds" {
   description = "EMR auto-termination idle timeout, seconds."
   type        = number
   # Default 1800 (30 minutes): an IDLE cluster terminates itself after 30
-  # minutes (about USD 0.37 at the default size, UNVERIFIED). A busy or hung
+  # minutes (about USD 0.24 at the default 1-core size, 2 nodes x 0.5 h x USD 0.24
+  # per node-hour, an assumption, UNVERIFIED). A busy or hung
   # cluster is not bounded by it (repair 1, C5-3; see emr_max_busy_hours).
   default = 1800
 }

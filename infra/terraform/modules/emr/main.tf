@@ -16,9 +16,11 @@
 # from the internet side, and the a1 public subnets are not tagged for the
 # EMR managed policy. See infra/terraform/README.md, "EMR placement".
 #
-# Capacity: fixed instance groups, 1 primary + core_instance_count core nodes
-# (default 2, hard maximum 4), on-demand. No managed scaling: a bounded run
-# has a known size and scale-out is a cost risk. No task group and no Spot:
+# Capacity: instance groups, 1 primary + core_instance_count core nodes
+# (default 1, hard maximum 4), on-demand. Fixed size, except where
+# var.managed_scaling is set (Phase 15, experiment B; the spark cluster only,
+# see the managed scaling resource below). Scale-out is a cost risk, so the
+# limits are explicit and capped at 4. No task group and no Spot:
 # neither job runtime handles a lost node (a failed Hadoop stage or Spark step
 # is not resumed), so a Spot reclaim would fail the whole run and cost a
 # rerun. Note (repair 1, F4): JobMain's overwrite guard (requireFresh) checks
@@ -48,6 +50,32 @@
 # Bootstrap and configuration: none. The job jars carry their dependencies
 # (sbt packageJobs assemblies), every input is a step argument, and no
 # secret is ever passed to a node.
+
+# Phase 15 (experiment B): EMR managed scaling, optional per cluster. Bounds
+# are explicit. The primary node is outside the limits. Only the core group
+# exists, so maximum_core_capacity_units equals the maximum (no task group, no
+# Spot). The environment root sets it for the spark cluster only. The
+# precondition keeps the starting core count inside the scaling limits.
+resource "aws_emr_managed_scaling_policy" "this" {
+  count = var.enabled && var.managed_scaling != null ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = var.core_instance_count >= var.managed_scaling.min_units && var.core_instance_count <= var.managed_scaling.max_units
+      error_message = "core_instance_count must lie between managed_scaling min_units and max_units."
+    }
+  }
+
+  cluster_id = aws_emr_cluster.this[0].id
+
+  compute_limits {
+    unit_type                       = "Instances"
+    minimum_capacity_units          = var.managed_scaling.min_units
+    maximum_capacity_units          = var.managed_scaling.max_units
+    maximum_ondemand_capacity_units = var.managed_scaling.max_units
+    maximum_core_capacity_units     = var.managed_scaling.max_units
+  }
+}
 
 locals {
   emr_managed_tag = { "for-use-with-amazon-emr-managed-policies" = "true" }
@@ -123,6 +151,16 @@ resource "aws_emr_cluster" "this" {
   }
 
   tags = { Name = var.cluster_name, Runtime = var.runtime }
+
+  lifecycle {
+    # Phase 15: with managed scaling EMR changes the core instance count at
+    # run time. Without this, a later plan would show a cluster edit to put
+    # the count back. This applies to EVERY cluster of this module, the
+    # mapreduce cluster too: changing core_instance_count on a live cluster is
+    # ignored by Terraform. The cluster is ephemeral, so recreate it instead
+    # (set the enable flag to false, apply, then true).
+    ignore_changes = [core_instance_group[0].instance_count]
+  }
 
   # Lifecycle decision: stateless compute. Outputs and logs are on S3, so a
   # destroy or an auto-termination loses nothing. After auto-termination the

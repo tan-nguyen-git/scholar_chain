@@ -172,11 +172,18 @@ locals {
       enabled       = var.enable_emr_mapreduce
       release_label = var.emr_mapreduce_release_label
       applications  = ["Hadoop"]
+      # No scaling: JobMain runs the MapReduce LOCAL runner (phase 12 F4), so
+      # the core nodes would receive no YARN work and never scale.
+      managed_scaling = null
     }
     spark = {
       enabled       = var.enable_emr_spark
       release_label = var.emr_spark_release_label
       applications  = ["Hadoop", "Spark"]
+      managed_scaling = {
+        min_units = var.emr_managed_scaling_min
+        max_units = var.emr_managed_scaling_max
+      }
     }
   }
 }
@@ -202,6 +209,7 @@ module "emr" {
   core_instance_type    = var.emr_instance_type
   core_instance_count   = var.emr_core_instance_count
   idle_timeout_seconds  = var.emr_idle_timeout_seconds
+  managed_scaling       = each.value.managed_scaling
 
   # The cluster starts only after the EMR control-plane endpoint exists, and
   # after the EBS default-encryption resource when it is managed here. It is

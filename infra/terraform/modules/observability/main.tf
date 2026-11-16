@@ -321,6 +321,29 @@ locals {
         ]
       }
     }],
+    # Phase 15 (experiment B): requested versus running capacity over time.
+    # Metric names are from memory of the EMR managed scaling metric list and
+    # are UNVERIFIED; check them in the console metric picker on the first run.
+    [for i, r in sort(keys(var.emr_clusters)) : {
+      type   = "metric"
+      x      = 12 * (i % 2)
+      y      = 27
+      width  = 12
+      height = 6
+      properties = {
+        title  = "EMR ${r}: requested and running capacity"
+        region = var.region
+        stat   = "Maximum"
+        period = local.period
+        metrics = [
+          ["AWS/ElasticMapReduce", "TotalNodesRequested", "JobFlowId", var.emr_clusters[r]],
+          ["AWS/ElasticMapReduce", "TotalNodesRunning", "JobFlowId", var.emr_clusters[r]],
+          ["AWS/ElasticMapReduce", "CoreNodesRunning", "JobFlowId", var.emr_clusters[r]],
+          ["AWS/ElasticMapReduce", "YARNMemoryAvailablePercentage", "JobFlowId", var.emr_clusters[r]],
+          ["AWS/ElasticMapReduce", "ContainerPending", "JobFlowId", var.emr_clusters[r]],
+        ]
+      }
+    }],
     var.neptune.enabled ? [{
       type   = "metric"
       x      = 0

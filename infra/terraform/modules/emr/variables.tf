@@ -95,15 +95,33 @@ variable "core_instance_type" {
 }
 
 variable "core_instance_count" {
-  description = "Core node count (fixed; no managed scaling)."
+  description = "Initial core node count. Fixed unless managed_scaling is set; a change on a live cluster is ignored (recreate it)."
   type        = number
-  # Default 2: two YARN workers keep a 100,000-work bounded run parallel while
-  # the cluster costs about USD 0.72 per hour in total (UNVERIFIED price).
+  # Default 2 here (the module default is unchanged): two YARN workers keep a
+  # 100,000-work bounded run parallel while the cluster costs about USD 0.72
+  # per hour in total (UNVERIFIED price). The course environment passes 1.
   default = 2
 
   validation {
     condition     = var.core_instance_count >= 1 && var.core_instance_count <= 4
     error_message = "core_instance_count must be 1 to 4 (hard maximum; raising it needs the human's approval with a cost estimate)."
+  }
+}
+
+variable "managed_scaling" {
+  description = "EMR managed scaling limits in instances (core group only, on-demand). null creates no policy."
+  type = object({
+    min_units = number
+    max_units = number
+  })
+  # Default null: fixed capacity as before. Hard maximum 4 matches
+  # core_instance_count; raising it needs the human's approval with a cost
+  # estimate.
+  default = null
+
+  validation {
+    condition     = var.managed_scaling == null ? true : (var.managed_scaling.min_units >= 1 && var.managed_scaling.max_units <= 4 && var.managed_scaling.min_units <= var.managed_scaling.max_units)
+    error_message = "managed_scaling needs 1 <= min_units <= max_units <= 4."
   }
 }
 
