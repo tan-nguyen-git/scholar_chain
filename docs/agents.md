@@ -63,7 +63,7 @@ This table is authoritative. `.claude/hooks/guard-write-scope.sh` enforces the s
 | `modules/services/**` | service-engineer | REST models, routes, health checks, runtime composition |
 | `tests/**` | test-engineer | Adversarial, cross-module, integration, and end-to-end test territory, including cross-module contract tests in `tests/contracts` (producer and consumer agreement across modules). Module feature tests and module contract tests stay in the module tree and belong to the module owner. |
 | `infra/terraform/**` | infra-engineer | Terraform environments and modules |
-| `scripts/**` | infra-engineer | Plan, deploy, rollback, smoke-test, cleanup, and bounded pipeline scripts. Decided here; see section 4. |
+| `scripts/**` | infra-engineer | Plan, deploy, rollback, smoke-test, cleanup, and bounded pipeline scripts. Decided here; see section 4. Registered entries, hashes, and executors are in section 8. |
 | `.github/workflows/**` | infra-engineer | Optional workflows that invoke approved scripts |
 | `reports/deployments/**` | deploy-engineer | Deployment execution reports and release records |
 | `reports/experiments/**` | experiment-engineer | Collected experiment summaries. Raw results are immutable. |
@@ -82,7 +82,7 @@ These are deliberate. Each one resolves an overlap in the spec matrix. Each need
 1. `docs/agent-runs/README.md`: seeded by factory-engineer in Phase 1, then owned by documentation-engineer (section 9). The spec matrix at line 345 excludes `docs/agent-runs/**` from documentation-engineer. The human architect approved this exception for that one README only. Other files under `docs/agent-runs/**` stay human-owned.
 2. `project/dependency-ledger*`: the matrix gives dependency-updater "version values in the approved dependency ledger", and gives build-engineer `project/*`. The ledger is carved out and owned by dependency-updater. build-engineer owns the rest of `project/`.
 3. `.claude/.last-test-run`: the marker is written only by the sbt `markTestRun` task. No agent writes it.
-4. `scripts/**`: the matrix gives infra-engineer "deployment, smoke-test, reproduction, cleanup scripts". `run-bounded-pipeline.sh` and the plan script are assigned here to infra-engineer as reproduction scripts. deploy-engineer executes these scripts and does not author them.
+4. `scripts/**`: the matrix gives infra-engineer "deployment, smoke-test, reproduction, cleanup scripts". `run-bounded-pipeline.sh` and the plan script are assigned here to infra-engineer as reproduction scripts. deploy-engineer executes these scripts and does not author them. Executors of the other registered scripts are named in section 8.
 5. `prompts/**`: the matrix names "prompts" under rag-engineer. The runtime prompt tree is assigned there.
 6. Embedding work is split by stage. Embedding generation (S08) belongs to rag-engineer. Vector index population (S09) belongs to storage-engineer.
 7. `reports/deployments/**`: the matrix says "deployment execution reports and release records" without a path. The path is assigned here to deploy-engineer.
@@ -135,14 +135,14 @@ Each lifecycle stage has exactly one owner. Stage IDs are used in reports. The o
 | S09 | Vector index population | `storage-engineer` | S08 outputs | Bounded load test | none |
 | S10 | Runtime reasoning: query plans, retrieval, evidence, claim verification | `rag-engineer` | S07 and S09 | Retrieval and groundedness evaluation | none |
 | S11 | REST services and runtime composition | `service-engineer` | S10 contracts | API tests and `sbt check` | none |
-| S12 | Adversarial, cross-module, cross-module contract, and end-to-end tests | `test-engineer` | Completed stage reports | Exact pass and fail report | none |
+| S12 | Adversarial, cross-module, cross-module contract, and end-to-end tests. Also the execution of `scripts/check.sh`, the one full check of section 16 rule 1 (section 8) | `test-engineer` | Completed stage reports | Exact pass and fail report | none |
 | S13 | Read-only review | `code-reviewer` | Implementation report and test output | Verified verdict with findings | none |
 | S14 | Terraform and operational script authoring | `infra-engineer` | Approved requirements | fmt, validate, read-only plan, script syntax, security scan | none |
-| S15 | Bounded pipeline execution through approved scripts: every registered-script run, every multi-stage pipeline run, and every `emr-sample` or other cloud run. A `local` run of one stage's own code on a bounded sample in the repository is part of that stage, not S15: its owner (hadoop-engineer S04, entity-resolution-engineer S05, spark-engineer S06, storage-engineer S07 and S09) may run it with no cloud access, no registered script, and `sbt check` passing, and it still writes provenance and counters and reports rejected records. | `deploy-engineer` | Approved script in the registry, section 8 | Run record with counts and provenance | `.claude/commands/run-pipeline.md` |
-| S16 | Deployment | `deploy-engineer` | Human approval of plan and cost, clean tree | Smoke test results and release record | `.claude/commands/deploy.md` |
-| S17 | Rollback | `deploy-engineer` | Human approval, recorded previous release SHA | Rollback record and smoke tests | `.claude/commands/rollback.md` |
-| S18 | Experiments and load tests | `experiment-engineer` | Approved experiment manifest | Immutable raw results and reproduction record | `.claude/commands/experiment.md` |
-| S19 | Documentation, evidence review, and demo | `documentation-engineer` | Completed stage reports | Link check and command replay | none |
+| S15 | Bounded pipeline execution through approved scripts: every run of a registered script that section 8 assigns to S15 (`scripts/run-bounded-pipeline.sh` and `scripts/package.sh`), every multi-stage pipeline run, and every `emr-sample` or other cloud run. A `local` run of one stage's own code on a bounded sample in the repository is part of that stage, not S15: its owner (hadoop-engineer S04, entity-resolution-engineer S05, spark-engineer S06, storage-engineer S07 and S09) may run it with no cloud access, no registered script, and `sbt check` passing, and it still writes provenance and counters and reports rejected records. | `deploy-engineer` | Approved script in the registry, section 8 | Run record with counts and provenance | `.claude/commands/run-pipeline.md` |
+| S16 | Deployment, including the registered scripts `plan.sh`, `deploy.sh`, `smoke-test.sh`, and `cleanup.sh` (section 8) | `deploy-engineer` | Human approval of plan and cost, clean tree | Smoke test results and release record | `.claude/commands/deploy.md` |
+| S17 | Rollback, including the registered scripts `rollback.sh` and `smoke-test.sh` (section 8) | `deploy-engineer` | Human approval, recorded previous release SHA | Rollback record and smoke tests | `.claude/commands/rollback.md` |
+| S18 | Experiments and load tests, including the registered script `run-experiment.sh` (section 8) | `experiment-engineer` | Approved experiment manifest | Immutable raw results and reproduction record | `.claude/commands/experiment.md` |
+| S19 | Documentation, evidence review, and demo, including the registered script `archive-evidence.sh` (section 8) | `documentation-engineer` | Completed stage reports | Link check and command replay | none |
 | S20 | Incident diagnosis and recovery proposal | `incident-responder` | Incident report | Diagnosis report in `docs/incidents` | `.claude/commands/incident.md` |
 | S21 | Dependency version maintenance | `dependency-updater` | Ledger change request | `sbt check`, vulnerability review, code review | none |
 
@@ -168,12 +168,58 @@ The orchestrator stops and asks the human architect before any of the following.
 
 ## 8. Approved scripts and environments
 
-Registry status: EMPTY. No script or environment is approved yet. A script enters this registry only by a constitutional diff from factory-engineer, after infra-engineer authors it and it passes the syntax and security checks. An environment enters only after human ratification.
+Registry status: PROPOSED 2026-11-15 (drafted 2026-11-13 by factory-engineer, executor and environment decisions by the human architect on 2026-11-15). It takes effect only after human ratification and a session restart. Until then the registry is EMPTY and no script or environment is approved. A script enters this registry only by a constitutional diff from factory-engineer, after infra-engineer authors it and it passes the syntax and security checks. An environment enters only after human ratification. A registered script is approved only while its file matches the recorded sha256. A script whose hash differs is unregistered until a new constitutional diff records the new hash. The hash gate is a documentation control: nothing verifies sha256 at run time (risk R1, below).
 
-- Approved scripts: none registered.
-- Approved environments: none registered.
+Human decision 1 (2026-11-15), executors: the split is kept. infra-engineer authors every script. deploy-engineer executes the scripts assigned to S15, S16, and S17. test-engineer executes `scripts/check.sh` under S12. experiment-engineer executes `scripts/run-experiment.sh` under S18. documentation-engineer executes `scripts/archive-evidence.sh` under S19. infra-engineer authors the scripts and runs no registered script. A run of any registered script by an agent other than its named executor is refused: that agent declines and returns BLOCKED-ON OWNER: the named executor. This agrees with `.claude/agents/infra-engineer.md`, which declines live execution (human decision, 2026-11-15, the infra-engineer exception is dropped). Each script has exactly one executing owner. A deploy-engineer script may serve more than one deploy-class stage (for example smoke-test.sh under S16 and S17). No stage has two owners.
 
-Until a script is registered, any command that needs one returns `BLOCKED-ON OWNER: infra-engineer`.
+Common facts for every entry: author infra-engineer. Mode 0755 (`-rwxr-xr-x`). Execution is on the ask list (`Bash(./scripts/*)`, section 10). No script runs `terraform apply` or `terraform destroy`. Nothing in this section widens a tool or an autonomy mode.
+
+| Script | sha256 | Stage and executor | Contacts cloud | Human approval before run |
+|---|---|---|---|---|
+| `scripts/plan.sh` | a0a9ccf6a4312a001d05116e6e9bfa476eb779d99abebb53faf64a0d45d3a3b5 | S16, deploy-engineer | Yes (terraform init and plan read the AWS account) | Yes (ask list, and the plan is human-reviewed before any apply) |
+| `scripts/deploy.sh` | 1d2224fa213b849b77b8eb141b501911e75bcd4dc4d65bfaf8efe5167e1c1223 | S16, deploy-engineer | Yes (ECR, ECS, STS) | Yes (plan, cost, clean tree) |
+| `scripts/rollback.sh` | 0276c70e6675ce696e1d9af8f445b1e1ba5faf43732346732107cd555558ecca | S17, deploy-engineer | Yes (ECS, STS) | Yes (recorded previous release SHA) |
+| `scripts/smoke-test.sh` | 6b3d66c8220c6c4966d80dcf68d777468b4b09c3abb6688779e9968a36da62db | S16 and S17, deploy-engineer | Mode dependent: local mode makes no aws call, cloud mode does | Cloud mode yes, local mode ask list only |
+| `scripts/cleanup.sh` | 2c229c5b239a9449e9341396665ef57f422bf979ba7e6928a96acb075f7e047c | S16 (cleanup is a deployment-class action, section 7), deploy-engineer | Yes (terraform plan -destroy, read-only; never runs destroy) | Yes (human sets `cleanup_mode`, below) |
+| `scripts/run-bounded-pipeline.sh` | b5d7b017716b01c9ba45b802311aefc1ded6564d957a784d55481afee915dd05 | S15, deploy-engineer | Yes (S3, EMR, STS; may run `sbt packageJobs`) | Yes (scale and cost, section 7) |
+| `scripts/package.sh` | be1904d2a15cf43410801694269554d856738c713df5efe672f8210b88266150 | S15, deploy-engineer | No (local sbt and Docker build; UNVERIFIED that dependency resolution is the only network use) | No beyond the ask list |
+| `scripts/check.sh` | ddbbaddadd33a6be6ac7bbb5a719e0f53e5e5a144d8be650715ef30ee4c364d7 | S12, test-engineer | No AWS contact. Network use: Terraform provider download and sbt dependency resolution on a clean clone (check.sh header) | No beyond the ask list. It is the one full check of section 16 rule 1. |
+| `scripts/run-experiment.sh` | f8f120981836cb7f82c5a6f9a14bfbdfdb26842fa127c8db284d44d61744f1bd | S18, experiment-engineer | No (per script header: no cloud call in either mode). `--execute` is refused in every case in this revision (header: gates G1 to G3) | Approved experiment manifest |
+| `scripts/archive-evidence.sh` | ba3a40841506fe90fc93d00f9a6b650d46b3e0beddaabf6508d4fa56964ce47b | S19, documentation-engineer | No (the S3 prefix variant is out of scope) | No beyond the ask list |
+
+Support files, not registered as runnable entries, and executed only through the entries above: `scripts/lib/aws-bounds.sh`, `scripts/lib/experiment-manifest.sh`, `scripts/lib/secret-scan.sh` (mode 0644, sourced), `scripts/lib/plan-classify.jq` (mode 0644, data). Test harness: `scripts/tests/run-script-tests.sh` (mode 0644, offline harness, not an approved runnable entry).
+
+Approved environments (PROPOSED 2026-11-15, human decision 2, takes effect only after human ratification and a session restart): exactly one.
+
+| Environment | Region | Terraform root | AWS account |
+|---|---|---|---|
+| `course` | us-east-2 | `infra/terraform/environments/course` | Not recorded in the repository. Supplied at run time through `TF_VAR_allowed_account_ids`. Plan-time values live outside the repository. |
+
+Conditions on the `course` environment:
+
+- Terraform `apply` and `destroy` stay with the human architect, outside agent sessions (section 7).
+- `enable_neptune`, `enable_emr_mapreduce`, and `enable_emr_spark` stay false unless the human approves a run window with a cost estimate (section 7).
+- `services_desired_count` stays 0 until the human has filled the three Secrets Manager records.
+- `cleanup_mode` is set true only by the human.
+- The three `enable_*` flags, `services_desired_count`, and `cleanup_mode` are documented policy, not enforced by the scripts. Terraform defaults and the human apply hold them, except that `deploy.sh` refuses a plan with `cleanup_mode` true.
+- `allowed_account_ids` is required by `plan.sh`, `deploy.sh`, `run-bounded-pipeline.sh`, and `cleanup.sh` (per the independent review, not rechecked by me; `rollback.sh` and `smoke-test.sh` also mention it, and whether they require it was not checked). The Region comes from `SC_OPS_AWS_REGION`, which is overridable. Whether a different Region is refused is UNVERIFIED.
+- The account plan type may restrict services. On 2026-11-15 an AWS Organizations policy on the Free plan was observed to deny EMR. Any EMR run needs the human to confirm that the account can use EMR first. This is an observation about that date, not a guarantee.
+- Any other environment is not registered, and a cloud run there returns `BLOCKED-ON OWNER: human architect`.
+
+Open risks of this registry (also see section 14):
+
+- R1: the sha256 gate is a documentation control. No hook or script verifies it at run time. Commit the scripts, recompute the hashes, then ratify.
+- R2: the scripts were checked offline only. Their cloud behavior (ECR login, ECS waiters, EMR calls, `terraform plan` against a real account) is UNVERIFIED.
+- R3: UNVERIFIED that the ask entry `Bash(./scripts/*)` matches `bash scripts/x.sh`, an absolute path, or `cd scripts && ./x.sh`. Hook D9 blocks writes only, and its `agent_type` dependency is UNVERIFIED (section 14).
+- R4: `scripts/lib/` and `scripts/tests/` sit inside the infra-engineer tree and outside `tests/`. The factory orphan audit does not cover `scripts/`.
+- R5: the `guard-write-scope.sh` row `infra-engineer|scripts/*` was read from code, not probed.
+- R6: `tests/run-full-check.sh` is outside the registry (test-engineer territory). Its relation to `scripts/check.sh` is unrecorded.
+- R7: the role files of the four non-deploy executors all have Bash and none refuses script execution (read by the independent reviewer). But `.claude/agents/test-engineer.md` line 46 refuses "Terraform or AWS environments" while `check.sh` runs `terraform fmt` and `validate`. That wording is ambiguous and is to be clarified in a later constitutional diff. Script writes go under `target/` and are governed only by D8 and D9 in Bash.
+- R8: that no script contains `terraform apply` or `destroy` rests on script headers and a grep, not on a hook (section 14).
+- R9: after ratification, an edit to a script silently unregisters it and nothing detects the drift. The ten script headers still say AUTHORED, NOT REGISTERED and that the registry is EMPTY. Editing them changes the hashes.
+- R10: executor assignments are enforced by no hook. They rest on role files and on the UNVERIFIED `agent_type` field. `.claude/settings.json` allows the ask entry `Bash(./scripts/*)` without distinguishing agents. `docs/agents.md` is imported by `CLAUDE.md`, so a typo affects every session.
+
+Until a script is registered and this section is ratified, any command that needs one returns `BLOCKED-ON OWNER: infra-engineer`.
 
 ## 9. Named exception: `docs/agent-runs/README.md`
 
@@ -317,7 +363,7 @@ Every revision must keep these in force. A change that weakens one is a blocked 
 
 These rules bind the orchestrator and every agent. The orchestrator copies them into each work order. They come from the human architect, from Phase 7 (2026-11-10), and from Phase 8.
 
-1. Review and the full check. Every phase gets an independent code review from `code-reviewer` (S13), and one full `sbt check`, run by the last owner in the phase. That owner is normally test-engineer. Every other owner runs only `sbt <project>/test` for its own sbt project. This rule is a human instruction. `sbt check` remains the definition of done (CLAUDE.md), and the full run covers every change in the phase.
+1. Review and the full check. Every phase gets an independent code review from `code-reviewer` (S13), and one full `sbt check`, run by the last owner in the phase. That owner is normally test-engineer. When it is test-engineer, the full check runs through `scripts/check.sh` under S12 (section 8). `check.sh` runs nine gates, including shellcheck, `terraform validate`, and the script harness, in addition to one `sbt check`. A failure of any blocking gate counts as a failed full check for the second-failure rule below. The registry names no other executor for that script, so any other last owner runs `sbt check` directly. Every other owner runs only `sbt <project>/test` for its own sbt project. This rule is a human instruction. `sbt check` remains the definition of done (CLAUDE.md), and the full run covers every change in the phase.
    - If that full `sbt check` fails, the owner of the failing artifact fixes it, `code-reviewer` reviews the fix, and one more full `sbt check` runs.
    - If that second full `sbt check` also fails, the orchestrator stops and asks the human architect. No third full run starts without the human's decision. This last step is the orchestrator default, and the human may override it.
 2. One sbt JVM at a time. Never start sbt while another sbt runs on this build. Check with `ps -axo pid,command | grep "[j]ava.*sbt"`. Do not use `pgrep -f sbt-launch.jar`, because it also matches the shells of poll loops. A java process whose parent is the sbt JVM is a forked test JVM, not a second sbt.
