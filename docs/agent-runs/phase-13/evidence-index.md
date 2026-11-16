@@ -1,10 +1,10 @@
 # Phase 13 evidence index
 
-Status 2026-11-13: work complete as an OFFLINE phase; nothing committed, pushed, registered or deployed. No cloud contact. Cloud gates OPEN: plan checksum, deployment approval, cloud smoke, cloud timeouts proven.
+Status 2026-11-15: work complete as an OFFLINE phase; committed as `d45d61c` on branch `phase-13` (record `dc1e27f`), not pushed, registered or deployed. No cloud contact. Cloud gates OPEN: plan checksum, deployment approval, cloud smoke, cloud timeouts proven.
 
 ## In this directory
 - `STATE.md` live ledger; `prompt.md` work order; `review-findings.md`; `human-decision.md` (human-owned, still blank: rulings D5-D8, T3-F5, T3-F10, T3-F13, D7 fixture provenance, hook-block rulings); `command-output.md`; `repairs.md`.
-- `briefs/01-30`, `reports/01-30` (26 is an orchestrator note, no agent report; 28 is the full check).
+- `briefs/01-30`, `reports/01-31` (31 is the D8 review report) (26 is an orchestrator note, no agent report; 28 is the full check).
 - Not written yet: `commit.md` (only after the human approves a commit).
 
 ## Outside this directory
