@@ -22,6 +22,16 @@ locals {
   roles = toset(["raw", "curated", "graph", "rag"])
 }
 
+# tfsec cannot follow the for_each links from this bucket to its separate
+# public-access-block, encryption (customer key) resources below, so it reports
+# them as missing. They exist in this file; see infra/terraform/TFSEC-TRIAGE.md.
+#tfsec:ignore:aws-s3-block-public-acls
+#tfsec:ignore:aws-s3-block-public-policy
+#tfsec:ignore:aws-s3-ignore-public-acls
+#tfsec:ignore:aws-s3-no-public-buckets
+#tfsec:ignore:aws-s3-specify-public-access-block
+#tfsec:ignore:aws-s3-enable-bucket-encryption
+#tfsec:ignore:aws-s3-encryption-customer-key
 resource "aws_s3_bucket" "this" {
   for_each = local.roles
 
