@@ -6,16 +6,17 @@
     {
       "role": "QUERY_PLANNER",
       "promptName": "query-planner",
-      "promptVersion": "1.0.0",
-      "instructionsFile": "query-planner/v1/instructions.txt",
-      "promptHash": "sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b",
+      "promptVersion": "1.1.0",
+      "instructionsFile": "query-planner/v1.1/instructions.txt",
+      "promptHash": "sha256:ede8ac100de771284ab1ba3313f507db3bd559cfae39fa597cc5319d70971f28",
       "outputSchemaName": "query-plan-draft",
       "outputSchemaVersion": "1.0.0",
       "outputSchemaFile": "query-planner/v1/output-schema.json",
       "outputSchemaHash": "sha256:054333d8654a57e345a3ad91dbab7779621287b8c0eecec3e968e9c4da8eb8c9",
       "untrustedDataFields": ["question"],
       "maxOutputTokens": 1024,
-      "maxAttempts": 2
+      "maxAttempts": 2,
+      "changeNote": "1.1.0 (Phase 15 live finding): the eleven output keys and their types are spelled out, windowId and the drifted names are forbidden, and one filled example is shown. Schema unchanged."
     },
     {
       "role": "ANSWER_SYNTHESIS",
@@ -34,6 +35,13 @@
     }
   ],
   "retiredPrompts": [
+    {
+      "promptName": "query-planner",
+      "promptVersion": "1.0.0",
+      "instructionsFile": "query-planner/v1/instructions.txt",
+      "promptHash": "sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b",
+      "retiredBy": "1.1.0"
+    },
     {
       "promptName": "answer-synthesis",
       "promptVersion": "1.0.0",

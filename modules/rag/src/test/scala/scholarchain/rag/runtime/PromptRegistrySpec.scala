@@ -16,7 +16,7 @@ class PromptRegistrySpec extends AnyFunSuite with Matchers {
     new String(Files.readAllBytes(Paths.get("prompts").resolve(rel)), UTF_8)
 
   test("every compiled prompt and schema text equals its file under prompts/ byte for byte") {
-    file("query-planner/v1/instructions.txt") shouldBe PromptTexts.PlannerInstructions
+    file("query-planner/v1.1/instructions.txt") shouldBe PromptTexts.PlannerInstructions
     file("query-planner/v1/output-schema.json") shouldBe PromptTexts.PlannerSchema
     // F4: answer-synthesis 1.1.0 lives in its own version directory; the schema is unchanged.
     file("answer-synthesis/v1.1/instructions.txt") shouldBe PromptTexts.SynthesisInstructions

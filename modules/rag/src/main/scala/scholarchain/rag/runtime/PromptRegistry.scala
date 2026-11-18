@@ -16,7 +16,14 @@ final case class RegisteredPrompt(record: PromptVersionRecord, instructions: Str
 object PromptRegistry {
 
   val PlannerName = "query-planner"
-  val PlannerVersion = "1.0.0"
+
+  /**
+   * 1.1.0 (Phase 15 live finding): the 1.0.0 text did not spell out the eleven output keys, and
+   * Haiku returned drifted names (researchers, topics, windowId ...) with semanticContext missing.
+   * 1.1.0 lists every key and type, forbids windowId, and shows one filled example. The schema is
+   * unchanged (query-plan-draft 1.0.0).
+   */
+  val PlannerVersion = "1.1.0"
   val PlannerSchemaName = "query-plan-draft"
   val PlannerSchemaVersion = "1.0.0"
 
@@ -39,7 +46,7 @@ object PromptRegistry {
   /** promptName -> (promptHash, outputSchemaHash), pinned by hand from the `prompts/` files. */
   val Pinned: Map[String, (String, String)] = Map(
     PlannerName -> (
-      "sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b",
+      "sha256:ede8ac100de771284ab1ba3313f507db3bd559cfae39fa597cc5319d70971f28",
       "sha256:054333d8654a57e345a3ad91dbab7779621287b8c0eecec3e968e9c4da8eb8c9"
     ),
     SynthesisName -> (
@@ -53,6 +60,10 @@ object PromptRegistry {
    * Their files stay in `prompts/` unchanged, so an old audit's prompt hash can still be traced.
    */
   val Retired: Map[(String, String), (String, String)] = Map(
+    (PlannerName, "1.0.0") -> (
+      "query-planner/v1/instructions.txt",
+      "sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b"
+    ),
     (SynthesisName, "1.0.0") -> (
       "answer-synthesis/v1/instructions.txt",
       "sha256:a2fc43b8b05da653c75fcf3423edf2a532a4ac93667c54912519cfa08bfdd0bc"

@@ -7,9 +7,9 @@ package scholarchain.rag.runtime
 
 object PromptTexts {
 
-  /** prompts/query-planner/v1/instructions.txt */
+  /** prompts/query-planner/v1.1/instructions.txt (1.0.0 is retired, see PromptRegistry.Retired) */
   val PlannerInstructions: String =
-    """ScholarChain query planner, prompt query-planner version 1.0.0.
+    """ScholarChain query planner, prompt query-planner version 1.1.0.
 
 You classify one collaboration question into a plan draft. You do not answer the question.
 
@@ -20,7 +20,22 @@ RULES
 4. Years are four-digit numbers written in the question. Use yearFrom and yearTo for the window; use both for a comparison between two years.
 5. Never write a database query, a file path, a bucket name, a URL, a shell command or a cloud operation. The planner emits labels and copied terms only; code outside the model selects the reviewed, parameterized graph queries.
 6. When the question cannot be mapped to any allowed operation, return an empty operations list.
-7. Output exactly one JSON object that matches the output schema query-plan-draft version 1.0.0, with every key present. No prose, no code fence, no comment.
+7. Output exactly one JSON object that matches the output schema query-plan-draft version 1.0.0. No prose, no code fence, no comment.
+8. The object has exactly these eleven keys, spelled exactly like this, and no other key. Every key is required. Use null or an empty array when the question gives no value. Never rename a key, never shorten it, never add a key:
+   "operations": array of strings, at most 4, each one of "allowedOperations"
+   "researcherNames": array of strings, at most 3
+   "communityIds": array of strings, at most 3
+   "yearFrom": integer or null
+   "yearTo": integer or null
+   "rankingMetric": string from "rankingMetrics", or null
+   "bridgeMeasure": string from "bridgeMeasures", or null
+   "topicTerms": array of strings, at most 3
+   "institutionTerms": array of strings, at most 3
+   "venueTerms": array of strings, at most 3
+   "semanticContext": true or false (true when descriptive text about topics, institutions or venues would help; false otherwise)
+9. The request data also holds "defaultWindowId". It is context only. There is no window key in the output: the time window is given by yearFrom and yearTo alone. Never write a key named windowId, researchers, topics, institutions or venues.
+10. This is the shape of a complete object. It only shows the keys and types. Never copy its values; take every value from the question and the request data:
+{"operations":["TEMPORAL_CHANGE"],"researcherNames":["Jane Roe"],"communityIds":[],"yearFrom":2020,"yearTo":2022,"rankingMetric":null,"bridgeMeasure":null,"topicTerms":["graph mining"],"institutionTerms":[],"venueTerms":[],"semanticContext":false}
 """
 
   /** prompts/query-planner/v1/output-schema.json */
