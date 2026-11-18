@@ -332,6 +332,23 @@ resource "aws_vpc_security_group_egress_rule" "public_task_https_internet" {
   cidr_ipv4         = "0.0.0.0/0" # destination IPs of the external APIs are not stable; port is the control
 }
 
+# Phase 15 route (a): optional narrow inbound for the ONE runtime task, plain
+# HTTP (the service serves no TLS; the bearer token crosses the network in the
+# clear, and /healthz and /readyz are unauthenticated). One rule per /32 in
+# runtime_ingress_cidrs; none when the list is empty (the default). The group
+# description still says "no inbound" because changing it would REPLACE the
+# group; that text is TRUE ONLY WHILE runtime_ingress_cidrs IS EMPTY.
+resource "aws_vpc_security_group_ingress_rule" "runtime_http" {
+  for_each = toset(var.runtime_ingress_cidrs)
+
+  security_group_id = aws_security_group.runtime_egress.id
+  description       = "Plain HTTP to the services task from one operator address"
+  ip_protocol       = "tcp"
+  from_port         = var.runtime_ingress_port
+  to_port           = var.runtime_ingress_port
+  cidr_ipv4         = each.value
+}
+
 resource "aws_vpc_security_group_egress_rule" "public_task_to_neptune" {
   for_each = local.public_task_sgs
 

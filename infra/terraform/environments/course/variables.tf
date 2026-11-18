@@ -541,11 +541,10 @@ variable "services_image_tag" {
 variable "services_desired_count" {
   description = "Desired task count of the one services service."
   type        = number
-  # Default 0: the service is not reachable as built (no load balancer or
-  # ingress; services_container_command is empty; the image carries no export
-  # or configuration; the bind is configurable by --bind-host with
-  # --allow-non-loopback-bind) and Main needs an export directory and a
-  # token; a running task only costs money (about USD 0.025 per hour,
+  # Default 0: policy 0 until the human sets 1 (Phase 15 route a: the
+  # export is baked into the image, the bind is opened by SC_BIND_HOST, and
+  # reachability needs services_ingress_cidrs and services_uri_prefix_from);
+  # a running task only costs money (about USD 0.025 per hour,
   # UNVERIFIED). Set 1 for a smoke window.
   default = 0
 }
@@ -579,6 +578,72 @@ variable "services_container_command" {
   type        = list(string)
   # Default [] : no valid value exists until Phase 13 decides how the export
   # reaches the container; the container exits 2 without them.
+  default = []
+}
+
+# ---------------------------------- reachable service (Phase 15, route a)
+# Route (a), human decision: ONE task, single replica, a bounded export baked
+# into the image, Neptune off. The values below are non-secret. Export
+# directory and run ID come from the build-engineer report; no default is
+# invented.
+
+variable "services_export_dir" {
+  description = "Export directory INSIDE the image (Main --export-dir), baked at /app/export by build-engineer."
+  type        = string
+  # Observed by build-engineer in a local container run. Not sensitive.
+  default = "/app/export/_load/graph=graph-v1-er-researcher-v1/run=run-f15a0000-0610-4000-8000-000000000610"
+}
+
+variable "services_spark_run_id" {
+  description = "Spark run ID of the baked export (Main --spark-run)."
+  type        = string
+  default     = "run-f15a0000-0610-4000-8000-000000000610"
+}
+
+variable "services_uri_prefix_from" {
+  description = "FROM side of Main --uri-prefix-map: the absolute host directory (ending in analytics/v1) that the baked manifests name; the TO side is /app/export. Supplied by the human through TF_VAR_services_uri_prefix_from, never committed."
+  type        = string
+  # Default "": no value is committed (it contains the OS username). While it
+  # is empty the container command is NOT built (stays services_container_command,
+  # default []) and the plan is refused when services_desired_count > 0
+  # (terraform_data.services_command_guard in main.tf).
+  default = ""
+}
+
+variable "services_config_file" {
+  description = "Absolute path of the non-secret configuration file inside the image (SCHOLARCHAIN_CONFIG_FILE). Empty sets no variable."
+  type        = string
+  default     = ""
+}
+
+variable "services_providers" {
+  description = "Provider mode of the services process (SC_PROVIDERS): hosted or local."
+  type        = string
+  default     = "hosted"
+
+  validation {
+    condition     = contains(["hosted", "local"], var.services_providers)
+    error_message = "services_providers must be hosted or local."
+  }
+}
+
+variable "services_anthropic_model" {
+  description = "Anthropic model ID (SC_ANTHROPIC_MODEL), a non-secret value."
+  type        = string
+  default     = "claude-haiku-5-5"
+}
+
+variable "services_ack_unreachable" {
+  description = "Explicit acknowledgement that a running task with no ingress CIDR is unreachable (for example a log-only startup test)."
+  type        = bool
+  default     = false
+}
+
+variable "services_ingress_cidrs" {
+  description = "Operator IPv4 /32 addresses allowed to reach the task on the container port (plain HTTP, bearer token in the clear). Default [] keeps the task closed."
+  type        = list(string)
+  # Default []: closed. The human sets their own address at plan time
+  # (TF_VAR_services_ingress_cidrs); never 0.0.0.0/0 (the network module refuses it).
   default = []
 }
 

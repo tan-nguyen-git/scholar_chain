@@ -11,6 +11,12 @@ FROM amazoncorretto:17.0.20-al2023-headless@sha256:4f71e8d1f2b346cb1c319b3e08b10
 
 WORKDIR /app
 COPY scholarchain-services.jar /app/scholarchain-services.jar
+# Bounded export and non-secret config staged by `sbt dockerStageExport` (see build.sbt). Read-only
+# for the non-root user. With no staged export both directories hold only an empty .keep file.
+COPY export/ /app/export/
+COPY config/ /app/config/
+ENV SCHOLARCHAIN_CONFIG_FILE=/app/config/scholarchain.conf
+EXPOSE 8080
 
 # Non-root: a fixed numeric UID and GID. The account entry below gives that UID and GID a name,
 # because Hadoop's UserGroupInformation login (used by the Parquet reader in modules/storage) looks

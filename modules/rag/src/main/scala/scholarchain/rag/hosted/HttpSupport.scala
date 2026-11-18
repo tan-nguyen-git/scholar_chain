@@ -194,8 +194,28 @@ final class RetryingCaller(
       RetryableFailure(s"$provider returned HTTP $s", reply.retryAfterSeconds)
     else if (s == 401 || s == 403)
       FinalFailure(s"$provider rejected the credentials (HTTP $s)")
+    else if (s >= 400 && s < 500)
+      FinalFailure(s"$provider returned HTTP $s${errorDetail(reply.body)}")
     else FinalFailure(s"$provider returned HTTP $s")
   }
+
+  /**
+   * For a 4xx reply only: " (type: message)" from the JSON `error.type` and `error.message`, and
+   * nothing else of the body. The values are returned raw (control characters stripped) and the
+   * whole detail passes through [[Redactor]] once, in `run`: key removed, then sanitized, then
+   * capped at 200 characters. Empty when the body has no such two string values.
+   */
+  private def errorDetail(body: String): String =
+    try {
+      val err = ujson.read(body)("error")
+      val t = err("type").str
+      val m = err("message").str
+      // Neither rewritten nor capped here: SafeText could alter part of the key, and a cut could
+      // split it. Only control characters go (the key has none, `run` refuses such a key). `run`
+      // removes the exact key FIRST, then sanitizes, then caps.
+      def plain(s: String) = s.filterNot(c => c.isControl && c != ' ')
+      s" (${plain(t)}: ${plain(m)})"
+    } catch { case NonFatal(_) => "" }
 }
 
 /** URL rule: the key travels in a header, so the URL must be https, or plain http on loopback. */

@@ -57,3 +57,26 @@ variable "aws_owned_s3_read_arns" {
   # Default [] here; the environment root passes the Region-specific list.
   default = []
 }
+
+variable "runtime_ingress_cidrs" {
+  description = "IPv4 CIDRs allowed to reach the runtime task on runtime_ingress_port (plain HTTP). Each must be a /32 single address."
+  type        = list(string)
+  # Default [] : no inbound rule is created and the runtime group stays closed.
+  default = []
+
+  validation {
+    condition     = length(var.runtime_ingress_cidrs) <= 3 && alltrue([for c in var.runtime_ingress_cidrs : can(regex("^((25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])/32$", c)) && c != "0.0.0.0/32"])
+    error_message = "runtime_ingress_cidrs: at most 3 entries, each a dotted-quad IPv4 /32 (0.0.0.0/0, 0.0.0.0/32, IPv6 and ranges are refused)."
+  }
+}
+
+variable "runtime_ingress_port" {
+  description = "TCP port opened on the runtime group for runtime_ingress_cidrs (the container port)."
+  type        = number
+  default     = 8080
+
+  validation {
+    condition     = var.runtime_ingress_port >= 1024 && var.runtime_ingress_port <= 65535
+    error_message = "runtime_ingress_port must be 1024 to 65535."
+  }
+}

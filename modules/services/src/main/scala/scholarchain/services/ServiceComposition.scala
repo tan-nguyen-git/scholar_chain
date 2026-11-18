@@ -36,7 +36,9 @@ import scholarchain.storage.s3.S3ObjectStore
  * analytics export (or a bounded fixture in tests); `directory` is `LocalResearcherDirectory`;
  * `llm` the deterministic local rule model; `embedder` the hash embedder. THE CLOUD SEAM: a real
  * deployment passes a `DynamoDbClient` for DynamoDB, a `NeptuneGraphStore`, an `S3ObjectStore` over
- * an S3 client and an `S3VectorsStore`; no AWS client is built in this module.
+ * an S3 client and an `S3VectorsStore`. This class builds no AWS client; [[SemanticFactory]] (the
+ * composition's start-up path in `Main`) builds the S3 and S3 Vectors clients of semantic retrieval
+ * and passes the read-only adapters in here.
  *
  * @param objects
  *   the object store of the audit records and the persisted results (the audit bucket)

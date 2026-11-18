@@ -11,14 +11,17 @@
 # and the Hadoop and Spark batch work scales on EMR, not here. A separate
 # query-worker service is a later option once a queue consumer exists.
 #
-# NOT REACHABLE AS BUILT. No load balancer, target group or ingress rule is
-# created; the container command (var.container_command) is empty by default,
-# so a started task exits 2; the image carries no export or configuration.
-# The bind is configurable since Phase 13 step a1 (Main --bind-host with
-# --allow-non-loopback-bind; loopback is the default), but that opt-in serves
-# plain HTTP with /healthz and /readyz unauthenticated (docs/services.md 4.4,
-# 17.1 items 1 and 4), so exposure still needs a fronting load balancer or
-# Pekko HTTP 1.4.x first.
+# REACHABLE ONLY WHEN THE HUMAN OPTS IN (Phase 15 route a). The default stays
+# closed: no load balancer or target group exists; an ingress rule exists only
+# when services_ingress_cidrs lists the human address(es) (plain HTTP). Before
+# Phase 15 route (a): the image bakes the export and the configuration, the
+# environment root builds the command (var.container_command) from the export
+# directory, run ID and uri-prefix values, and sets the bind variables. The
+# command stays empty (the task would exit 2) until the human supplies the
+# uri-prefix FROM side. The opt-in bind serves plain HTTP with /healthz and
+# /readyz unauthenticated and the bearer token in the clear (docs/services.md
+# 4.4, 17.1 items 1 and 4); a fronting load balancer or Pekko HTTP 1.4.x is the
+# later hardening.
 #
 # Internal discovery: none. One service has no peers to find, and a Cloud Map
 # namespace would add a private hosted zone (standing monthly charge) for
@@ -203,7 +206,7 @@ resource "aws_ecs_service" "services" {
   network_configuration {
     subnets          = var.subnet_ids
     security_groups  = var.security_group_ids
-    assign_public_ip = true # human decision: public-subnet task, no NAT; no inbound rule exists
+    assign_public_ip = true # human decision: public-subnet task, no NAT; inbound only from the optional services_ingress_cidrs rule (default none)
   }
 
   enable_execute_command = false # no interactive shell into the task

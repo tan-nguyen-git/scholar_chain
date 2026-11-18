@@ -10,6 +10,7 @@ import scholarchain.core.model.{
   IdempotencyOutcome,
   LoadRejection,
   LoadRejectionReason,
+  ObjectPointer,
   VectorBatchResult,
   VectorIndexName,
   VectorIndexSpec,
@@ -71,7 +72,8 @@ final class S3VectorsStore(
     objectStore: ObjectStorePort,
     specBucket: String,
     retryPolicy: RetryPolicy = RetryPolicy.default
-) extends VectorStorePort {
+) extends VectorStorePort
+    with ExistingVectorLookup {
   import S3VectorsStore.*
 
   // The vector bucket becomes StorageError.resource and both buckets name stored objects, so an
@@ -192,11 +194,35 @@ final class S3VectorsStore(
           }
       }
       for {
-        stored <- retry(fetchVectors(indexName, accepted.toVector.map((r, _) => r.vectorKey)))
+        stored <- fetchVectors(indexName, accepted.toVector.map((r, _) => r.vectorKey))
         counts <- writeAbsent(indexName, accepted.toVector, stored, rejected)
       } yield VectorBatchResult(indexName, batch.size.toLong, counts, rejected.toVector)
     }
   }
+
+  def lookupExisting(
+      indexName: VectorIndexName,
+      keys: Vector[String]
+  ): StorageResult[Map[String, ExistingVector]] =
+    if (indexName == null)
+      Left(StorageError.invalidRequest(vectorBucket, "the index name is missing"))
+    else
+      fetchVectors(indexName, Option(keys).getOrElse(Vector.empty).distinct).map(
+        _.map { (key, stored) =>
+          val fields = stored.metadata.collect { case o: ujson.Obj => o.value }
+          def text(name: String): Option[String] =
+            fields.flatMap(_.get(name)).collect { case ujson.Str(s) => s }
+          key -> ExistingVector(
+            for {
+              bucket <- text(VectorMetadataCodec.TextBucketKey)
+              objectKey <- text(VectorMetadataCodec.TextKeyKey)
+              hash <- text(VectorMetadataCodec.TextHashKey)
+            } yield ObjectPointer(bucket, objectKey, hash),
+            text(VectorMetadataCodec.EmbeddingModelIdKey),
+            stored.embedding.size
+          )
+        }
+      )
 
   def query(request: VectorQuery): StorageResult[Vector[VectorMatch]] =
     if (request == null) Left(StorageError.invalidRequest(vectorBucket, "the query is missing"))
@@ -416,30 +442,38 @@ final class S3VectorsStore(
       indexName: VectorIndexName,
       keys: Vector[String]
   ): StorageResult[Map[String, StoredVector]] =
-    if (keys.isEmpty) Right(Map.empty)
-    else
-      AwsFailures
-        .guard(indexName.wire, "getVectors") {
-          client.getVectors(
-            GetVectorsRequest.builder
-              .vectorBucketName(vectorBucket)
-              .indexName(indexName.wire)
-              .keys(keys.asJava)
-              .returnData(java.lang.Boolean.TRUE)
-              .returnMetadata(java.lang.Boolean.TRUE)
-              .build
-          )
-        }
-        .map(response =>
-          response.vectors.asScala.toVector.map { found =>
-            found.key -> StoredVector(
-              Option(found.data)
-                .map(d => d.float32.asScala.toVector.map(_.floatValue))
-                .getOrElse(Vector.empty),
-              VectorMetadataCodec.documentToJson(found.metadata)
-            )
-          }.toMap
+    // GetVectors accepts at most MaxGetKeys keys per call (AWS S3 Vectors limits page), so the
+    // lookup is cut into chunks, each retried on its own.
+    keys.grouped(MaxGetKeys).foldLeft[StorageResult[Map[String, StoredVector]]](Right(Map.empty)) {
+      (acc, chunk) => acc.flatMap(done => retry(fetchChunk(indexName, chunk)).map(done ++ _))
+    }
+
+  private def fetchChunk(
+      indexName: VectorIndexName,
+      keys: Vector[String]
+  ): StorageResult[Map[String, StoredVector]] =
+    AwsFailures
+      .guard(indexName.wire, "getVectors") {
+        client.getVectors(
+          GetVectorsRequest.builder
+            .vectorBucketName(vectorBucket)
+            .indexName(indexName.wire)
+            .keys(keys.asJava)
+            .returnData(java.lang.Boolean.TRUE)
+            .returnMetadata(java.lang.Boolean.TRUE)
+            .build
         )
+      }
+      .map(response =>
+        response.vectors.asScala.toVector.map { found =>
+          found.key -> StoredVector(
+            Option(found.data)
+              .map(d => d.float32.asScala.toVector.map(_.floatValue))
+              .getOrElse(Vector.empty),
+            VectorMetadataCodec.documentToJson(found.metadata)
+          )
+        }.toMap
+      )
 
   private def writeAbsent(
       indexName: VectorIndexName,
@@ -480,27 +514,38 @@ final class S3VectorsStore(
     val _ = rejected
     if (toWrite.isEmpty) Right(IdempotencyCounts(0L, unchanged, conflict))
     else
-      retry {
-        AwsFailures.guard(indexName.wire, "putVectors") {
-          client.putVectors(
-            PutVectorsRequest.builder
-              .vectorBucketName(vectorBucket)
-              .indexName(indexName.wire)
-              .vectors(
-                toWrite.toVector.map { (record, document) =>
-                  PutInputVector.builder
-                    .key(record.vectorKey)
-                    .data(vectorDataOf(embeddingOf(record).map(_.toDouble)))
-                    .metadata(document)
-                    .build
-                }.asJava
-              )
-              .build
-          )
-          ()
+      // PutVectors accepts at most MaxPutVectors vectors per call, so the write is cut into
+      // chunks, each retried on its own. A key is in exactly one chunk, so nothing is sent twice.
+      toWrite.toVector
+        .grouped(MaxPutVectors)
+        .foldLeft[StorageResult[Unit]](Right(())) { (acc, chunk) =>
+          acc.flatMap(_ => retry(putChunk(indexName, chunk)))
         }
-      }.map(_ => IdempotencyCounts(toWrite.size.toLong, unchanged, conflict))
+        .map(_ => IdempotencyCounts(toWrite.size.toLong, unchanged, conflict))
   }
+
+  private def putChunk(
+      indexName: VectorIndexName,
+      chunk: Vector[(VectorRecord, software.amazon.awssdk.core.document.Document)]
+  ): StorageResult[Unit] =
+    AwsFailures.guard(indexName.wire, "putVectors") {
+      client.putVectors(
+        PutVectorsRequest.builder
+          .vectorBucketName(vectorBucket)
+          .indexName(indexName.wire)
+          .vectors(
+            chunk.map { (record, document) =>
+              PutInputVector.builder
+                .key(record.vectorKey)
+                .data(vectorDataOf(embeddingOf(record).map(_.toDouble)))
+                .metadata(document)
+                .build
+            }.asJava
+          )
+          .build
+      )
+      ()
+    }
 
   private def embeddingOf(record: VectorRecord): Vector[Float] =
     Option(record.embedding).flatten.getOrElse(Vector.empty).map(_.toFloat)
@@ -515,13 +560,21 @@ object S3VectorsStore {
   val VectorDataType = "float32"
 
   /**
-   * Largest batch one upsert sends.
-   *
-   * It equals the core contract [[VectorRecord.MaxBatchRecords]]. It is NOT a transcribed service
-   * limit: the current S3 Vectors request limits were not read in this session, so a smaller
-   * service limit must replace this value before any cloud load.
+   * Largest batch one upsert accepts. It equals the core contract [[VectorRecord.MaxBatchRecords]]
+   * (500), which is also the PutVectors limit below, so one upsert is one PutVectors call.
    */
   val MaxBatchRecords: Int = VectorRecord.MaxBatchRecords
+
+  /**
+   * AWS S3 Vectors limits
+   * (docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html, read by the
+   * orchestrator's web agent on 2026-11-17, not re-read here): GetVectors takes at most 100 keys
+   * per call and PutVectors at most 500 vectors per call. The documentation does NOT state what
+   * PutVectors does with an existing key, so this adapter never relies on an overwrite: a present
+   * key is compared first and is never sent again.
+   */
+  val MaxGetKeys: Int = 100
+  val MaxPutVectors: Int = 500
 
   /** The metric name the service expects for a core [[DistanceMetric]]. */
   private[storage] def metricOf(metric: DistanceMetric): String = metric match {

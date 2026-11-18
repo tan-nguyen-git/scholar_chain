@@ -50,7 +50,8 @@ final class DynamoServingTable(
     val partitionKeyAttribute: String,
     val sortKeyAttribute: Option[String],
     client: DynamoDbClient,
-    retryPolicy: RetryPolicy = RetryPolicy.default
+    retryPolicy: RetryPolicy = RetryPolicy.default,
+    stampLoadProvenance: Boolean = false
 ) {
   import DynamoServingTable.*
 
@@ -99,8 +100,28 @@ final class DynamoServingTable(
           AttributeValue.fromS(ProvenanceDepth.of(provenance).wire)
       ) ++ sortKeyAttribute.flatMap(name =>
         window.map(value => name -> AttributeValue.fromS(value))
-      )
+      ) ++ (if (stampLoadProvenance) loadProvenanceAttributes(provenance) else Map.empty)
     } yield (item, recordKey, window)
+
+  /**
+   * Opt-in (the load runner): the transformation and the source dataset id and version of the load,
+   * as attributes next to the run ids. Off by default, so the item shape other callers write does
+   * not change. The idempotency comparison uses only the content hash, so these never turn an
+   * UNCHANGED into a CONFLICT.
+   */
+  private def loadProvenanceAttributes(
+      provenance: scholarchain.core.model.Provenance
+  ): Map[String, AttributeValue] = {
+    val datasets = provenance.sources.map(_.datasetId).distinct
+    val versions = provenance.sources.map(_.datasetVersion).distinct
+    Map(TransformationIdAttribute -> AttributeValue.fromS(provenance.transformationId)) ++
+      (if (datasets.nonEmpty)
+         Map(SourceDatasetIdAttribute -> AttributeValue.fromS(datasets.mkString(",")))
+       else Map.empty) ++
+      (if (versions.nonEmpty)
+         Map(SourceDatasetVersionAttribute -> AttributeValue.fromS(versions.mkString(",")))
+       else Map.empty)
+  }
 
   /** Writes one item if its key is absent, and classifies a refusal without overwriting. */
   def putIfAbsent(
@@ -178,6 +199,9 @@ object DynamoServingTable {
   val IdentityPolicyAttribute = "identityPolicyVersion"
   val GraphPolicyAttribute = "graphPolicyVersion"
   val LoadRunIdAttribute = "loadRunId"
+  val TransformationIdAttribute = "transformationId"
+  val SourceDatasetIdAttribute = "sourceDatasetId"
+  val SourceDatasetVersionAttribute = "sourceDatasetVersion"
 
   /**
    * The identity fields of each analytic table, which the record key is derived from.

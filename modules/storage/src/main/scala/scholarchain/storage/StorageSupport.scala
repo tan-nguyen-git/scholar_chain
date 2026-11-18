@@ -140,6 +140,17 @@ object AwsFailures {
     "RequestTimeoutException"
   )
 
+  /** The words [[classify]] puts in the detail of a 403 or AccessDenied failure, with its hint. */
+  val AccessDeniedMarker: String = "access was denied (HTTP 403)"
+
+  /**
+   * True for a failure that [[classify]] marked as access denied. Such a failure is the same for
+   * every item of a run (a missing permission, not a bad item), so a caller aborts on it instead of
+   * counting one item error per item.
+   */
+  def isAccessDenied(e: StorageError): Boolean =
+    e != null && e.detail != null && e.detail.contains(AccessDeniedMarker)
+
   /** The simple class name of a failure, which is safe to report; never its message. */
   def failureClass(t: Throwable): String =
     if (t == null) "UnknownFailure"
@@ -179,7 +190,13 @@ object AwsFailures {
     val cls = failureClass(t)
     val code = errorCode(t)
     val status = statusCode(t)
-    val detail = s"$operation failed with $cls" + code.fold("")(c => s" ($c)")
+    val denied = status.contains(403) || code.exists(c => c.startsWith("AccessDenied"))
+    val detail = s"$operation failed with $cls" + code.fold("")(c => s" ($c)") +
+      (if (denied)
+         s"; $AccessDeniedMarker: check the permissions of the calling role on this " +
+           "resource. S3 also answers 403 instead of 404 for a missing key when the role lacks " +
+           "s3:ListBucket on the curated bucket, so check s3:ListBucket there first"
+       else "")
     // A class name is matched with and without its `Exception` suffix, because a service model
     // names the same condition `NoSuchKey` in its error code and `NoSuchKeyException` in its class.
     def is(set: Set[String]): Boolean =

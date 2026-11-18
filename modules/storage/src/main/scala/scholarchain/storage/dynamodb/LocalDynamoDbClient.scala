@@ -40,7 +40,10 @@ import software.amazon.awssdk.services.dynamodb.model.{
  * State is held in memory only and is lost when the client is dropped. It is not durable storage
  * and must not back a deployed service.
  */
-final class LocalDynamoDbClient extends DynamoDbClient {
+final class LocalDynamoDbClient(
+    partitionAttribute: String = DynamoItems.PartitionKeyAttribute,
+    sortAttribute: Option[String] = Some(DynamoItems.SortKeyAttribute)
+) extends DynamoDbClient {
   import LocalDynamoDbClient.*
 
   private val tables =
@@ -68,7 +71,7 @@ final class LocalDynamoDbClient extends DynamoDbClient {
 
   override def putItem(request: PutItemRequest): PutItemResponse = synchronized {
     val item = request.item.asScala.toMap
-    val key = keyOf(item)
+    val key = keyOf(item, partitionAttribute, sortAttribute)
     val stored = table(request.tableName).get(key)
     val values =
       Option(request.expressionAttributeValues).map(_.asScala.toMap).getOrElse(Map.empty)
@@ -86,7 +89,9 @@ final class LocalDynamoDbClient extends DynamoDbClient {
   }
 
   override def getItem(request: GetItemRequest): GetItemResponse = synchronized {
-    table(request.tableName).get(keyOf(request.key.asScala.toMap)) match {
+    table(request.tableName).get(
+      keyOf(request.key.asScala.toMap, partitionAttribute, sortAttribute)
+    ) match {
       case None => GetItemResponse.builder.build
       case Some(item) => GetItemResponse.builder.item(item.asJava).build
     }
@@ -112,10 +117,6 @@ object LocalDynamoDbClient {
 
   private val RevisionCondition = "^(\\w+) = :expected$".r
   private val AbsentCondition = "^attribute_not_exists\\((\\w+)\\)$".r
-
-  /** The (partition, sort) value of an item under the uniform `pk` and `sk` attribute names. */
-  private def keyOf(item: Map[String, AttributeValue]): (String, String) =
-    keyOf(item, DynamoItems.PartitionKeyAttribute, Some(DynamoItems.SortKeyAttribute))
 
   /** The (partition, sort) value of an item under the given attribute names. */
   def keyOf(

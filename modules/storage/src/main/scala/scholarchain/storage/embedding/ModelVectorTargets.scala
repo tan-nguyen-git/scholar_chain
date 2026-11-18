@@ -40,6 +40,16 @@ final class ModelVectorTargets(
     stores.getOrElseUpdate(modelLabel, storeFor(bucketFor(modelLabel)))
   }
 
+  /**
+   * The read-by-key capability of a model's store, when the store has one (crash recovery). A store
+   * without it (a test double) gets no recovery and behaves as before.
+   */
+  def lookup(modelLabel: String): Option[scholarchain.storage.vectors.ExistingVectorLookup] =
+    store(modelLabel) match {
+      case l: scholarchain.storage.vectors.ExistingVectorLookup => Some(l)
+      case _ => None
+    }
+
   /** Model labels a store was opened for, in first-use order. */
   def modelLabels: Vector[String] = synchronized(stores.keys.toVector)
 

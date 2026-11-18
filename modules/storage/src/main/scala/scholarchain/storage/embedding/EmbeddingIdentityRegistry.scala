@@ -39,11 +39,23 @@ trait EmbeddingIdentityRegistry {
    */
   def record(identity: EmbeddingIdentity, provenance: Provenance): StorageResult[IdempotencyOutcome]
 
-  /** The decision input for an incoming identity: its own model's entry, else any model's. */
+  /**
+   * The identity of `vectorKey` under any model label EXCEPT `excludedLabel`, if any, so that a
+   * caller that has just read `excludedLabel` does not read it a second time.
+   */
+  def lookupOther(
+      vectorKey: String,
+      excludedLabel: String
+  ): StorageResult[Option[EmbeddingIdentity]]
+
+  /**
+   * The decision input for an incoming identity: its own model's entry, else any other model's. The
+   * own label is read once (finding F9: it used to be read a second time by `lookupAny`).
+   */
   final def existingFor(incoming: EmbeddingIdentity): StorageResult[Option[EmbeddingIdentity]] =
     lookup(incoming.vectorKey, incoming.embeddingModelId).flatMap {
       case some @ Some(_) => Right(some)
-      case None => lookupAny(incoming.vectorKey)
+      case None => lookupOther(incoming.vectorKey, incoming.embeddingModelId)
     }
 }
 
@@ -56,6 +68,16 @@ final class InMemoryEmbeddingIdentityRegistry extends EmbeddingIdentityRegistry 
 
   def lookupAny(vectorKey: String): StorageResult[Option[EmbeddingIdentity]] =
     synchronized(Right(byKeyAndModel.collectFirst { case ((k, _), v) if k == vectorKey => v }))
+
+  override def lookupOther(
+      vectorKey: String,
+      excludedLabel: String
+  ): StorageResult[Option[EmbeddingIdentity]] =
+    synchronized(
+      Right(byKeyAndModel.collectFirst {
+        case ((k, l), v) if k == vectorKey && l != excludedLabel => v
+      })
+    )
 
   def record(
       identity: EmbeddingIdentity,
@@ -137,6 +159,21 @@ final class ObjectStoreEmbeddingIdentityRegistry(
           case None => lookup(vectorKey, label)
         }
     }
+
+  override def lookupOther(
+      vectorKey: String,
+      excludedLabel: String
+  ): StorageResult[Option[EmbeddingIdentity]] =
+    synchronized(labels.toVector)
+      .filterNot(_ == excludedLabel)
+      .foldLeft[
+        StorageResult[Option[EmbeddingIdentity]]
+      ](Right(None)) { (acc, label) =>
+        acc.flatMap {
+          case found @ Some(_) => Right(found)
+          case None => lookup(vectorKey, label)
+        }
+      }
 
   def record(
       identity: EmbeddingIdentity,

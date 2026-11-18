@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Logging for the services runtime and for the operator mains (EmbedIndexMain, LoadMain, SmokeMain).
+  Without this file logback falls back to DEBUG on stdout, which floods the operator's report with
+  Hadoop and Parquet lines (one of which names the local OS user). Here:
+    - every line goes to STDERR, so stdout holds only the program's own report;
+    - the pattern has no thread name and no user information;
+    - the root is WARN, scholarchain.* keeps INFO, Hadoop and Parquet are WARN, and the two Hadoop
+      classes that warn about a missing HADOOP_HOME and the native library are ERROR.
+-->
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <logger name="scholarchain" level="INFO"/>
+  <logger name="org.apache.hadoop" level="WARN"/>
+  <logger name="org.apache.parquet" level="WARN"/>
+  <logger name="org.apache.hadoop.util.Shell" level="ERROR"/>
+  <logger name="org.apache.hadoop.util.NativeCodeLoader" level="ERROR"/>
+
+  <root level="WARN">
+    <appender-ref ref="STDERR"/>
+  </root>
+</configuration>

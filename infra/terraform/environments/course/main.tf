@@ -39,6 +39,10 @@ module "network" {
   az_count                    = var.az_count
   interface_endpoint_services = distinct(concat(var.interface_endpoint_services, local.emr_interface_endpoints))
   aws_owned_s3_read_arns      = local.aws_owned_s3_read_arns_merged
+
+  # Phase 15 route (a): empty by default, so the runtime group stays closed.
+  runtime_ingress_cidrs = var.services_ingress_cidrs
+  runtime_ingress_port  = 8080
 }
 
 module "identity" {
@@ -222,10 +226,11 @@ module "emr" {
 # -------------------------------------------------------- step a3: compute
 # Spec module 10. ONE Fargate service for the services image (human
 # decisions 8-9), public subnet, public IP, the a1 runtime_egress group (no
-# inbound, outbound 443 and Neptune). NOT REACHABLE AS BUILT: no load
-# balancer or ingress, services_container_command is empty by default, and the
-# image carries no export or configuration (the bind is configurable since
-# Phase 13 step a1: Main --bind-host with --allow-non-loopback-bind). Loader and
+# inbound, outbound 443 and Neptune). Reachable only by opt-in
+# (Phase 15 route a): no load balancer; an inbound rule exists only for the
+# /32 addresses in services_ingress_cidrs (default none); the image carries the
+# export and configuration, and the command needs
+# TF_VAR_services_uri_prefix_from (services_command below). Loader and
 # embedding tasks (none defined yet) use the same placement with the
 # loader_egress group and the loader role (repair 1, N4).
 
@@ -263,18 +268,62 @@ locals {
       SCHOLARCHAIN_NEPTUNE_ENDPOINT = module.neptune.endpoint
       SCHOLARCHAIN_NEPTUNE_PORT     = tostring(module.neptune.port)
     } : {},
+    # Phase 15 route (a): bind opt-in (Main.scala BIND ENVIRONMENT), hosted
+    # providers, and the SC_LOAD_* names, which must EQUAL the configured
+    # region and buckets (SemanticWiring.build refuses a difference).
+    {
+      SC_BIND_HOST               = "0.0.0.0"
+      SC_ALLOW_NON_LOOPBACK_BIND = "true"
+      SC_PORT                    = "8080"
+      SC_PROVIDERS               = var.services_providers
+      SC_ANTHROPIC_MODEL         = var.services_anthropic_model
+      SC_LOAD_REGION             = var.region
+      SC_LOAD_RAG_BUCKET         = local.bucket_names["rag"]
+      SC_LOAD_VECTOR_BUCKET      = local.vector_bucket_name
+    },
+    var.services_config_file != "" ? { SCHOLARCHAIN_CONFIG_FILE = var.services_config_file } : {},
+  )
+
+  # Command: Main's required flags, built only when the human has supplied the
+  # uri-prefix FROM side (TF_VAR_services_uri_prefix_from, never committed).
+  # Otherwise the raw override list (default []; the container exits 2).
+  services_command = (
+    var.services_uri_prefix_from != ""
+    ? concat(
+      [
+        "--export-dir", var.services_export_dir,
+        "--spark-run", var.services_spark_run_id,
+        "--uri-prefix-map", "${var.services_uri_prefix_from}=/app/export",
+      ],
+      var.services_container_command
+    )
+    : var.services_container_command
   )
 
   # Secret injection by ARN. SC_API_QUERY_TOKEN is the services bearer token
   # name (docs/services.md section 7). ANTHROPIC_API_KEY and VOYAGE_API_KEY
   # equal the services constants ServiceSettings.AnthropicKeyEnv and
   # VoyageKeyEnv (modules/services ServiceSettings.scala lines 202-203, Phase
-  # 13 step a1). As built nothing reads them yet: Main wires the local rule
-  # model, not a provider client.
+  # 13 step a1). With SC_PROVIDERS=hosted (Phase 15) Main reads
+  # the Anthropic and Voyage keys; with local providers nothing reads them.
   services_secrets = {
     ANTHROPIC_API_KEY  = module.identity.api_key_secret_arns["anthropic"]
     VOYAGE_API_KEY     = module.identity.api_key_secret_arns["voyage"]
     SC_API_QUERY_TOKEN = module.identity.api_key_secret_arns["services_query_token"]
+  }
+}
+
+# Refuse a plan that would run a task without a valid command.
+resource "terraform_data" "services_command_guard" {
+  lifecycle {
+    precondition {
+      condition     = var.services_desired_count == 0 || length(var.services_ingress_cidrs) > 0 || var.services_ack_unreachable
+      error_message = "services_desired_count > 0 with no services_ingress_cidrs makes an unreachable task; set TF_VAR_services_ingress_cidrs or services_ack_unreachable=true."
+    }
+    precondition {
+      condition     = var.services_desired_count == 0 || var.services_uri_prefix_from != ""
+      error_message = "services_desired_count > 0 needs TF_VAR_services_uri_prefix_from (the host analytics/v1 directory of the baked manifests); the container command is refused when it is empty."
+    }
   }
 }
 
@@ -295,7 +344,7 @@ module "compute" {
   task_cpu          = var.services_task_cpu
   task_memory_mib   = var.services_task_memory_mib
   desired_count     = var.services_desired_count
-  container_command = var.services_container_command
+  container_command = local.services_command
 
   environment_variables = local.services_environment
   secret_environment    = local.services_secrets

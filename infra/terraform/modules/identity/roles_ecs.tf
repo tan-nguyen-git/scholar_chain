@@ -76,62 +76,40 @@ resource "aws_iam_role_policy" "ecs_execution" {
 }
 
 # ------------------------------------------------------- runtime task role
-# The Graph-RAG runtime (public-subnet task). Reads every store, writes only
-# the runtime-owned tables and the audit prefix, queries vectors, calls no
-# deployment API and cannot read secrets (they arrive as environment values
-# injected by the execution role).
+# The Graph-RAG runtime (public-subnet task). Since the route (a) trim
+# (2026-11-17) it reads the RAG bucket texts and queries the S3 Vectors
+# indexes, and writes nothing to S3 or DynamoDB; it calls no deployment API and
+# cannot read secrets (they arrive as environment values injected by the
+# execution role).
 
 data "aws_iam_policy_document" "runtime" {
+  # TRIMMED FOR ROUTE (a), human decision 2026-11-17 ("Yes, trim"). Main.scala
+  # (lines 385-399) wires LocalObjectStore and LocalDynamoDbClient (in-memory)
+  # for audit, answer and resolution persistence and for every table; only the
+  # read-only S3 Vectors store and the read-only RAG-bucket text store
+  # (SemanticWiring.scala lines 60-70: ReadOnlyObjectStore over S3ObjectStore)
+  # reach AWS. REMOVED statements, to be RESTORED if the service moves to real
+  # DynamoDB or S3 audit/answer persistence (take them from git history, the
+  # file before this change):
+  #   - ListRuntimeBuckets / ReadGraphAndRagObjects: the graph bucket part
+  #     (the graph is read from the baked export, not S3)
+  #   - WriteAuditObjects: s3:PutObject on rag query-audit/v1/*,
+  #     query-answer/v1/*, query-resolutions/v1/*
+  #   - ReadAllTables: dynamodb Get/BatchGet/Query/ConditionCheck/Describe
+  #   - WriteRuntimeTables: dynamodb PutItem/UpdateItem on the five
+  #     runtime_write_table_keys tables
+  # KEPT: RAG-bucket text reads and the S3 Vectors query path below.
+
   statement {
-    sid       = "ListRuntimeBuckets"
+    sid       = "ListRagBucket"
     actions   = ["s3:ListBucket"]
-    resources = [local.bucket_arns["graph"], local.bucket_arns["rag"]]
+    resources = [local.bucket_arns["rag"]]
   }
 
   statement {
-    sid     = "ReadGraphAndRagObjects"
-    actions = ["s3:GetObject"]
-    resources = [
-      "${local.bucket_arns["graph"]}/*",
-      "${local.bucket_arns["rag"]}/*",
-    ]
-  }
-
-  statement {
-    sid     = "WriteAuditObjects"
-    actions = ["s3:PutObject"]
-    # Repair 1 (F1), prefixes read from the code on 2026-11-12. The audit
-    # bucket is storage.ragBucket (services ServiceComposition.scala line
-    # 134, auditBucket = config.storage.ragBucket). Keys written there:
-    #   query-audit/v1/<queryId>.json        rag AuditStage.scala lines 147-149
-    #   query-answer/v1/<queryId>.json       services app/ResultStore.scala line 117
-    #   query-resolutions/v1/<queryId>.json  services app/ResultStore.scala line 118
-    # The readiness probe (ServiceComposition.scala lines 83, 255) only checks
-    # that readiness/probe.json exists, which GetObject above covers. If Phase
-    # 13 changes the layout, take the prefixes from that code again.
-    resources = [
-      "${local.bucket_arns["rag"]}/query-audit/v1/*",
-      "${local.bucket_arns["rag"]}/query-answer/v1/*",
-      "${local.bucket_arns["rag"]}/query-resolutions/v1/*",
-    ]
-  }
-
-  statement {
-    sid = "ReadAllTables"
-    actions = [
-      "dynamodb:GetItem",
-      "dynamodb:BatchGetItem",
-      "dynamodb:Query",
-      "dynamodb:ConditionCheckItem",
-      "dynamodb:DescribeTable",
-    ]
-    resources = values(local.table_arns)
-  }
-
-  statement {
-    sid       = "WriteRuntimeTables"
-    actions   = ["dynamodb:PutItem", "dynamodb:UpdateItem"]
-    resources = local.runtime_write_table_arns
+    sid       = "ReadRagTextObjects"
+    actions   = ["s3:GetObject"]
+    resources = ["${local.bucket_arns["rag"]}/*"]
   }
 
   statement {

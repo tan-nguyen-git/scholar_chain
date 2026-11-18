@@ -94,11 +94,11 @@ final class AnthropicLlmPort private (
 
   def complete(request: LlmRequest): Either[LlmError, LlmCompletion] = {
     val started = System.nanoTime()
+    // No sampling parameters (temperature, top_p, top_k): Haiku 5.5 rejects non-default values.
     val body = ujson.write(
       ujson.Obj(
         "model" -> config.modelId,
         "max_tokens" -> request.maxOutputTokens,
-        "temperature" -> 0,
         "system" -> request.instructions,
         "messages" -> ujson.Arr(
           ujson.Obj("role" -> "user", "content" -> AnthropicLlmPort.userMessage(request))

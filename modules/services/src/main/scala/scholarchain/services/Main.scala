@@ -44,9 +44,18 @@ import scholarchain.storage.s3.LocalObjectStore
  * `/a/v10`); with a mapping given, a table URI that matches none is a start-up refusal (exit 2),
  * never a read from the unmapped path. Without it, URIs are used as written. See [[UriPrefixMap]].
  *
- * LOCAL CONTAINER START (Phase 13, human decision 2: a local container with a fixture). The image
- * carries no export; the bounded fixture is MOUNTED, not bundled. The fixture is the git-ignored
- * Phase 8 Spark export (`target/phase8-spark/dblp-1000/analytics/v1`, run
+ * EXPORT AND REPLICAS (Phase 15, human route (a)). The export may be BAKED INTO the image (the
+ * image then carries the load-manifest directory, the tables and the configuration file, and the
+ * command names them); the Phase 13 local recipe below mounts it instead. Either way the graph, the
+ * researcher directory and the DynamoDB tables (jobs, idempotency, sessions, bundles, index) are
+ * LOCAL IN-MEMORY adapters over that export, not Neptune or real DynamoDB, and they are lost when
+ * the process stops. THE SERVICE MUST RUN AS ONE REPLICA (ECS desired count 1): every replica holds
+ * its own separate in-memory state, so a second replica would answer differently, and a job
+ * submitted to one task would not be found on another.
+ *
+ * LOCAL CONTAINER START (Phase 13, human decision 2: a local container with a fixture). In this
+ * recipe the image carries no export; the bounded fixture is MOUNTED, not bundled. The fixture is
+ * the git-ignored Phase 8 Spark export (`target/phase8-spark/dblp-1000/analytics/v1`, run
  * `run-8d1e2f3a-0301-4000-8000-000000000301`, written by spark-engineer). Its manifests hold
  * absolute host table paths. The earlier recipe, mounting the export at the SAME absolute path
  * inside the container, was OBSERVED TO FAIL on Docker Desktop for macOS (Phase 13 local smoke run:
@@ -65,8 +74,22 @@ import scholarchain.storage.s3.LocalObjectStore
  * reaches the container by its variable name only (`docker run -e SC_API_QUERY_TOKEN`, value from
  * the caller's environment). Publish the port to the host loopback only (`-p 127.0.0.1:8080:8080`).
  *
- * Everything is in memory and lost when the process stops; nothing here is durable storage. The
- * cloud seam is [[Backends]]: a deployment passes real adapters instead.
+ * BIND ENVIRONMENT (Phase 15). `SC_BIND_HOST`, `SC_PORT` and `SC_ALLOW_NON_LOOPBACK_BIND` (`true`)
+ * stand in for `--bind-host`, `--port` and `--allow-non-loopback-bind` where the flag is absent; a
+ * flag always wins. The validation is unchanged: loopback unless opted in, a literal IP only. A
+ * container sets `SC_BIND_HOST=0.0.0.0 SC_ALLOW_NON_LOOPBACK_BIND=true SC_PORT=8080`.
+ *
+ * SEMANTIC RETRIEVAL (Phase 15). With hosted providers the composition also wires a READ-ONLY S3
+ * Vectors store, the Voyage query embedder and a READ-ONLY S3 text store ([[SemanticWiring]]). That
+ * needs AWS credentials from the default credential chain, a region, and the vector and RAG bucket
+ * names (the typed configuration, optionally overridden by `SC_LOAD_*`, which must equal the
+ * configured values). `SC_SEMANTIC_RETRIEVAL=off` is the escape: hosted LLM and embedder, no AWS
+ * retrieval. Local providers never wire it (`on` there is refused). The graph, directory and
+ * DynamoDB stay the local in-memory adapters over the export (see EXPORT AND REPLICAS: one replica
+ * only).
+ *
+ * Everything the local adapters hold is in memory and lost when the process stops; nothing here is
+ * durable storage. The cloud seam is [[Backends]].
  */
 object Main {
 
@@ -90,7 +113,12 @@ object Main {
       "<from>)] " +
       "[--providers <local|hosted> [--anthropic-model <id>] [--hosted-timeout-ms <n>] " +
       "[--hosted-max-attempts <n>]] (hosted also reads ANTHROPIC_API_KEY and VOYAGE_API_KEY; " +
-      "env fallbacks SC_PROVIDERS and SC_ANTHROPIC_MODEL)"
+      "env fallbacks SC_PROVIDERS and SC_ANTHROPIC_MODEL); " +
+      "environment: SC_BIND_HOST, SC_PORT and SC_ALLOW_NON_LOOPBACK_BIND=true stand in for " +
+      "--bind-host, --port and --allow-non-loopback-bind (a flag wins); hosted providers also " +
+      "wire semantic retrieval (S3 Vectors and S3 reads: AWS credentials, region and the bucket " +
+      "names from SCHOLARCHAIN_CONFIG_FILE or SC_LOAD_*), SC_SEMANTIC_RETRIEVAL=off disables it; " +
+      "state is in memory over the export (which may be baked into the image): run ONE replica"
 
   private val ValueFlags =
     Set(
@@ -119,15 +147,41 @@ object Main {
       val binding: Http.ServerBinding,
       val system: ActorSystem,
       val hosted: Option[HostedProviders] = None,
-      log: String => Unit = _ => ()
+      log: String => Unit = _ => (),
+      val semantic: Option[SemanticBackends] = None
   ) {
     def port: Int = binding.localAddress.getPort
-    def stop(): Unit = {
-      hosted.foreach(h => log(h.usageLine))
-      Await.result(binding.unbind(), 10.seconds)
-      composition.close()
-      val _ = Await.result(system.terminate(), 10.seconds)
+
+    /** Every step runs even if an earlier one throws; the first failure is rethrown at the end. */
+    def stop(): Unit =
+      closeAll(
+        Vector(
+          () => hosted.foreach(h => log(h.usageLine)),
+          () => { val _ = Await.result(binding.unbind(), 10.seconds) },
+          () => composition.close(),
+          () => semantic.foreach(_.close()),
+          () => { val _ = Await.result(system.terminate(), 10.seconds) }
+        )
+      )
+  }
+
+  /**
+   * Runs every step, in order, even when one throws; then rethrows the first failure (later ones
+   * are added as suppressed). Used so a failed unbind never leaves the adapters or pools open.
+   */
+  def closeAll(steps: Vector[() => Unit]): Unit = {
+    var first: Option[Throwable] = None
+    steps.foreach { step =>
+      try step()
+      catch {
+        case scala.util.control.NonFatal(e) =>
+          first match {
+            case None => first = Some(e)
+            case Some(f) => f.addSuppressed(e)
+          }
+      }
     }
+    first.foreach(e => throw e)
   }
 
   /**
@@ -261,10 +315,12 @@ object Main {
       systemProperties: Map[String, String],
       load: (Args, ScholarChainConfig) => Either[String, LocalData] = loadExport,
       log: String => Unit = _ => (),
-      hostedTransport: HttpTransport = new JdkHttpTransport()
+      hostedTransport: HttpTransport = new JdkHttpTransport(),
+      semanticFactory: SemanticFactory = SemanticFactory.aws()
   ): Either[String, Running] =
     for {
-      args <- parseArgs(argv)
+      parsed <- parseArgs(argv)
+      args <- withEnvironmentBind(parsed, argv, env)
       mode <- args.providers match {
         case Some(m) => Right(m)
         case None =>
@@ -320,42 +376,122 @@ object Main {
             )
             .map(Some(_))
         else Right(None)
-      composition <- ServiceComposition.build(
-        config,
-        runtime,
-        Backends(
-          data.graph,
-          data.directory,
-          hosted.fold[LlmPort](new LocalRuleModel())(_.llm),
-          localObjectStore(),
-          new LocalDynamoDbClient()
-        ),
-        auth,
-        settings
-      )
-      running <- {
-        val system = ActorSystem(
-          "scholarchain-services",
-          HttpServer.pekkoConfig(settings, config.operations.synchronousDeadlineMs.toLong)
+      semanticOn <- SemanticWiring.enabled(env, mode)
+      semantic <-
+        if (semanticOn) SemanticWiring.build(env, config, semanticFactory).map(Some(_))
+        else Right(None)
+      composition <- ServiceComposition
+        .build(
+          config,
+          runtime,
+          Backends(
+            data.graph,
+            data.directory,
+            hosted.fold[LlmPort](new LocalRuleModel())(_.llm),
+            localObjectStore(),
+            new LocalDynamoDbClient(),
+            semantic.map(_.vectors),
+            // semanticOn implies hosted, so the query embedder exists.
+            hosted.filter(_ => semantic.isDefined).map(_.queryEmbedder),
+            semantic.map(_.texts)
+          ),
+          auth,
+          settings
         )
-        try
+        .left
+        .map { e =>
+          semantic.foreach(_.close())
+          e
+        }
+      running <- {
+        // The actor system is created INSIDE the guarded block: if its creation or the bind throws,
+        // the composition and the semantic adapters are closed and the start is a refusal.
+        var system: Option[ActorSystem] = None
+        try {
+          val created = ActorSystem(
+            "scholarchain-services",
+            HttpServer.pekkoConfig(settings, config.operations.synchronousDeadlineMs.toLong)
+          )
+          system = Some(created)
           Right(
             new Running(
               composition,
-              Await.result(HttpServer.bind(composition, settings)(using system), 30.seconds),
-              system,
+              Await.result(HttpServer.bind(composition, settings)(using created), 30.seconds),
+              created,
               hosted,
-              log
+              log,
+              semantic
             )
           )
-        catch {
+        } catch {
           case scala.util.control.NonFatal(e) =>
-            composition.close()
-            val _ = system.terminate()
-            Left(s"the server could not bind: ${e.getClass.getSimpleName}")
+            // A failure of the cleanup itself is reported by CLASS NAME only (never the message,
+            // which could carry a value); the start is refused with the original failure either way.
+            scala.util
+              .Try(
+                closeAll(
+                  Vector(
+                    () => composition.close(),
+                    () => semantic.foreach(_.close()),
+                    () => system.foreach(s => { val _ = s.terminate() })
+                  )
+                )
+              )
+              .failed
+              .foreach(f =>
+                log(
+                  "scholarchain-services: cleanup after the failed start also failed " +
+                    s"(${f.getClass.getSimpleName})"
+                )
+              )
+            Left(s"the server could not start: ${e.getClass.getSimpleName}")
         }
       }
     } yield running
+
+  /** Environment names (names only) that stand in for the bind flags; a flag always wins. */
+  private val SemanticEnvName = SemanticWiring.Env
+  val BindHostEnv = "SC_BIND_HOST"
+  val PortEnv = "SC_PORT"
+  val AllowNonLoopbackEnv = "SC_ALLOW_NON_LOOPBACK_BIND"
+
+  /**
+   * Applies `SC_BIND_HOST`, `SC_PORT` and `SC_ALLOW_NON_LOOPBACK_BIND` (`true`) where the matching
+   * flag is absent, so a container can bind `0.0.0.0` without a command-line change. The settings
+   * validation (loopback unless opted in, literal IP only) is unchanged. A bad value is refused
+   * naming the variable only.
+   */
+  private def withEnvironmentBind(
+      args: Args,
+      argv: Vector[String],
+      env: Map[String, String]
+  ): Either[String, Args] = {
+    val flags = Option(argv).getOrElse(Vector.empty).toSet
+    def blank(n: String) = env.get(n).map(_.trim).filter(_.nonEmpty)
+    for {
+      port <-
+        if (flags("--port")) Right(args.port)
+        else
+          blank(PortEnv) match {
+            case None => Right(args.port)
+            case Some(p) =>
+              p.toIntOption
+                .filter(n => n >= 0 && n <= 65535)
+                .toRight(s"$PortEnv must be in [0, 65535]")
+          }
+      allow <- blank(AllowNonLoopbackEnv) match {
+        case None => Right(args.allowNonLoopbackBind)
+        case Some("true") => Right(true)
+        case Some("false") => Right(args.allowNonLoopbackBind)
+        case Some(_) => Left(s"$AllowNonLoopbackEnv must be true or false")
+      }
+    } yield args.copy(
+      port = port,
+      bindHost =
+        if (flags("--bind-host")) args.bindHost else blank(BindHostEnv).getOrElse(args.bindHost),
+      allowNonLoopbackBind = allow
+    )
+  }
 
   /** The exit code of every start-up refusal (arguments, settings, configuration, export, bind). */
   val UsageExitCode: Int = 2
@@ -381,9 +517,10 @@ object Main {
       systemProperties: Map[String, String],
       err: String => Unit,
       load: (Args, ScholarChainConfig) => Either[String, LocalData] = loadExport,
-      hostedTransport: HttpTransport = new JdkHttpTransport()
+      hostedTransport: HttpTransport = new JdkHttpTransport(),
+      semanticFactory: SemanticFactory = SemanticFactory.aws()
   ): Either[Int, Running] =
-    start(argv, env, systemProperties, load, err, hostedTransport) match {
+    start(argv, env, systemProperties, load, err, hostedTransport, semanticFactory) match {
       case Left(why) =>
         err(s"scholarchain-services: not started: $why")
         Left(UsageExitCode)
@@ -394,8 +531,9 @@ object Main {
         running.hosted.foreach(h =>
           err(
             s"scholarchain-services: hosted providers active (llm ${h.llm.model.modelId}, " +
-              s"embedder ${h.queryEmbedder.model.label}); semantic retrieval is NOT wired in " +
-              "this start path (no vector store or texts adapter)"
+              s"embedder ${h.queryEmbedder.model.label}); semantic retrieval is " +
+              (if (running.semantic.isDefined) "wired (read-only vector store and text store)"
+               else s"NOT wired ($SemanticEnvName=off)")
           )
         )
         Right(running)

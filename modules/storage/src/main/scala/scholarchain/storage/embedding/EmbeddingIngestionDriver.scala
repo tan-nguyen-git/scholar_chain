@@ -97,6 +97,16 @@ final case class IngestionReport(
     ).mkString("\n")
 }
 
+object IngestionReport {
+
+  /**
+   * Items finished by crash recovery in this run: the vector was already stored by a dead run, was
+   * found by key and registered, and no embed call or vector write was made. A subset of
+   * ITEMS_SKIPPED_UNCHANGED. It is in the report only, not in the run ledger's counters.
+   */
+  val ItemsRecoveredFromCrash = "ITEMS_RECOVERED_FROM_CRASH"
+}
+
 /**
  * The bounded local ingestion driver (stage S09, local only: no cloud, no model call of its own).
  *
@@ -138,6 +148,7 @@ final class EmbeddingIngestionDriver(
   ): StorageResult[IngestionReport] = {
     val startedAt = now()
     val t0 = System.nanoTime()
+    val recoveredBefore = processor.recoveredFromCrash
     val preLetters = mutable.ArrayBuffer.empty[EmbeddingDeadLetter]
 
     def refuse(src: EmbeddingSource, reason: DeadLetterReason, detail: String) =
@@ -328,8 +339,12 @@ final class EmbeddingIngestionDriver(
             batchesSubmitted = submitted,
             submissionsUnchanged = resubmitted,
             rounds = rounds,
-            counters =
-              counters.updated(EmbeddingLedgerCounters.ItemsDeadLettered, mine.size.toLong),
+            counters = counters
+              .updated(EmbeddingLedgerCounters.ItemsDeadLettered, mine.size.toLong)
+              .updated(
+                IngestionReport.ItemsRecoveredFromCrash,
+                processor.recoveredFromCrash - recoveredBefore
+              ),
             deadLettersByReason = mine.groupBy(_.reason.wire).map((k, v) => k -> v.size),
             indexCounts = VectorIndexName.values.toVector.map { index =>
               index.wire -> outcomes.toVector

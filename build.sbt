@@ -42,6 +42,10 @@ lazy val markTestRun =
   taskKey[File]("Writes .claude/.last-test-run, only after every project's tests have passed.")
 lazy val dockerBuildLocal =
   taskKey[Unit]("Builds packaging/Dockerfile locally as scholarchain-services:local. No push.")
+lazy val dockerStageExport = inputKey[Unit](
+  "dockerStageExport <analyticsV1Dir> <sparkRunId> <confFile>: stages the minimum bounded export " +
+    "and a non-secret config under target/docker-stage for the next dockerLocal."
+)
 
 // ---- Ledger -----------------------------------------------------------------------------------
 
@@ -412,7 +416,10 @@ lazy val services = project
     // Inherited from storage's Compile dependencies, so this project needs the same exclusion and
     // the same security floors; see storageDependencyPolicy for the observed reason.
     storageDependencyPolicy,
-    jobAssembly("scholarchain-services.jar")
+    jobAssembly("scholarchain-services.jar"),
+    // Explicit launcher. modules/services holds three main objects (Main, EmbedIndexMain,
+    // SmokeMain); without this the jar manifest names whichever class sbt-assembly finds.
+    assembly / mainClass := Some("scholarchain.services.Main")
   )
 
 // Test-only project: cross-module contract, integration, end-to-end, and adversarial tests.
@@ -623,6 +630,21 @@ lazy val root = project
     // assembly inside this task runs again after the first read, so an edit made between the two
     // is compiled into the jar and changes the second read. Not detected: a change made and then
     // fully reverted between the two reads, and a change to a file .gitignore ignores.
+    // Usage: sbt "dockerStageExport <abs path of the export's analytics/v1 dir> <spark run id>
+    //   <config file under modules/services/container>" dockerLocal
+    // All three inputs are explicit; nothing is read from an implicit path or an environment
+    // variable. Without a prior stage, dockerLocal builds an image with no export and no config.
+    dockerStageExport := {
+      val args = Def.spaceDelimited("<analyticsV1Dir> <sparkRunId> <confFile>").parsed
+      val log = streams.value.log
+      val base = (ThisBuild / baseDirectory).value
+      args match {
+        case Seq(src, run, conf) =>
+          stageExport(log, base, target.value / "docker-stage", new File(src), run, new File(conf))
+        case _ =>
+          sys.error("dockerStageExport needs exactly: <analyticsV1Dir> <sparkRunId> <confFile>")
+      }
+    },
     dockerBuildLocal := Def.taskDyn {
       val base = (ThisBuild / baseDirectory).value
       val revisionBefore = sourceRevision(base)
@@ -638,10 +660,111 @@ lazy val root = project
               s"('$revisionBefore' before services/assembly, '$revision' after). " +
               "Stop editing or committing, then run sbt dockerLocal again. No image was built."
           )
-        dockerImage(log, dockerfile, context, jar, revision)
+        dockerImage(log, dockerfile, context, jar, revision, target.value / "docker-stage")
       }
     }.value
   )
+
+// ---- Bounded export staging for the services image ----------------------------------------------
+
+// Output-table directories (OutputTable.dir in modules/core) that Main's AnalyticsExport.Tables
+// reads: the 12 tables researcher-metrics, component, component-summary, community-membership,
+// community-summary, cross-community-edge, bridge-measure, temporal-delta, coauthor-edge, node,
+// researcher, authorship. Main reads no other table (edge, work, topic, institution, path-*,
+// semantic-summary, temporal-summary, k-core-summary stay out) and the four _load manifests.
+val ExportTableDirs = Seq(
+  "researcher-metrics",
+  "component",
+  "component-summary",
+  "community-membership",
+  "community-summary",
+  "cross-community-edge",
+  "bridge-measure",
+  "temporal-delta",
+  "coauthor-edge",
+  "node",
+  "researcher",
+  "authorship"
+)
+val ExportMaxBytes = 150L * 1024 * 1024
+val ExportRunPattern = "run-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+// Copies the minimum export of one Spark run, and a config, into `stage` (rebuilt each call).
+// Layout in `stage`: export/<relative path under analyticsV1Dir>, config/scholarchain.conf, STAGED.txt.
+def stageExport(log: Logger, base: File, stage: File, src: File, run: String, conf: File): Unit = {
+  import java.nio.file.{Files, Path}
+  import scala.collection.JavaConverters._
+  // Delete the previous stage FIRST: any refusal below then leaves no usable stage, so dockerImage
+  // can never bake a stale export after a failed stage run.
+  IO.delete(stage)
+  if (!run.matches(ExportRunPattern)) sys.error("dockerStageExport: the run id is not a run id")
+  if (!src.isAbsolute || !src.isDirectory || !(src / "_load").isDirectory)
+    sys.error("dockerStageExport: <analyticsV1Dir> must be an absolute directory holding _load")
+  val containerDir = (base / "modules" / "services" / "container").getCanonicalFile
+  val confFile = (if (conf.isAbsolute) conf else base / conf.getPath).getCanonicalFile
+  if (
+    confFile.getParentFile != containerDir || !confFile.getName.endsWith(
+      ".conf"
+    ) || !confFile.isFile
+  )
+    sys.error("dockerStageExport: <confFile> must be a .conf file in modules/services/container")
+  val srcPath = src.getCanonicalFile.toPath
+  val loadDirs = (src / "_load").listFiles
+    .filter(_.isDirectory)
+    .toSeq
+    .map(_ / s"run=$run")
+    .filter(_.isDirectory)
+  if (loadDirs.size != 1)
+    sys.error(
+      s"dockerStageExport: expected one _load/graph=*/run=$run directory, found ${loadDirs.size}"
+    )
+  val manifest = IO.read(loadDirs.head / "s3-load-manifest.json")
+  // Whole-path-segment match (as Main's UriPrefixMap): the prefix must be followed by '/', so
+  // /a/v1 does not match /a/v10/.... Whitespace around ':' is tolerated (compact manifests).
+  val uriKey = "\"uri\"\\s*:\\s*\""
+  val uriCount = uriKey.r.findAllIn(manifest).size
+  val underSrc = (uriKey + java.util.regex.Pattern.quote(srcPath.toString + "/")).r
+    .findAllIn(manifest)
+    .size
+  if (uriCount == 0 || uriCount != underSrc)
+    sys.error(
+      s"dockerStageExport: the s3 manifest has $uriCount table uris, $underSrc under " +
+        s"$srcPath; --uri-prefix-map needs every one under the export directory"
+    )
+  val export = stage / "export"
+  IO.createDirectory(export)
+  def keep(file: Path): Boolean = {
+    val rel = srcPath.relativize(file)
+    val segs = rel.iterator.asScala.map(_.toString).toVector
+    // NOFOLLOW_LINKS: a symlink (file or directory) under the export is never followed or copied.
+    Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS) && (
+      (segs.headOption.contains("_load") && segs.contains(s"run=$run")) ||
+        (segs.headOption.exists(ExportTableDirs.contains) && segs.contains(s"run=$run"))
+    )
+  }
+  val files = Files.walk(srcPath).iterator.asScala.filter(keep).toVector
+  files.foreach(f => IO.copyFile(f.toFile, export / srcPath.relativize(f).toString))
+  val bytes = files.map(f => Files.size(f)).sum
+  if (bytes > ExportMaxBytes)
+    sys.error(
+      s"dockerStageExport: the minimum export is $bytes bytes, over the $ExportMaxBytes limit"
+    )
+  IO.copyFile(confFile, stage / "config" / "scholarchain.conf")
+  val graphDir = loadDirs.head.getParentFile.getName
+  IO.write(
+    stage / "STAGED.txt",
+    Seq(
+      s"source=$srcPath",
+      s"sparkRunId=$run",
+      s"config=${confFile.getName}",
+      s"files=${files.size}",
+      s"bytes=$bytes",
+      "args=--export-dir /app/export/_load/" + graphDir + s"/run=$run --spark-run $run " +
+        s"--uri-prefix-map $srcPath=/app/export"
+    ).mkString("", "\n", "\n")
+  )
+  log.info(s"dockerStageExport: staged ${files.size} files, $bytes bytes, run $run, into $stage")
+}
 
 // Builds the services image from `jar` with the revision label `revision`. Used by dockerBuildLocal.
 def dockerImage(
@@ -649,7 +772,8 @@ def dockerImage(
     dockerfile: File,
     context: File,
     jar: File,
-    revision: String
+    revision: String,
+    stage: File
 ): Unit = {
   val dockerAvailable =
     try Process(Seq("docker", "info")).!(ProcessLogger(_ => (), _ => ())) == 0
@@ -662,6 +786,26 @@ def dockerImage(
   IO.delete(context)
   IO.createDirectory(context)
   IO.copyFile(jar, context / "scholarchain-services.jar")
+  // The staged export and config (dockerStageExport), or an empty placeholder when none is staged.
+  IO.createDirectory(context / "export")
+  IO.createDirectory(context / "config")
+  IO.write(context / "export" / ".keep", "")
+  IO.write(context / "config" / ".keep", "")
+  if ((stage / "STAGED.txt").isFile) {
+    IO.copyDirectory(stage / "export", context / "export")
+    IO.copyDirectory(stage / "config", context / "config")
+    IO.copyFile(stage / "STAGED.txt", context / "export" / "STAGED.txt")
+    // The log names the run id and file count only: the host source path contains the OS user name.
+    // STAGED.txt inside the image may still record that path (source= and the uri-prefix-map arg).
+    val staged = IO.readLines(stage / "STAGED.txt")
+    def field(k: String) = staged.collectFirst {
+      case l if l.startsWith(k + "=") => l.drop(k.length + 1)
+    }
+    log.info(
+      s"dockerLocal: baking the staged export: run ${field("sparkRunId").getOrElse("?")}, " +
+        s"${field("files").getOrElse("?")} files"
+    )
+  } else log.info("dockerLocal: no staged export; the image carries none (mount one at run time).")
   if (revision == "unknown")
     log.warn(
       "dockerLocal: git or the repository is unavailable; the image revision label is " +

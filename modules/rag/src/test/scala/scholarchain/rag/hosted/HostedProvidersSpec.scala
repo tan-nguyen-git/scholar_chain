@@ -287,6 +287,99 @@ class HostedProvidersSpec extends AnyFunSuite with Matchers {
     j("system").str shouldBe prompt.instructions
     j("messages").arr.size shouldBe 1
     j("messages")(0)("role").str shouldBe "user"
+    j.obj.keySet shouldBe Set("model", "max_tokens", "system", "messages")
+  }
+
+  test("the Messages request sends no sampling parameter: temperature, top_p, top_k") {
+    val f = new Fake(Vector(ok(msgBody())))
+    llm(f).complete(request()).isRight shouldBe true
+    val j = ujson.read(f.calls.head._3)
+    Vector("temperature", "top_p", "top_k").foreach(k => j.obj.contains(k) shouldBe false)
+  }
+
+  test("a 4xx reply adds only error.type and error.message, redacted and capped") {
+    val long = s"bad $Key at https://h.example/x " + ("m" * 400)
+    val body = ujson.write(
+      ujson.Obj(
+        "type" -> "error",
+        "error" -> ujson.Obj("type" -> "invalid_request_error", "message" -> long),
+        "request_id" -> "req_SECRETISH_123",
+        "other" -> "OTHER_BODY_TEXT"
+      )
+    )
+    val f = new Fake(Vector(Right(HttpReply(400, body, None))))
+    val err = llm(f).complete(request()).left.toOption.get
+    err.retryable shouldBe false
+    f.calls.size shouldBe 1
+    err.detail should include("HTTP 400")
+    err.detail should include("invalid_request_error")
+    err.detail.length should be <= 203
+    Vector(Key, "https://", "req_SECRETISH_123", "OTHER_BODY_TEXT", "x-api-key").foreach { s =>
+      err.render should not include s
+    }
+  }
+
+  private def errBody(message: String) =
+    ujson.write(
+      ujson.Obj("error" -> ujson.Obj("type" -> "invalid_request_error", "message" -> message))
+    )
+
+  private def keyFragments(k: String): Seq[String] =
+    (5 to k.length).flatMap(n => k.sliding(n).toSeq).distinct
+
+  test("a key straddling character 200 of the detail leaves no prefix longer than 4 characters") {
+    // The detail prefix is about 52 characters, so these paddings put the key start on both sides
+    // of the 200 cut. An implementation that caps before removing the key leaves a key prefix.
+    (120 to 175).foreach { pad =>
+      val f = new Fake(Vector(Right(HttpReply(400, errBody(("a" * pad) + Key + " tail"), None))))
+      val err = llm(f).complete(request()).left.toOption.get
+      f.calls.size shouldBe 1
+      err.retryable shouldBe false
+      err.detail.length should be <= 203
+      keyFragments(Key).foreach(s => err.render should not include s)
+    }
+  }
+
+  test("a key holding text that SafeText rewrites is still removed whole, not in pieces") {
+    Vector("password-Zq81x7Kdummy", "https://k.example/Zq81x7Kdummy", "bearer-Zq81x7Kdummy")
+      .foreach { k =>
+        val f = new Fake(Vector(Right(HttpReply(400, errBody(s"bad $k here"), None))))
+        val err = llm(f, key = () => Some(k)).complete(request()).left.toOption.get
+        f.calls.size shouldBe 1
+        keyFragments(k).foreach(s => err.render should not include s)
+      }
+  }
+
+  test("a Voyage 4xx with an error.type and error.message body is redacted, capped and final") {
+    val long = s"bad $Key at https://h.example/x " + ("m" * 400)
+    val body = ujson.write(
+      ujson.Obj(
+        "error" -> ujson.Obj("type" -> "invalid_request_error", "message" -> long),
+        "other" -> "OTHER_BODY_TEXT"
+      )
+    )
+    val f = new Fake(Vector(Right(HttpReply(400, body, None))))
+    val err = embedder(f).embed(Vector("a")).left.toOption.get
+    err.retryable shouldBe false
+    f.calls.size shouldBe 1
+    err.detail should include("HTTP 400")
+    err.detail should include("invalid_request_error")
+    err.detail.length should be <= 203
+    Vector("https://", "OTHER_BODY_TEXT").foreach(s => err.render should not include s)
+    keyFragments(Key).foreach(s => err.render should not include s)
+    // straddling the cut
+    val g = new Fake(Vector(Right(HttpReply(422, errBody(("a" * 140) + Key), None))))
+    val e2 = embedder(g).embed(Vector("a")).left.toOption.get
+    g.calls.size shouldBe 1
+    keyFragments(Key).foreach(s => e2.render should not include s)
+  }
+
+  test("a 4xx reply without error.type and error.message adds no body text") {
+    val f = new Fake(Vector(Right(HttpReply(400, """{"error":"BODY_TEXT"}""", None))))
+    val err = llm(f).complete(request()).left.toOption.get
+    err.detail shouldBe "anthropic returned HTTP 400"
+    val g = new Fake(Vector(Right(HttpReply(404, "<html>BODY_TEXT</html>", None))))
+    llm(g).complete(request()).left.toOption.get.detail shouldBe "anthropic returned HTTP 404"
   }
 
   test("untrusted text is quoted data: it never reaches system and cannot close its block") {

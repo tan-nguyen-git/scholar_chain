@@ -38,6 +38,16 @@ import scholarchain.storage.vectors.S3VectorsStore
  * lifecycle rule on the bucket and a human-approved change, never a call from a test
  * (`docs/agents.md` section 7, data destruction).
  *
+ * EMULATOR MODE. With `-Dscholarchain-storage.emulator-endpoint=<url>` AND the integration property
+ * both set, the S3, DynamoDB and S3 Vectors clients talk to a local AWS Emulator instead of AWS
+ * ([[EmulatorEndpoint.Property]]). The guard accepts only an https URL whose host is exactly
+ * `127.0.0.1`, `localhost` or `[::1]`, with no user information, query, fragment or path; any other
+ * value is an error. The emulator serves TLS, so the JVM must trust its CA, and the SDK needs
+ * credentials from its default provider chain; the human-run script
+ * `target/phase15-logs/run-emulator-storage-tests.sh` provides both. The Neptune test cancels in
+ * emulator mode: its statements and expected results are unchanged, because the emulator has no
+ * graph engine. Without the endpoint property nothing changes.
+ *
  * WHAT THEY ARE FOR. Three things the local fakes cannot check: that the openCypher statement TEXT
  * of [[scholarchain.storage.neptune.NeptuneStatements]] is accepted by the engine, that the vector
  * FILTER wire form is the one the service understands, and that the object metadata and checksum
@@ -105,6 +115,11 @@ final class AwsIntegrationSpec extends AnyFreeSpec with Matchers {
   }
 
   "the openCypher statements this module sends are accepted by the engine" in {
+    if (AwsClients.integrationEnabled && AwsClients.emulatorEndpoint.isDefined)
+      cancel(
+        s"skipped in emulator mode (-D${EmulatorEndpoint.Property} is set): the local AWS emulator " +
+          "is not assumed to serve Neptune openCypher; run this test against an approved environment"
+      )
     val config = configuration()
     val graph = new NeptuneGraphStore(
       config.neptune.graphName,

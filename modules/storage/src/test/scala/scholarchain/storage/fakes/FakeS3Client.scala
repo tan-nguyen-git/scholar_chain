@@ -73,6 +73,12 @@ final class FakeS3Client extends S3Client {
   def failNextPuts(times: Int): Unit = remainingPutFailures.set(times)
   def failNextHeads(times: Int): Unit = remainingHeadFailures.set(times)
 
+  /** Every head answers a bodiless 403, as S3 does for a missing key without s3:ListBucket. */
+  @volatile var forbidHeads: Boolean = false
+
+  /** A get of a MISSING key answers 403 AccessDenied, as S3 does without s3:ListBucket. */
+  @volatile var forbidGets: Boolean = false
+
   override def putObject(request: PutObjectRequest, body: RequestBody): PutObjectResponse = {
     putCalls.incrementAndGet()
     if (remainingPutFailures.getAndDecrement() > 0) throw throttled("putObject")
@@ -91,6 +97,7 @@ final class FakeS3Client extends S3Client {
 
   override def headObject(request: HeadObjectRequest): HeadObjectResponse = {
     headCalls.incrementAndGet()
+    if (forbidHeads) throw forbidden
     if (remainingHeadFailures.getAndDecrement() > 0) throw throttled("headObject")
     objects.get(request.bucket -> request.key) match {
       case None =>
@@ -109,6 +116,7 @@ final class FakeS3Client extends S3Client {
       transformer: ResponseTransformer[GetObjectResponse, ReturnT]
   ): ReturnT = {
     getCalls.incrementAndGet()
+    if (forbidGets && !objects.contains(request.bucket -> request.key)) throw accessDenied
     objects.get(request.bucket -> request.key) match {
       case None => throw NoSuchKeyException.builder.message("the fake holds no such key").build
       case Some(stored) =>
@@ -161,6 +169,36 @@ object FakeS3Client {
       metadata: Map[String, String],
       versionId: String
   )
+
+  /** A real-shaped GET 403 with a body: AccessDenied, what S3 answers for a missing key. */
+  def accessDenied: S3Exception =
+    S3Exception.builder
+      .message("Access Denied")
+      .statusCode(403)
+      .awsErrorDetails(
+        software.amazon.awssdk.awscore.exception.AwsErrorDetails.builder
+          .errorCode("AccessDenied")
+          .errorMessage("Access Denied")
+          .serviceName("s3")
+          .build
+      )
+      .build
+      .asInstanceOf[S3Exception]
+
+  /** A real-shaped HEAD 403:status 403, no body, so only the generic error code "403". */
+  def forbidden: S3Exception =
+    S3Exception.builder
+      .message("Forbidden")
+      .statusCode(403)
+      .awsErrorDetails(
+        software.amazon.awssdk.awscore.exception.AwsErrorDetails.builder
+          .errorCode("403")
+          .errorMessage("Forbidden")
+          .serviceName("s3")
+          .build
+      )
+      .build
+      .asInstanceOf[S3Exception]
 
   /** A retryable service failure, as the SDK reports a throttle. */
   def throttled(operation: String): S3Exception =

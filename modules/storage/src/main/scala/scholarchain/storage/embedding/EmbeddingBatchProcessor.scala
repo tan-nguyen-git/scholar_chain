@@ -21,6 +21,7 @@ import scholarchain.core.model.{
 }
 import scholarchain.core.ports.{EmbeddingPort, StorageError, StorageResult}
 import scholarchain.core.validation.Validated
+import scholarchain.storage.AwsFailures
 
 /**
  * Takes one leased batch to its outcome: read each text from the text store, decide with the key
@@ -56,6 +57,16 @@ final class EmbeddingBatchProcessor(
     now: () => String,
     val maxAttempts: Int = EmbeddingRetry.DefaultMaxAttempts
 ) {
+
+  private val recovered = new java.util.concurrent.atomic.AtomicLong(0L)
+
+  /**
+   * Items this processor finished by RECOVERED_FROM_CRASH: a vector a dead run had written was
+   * found by key and registered, with no embed call and no vector write. They are reported to the
+   * batch as SKIPPED_UNCHANGED results (core has no other status), so the driver adds this count to
+   * its report as ITEMS_RECOVERED_FROM_CRASH, a subset of ITEMS_SKIPPED_UNCHANGED.
+   */
+  def recoveredFromCrash: Long = recovered.get
 
   def process(batch: EmbeddingBatchManifest): StorageResult[EmbeddingBatchOutcome] =
     if (batch.modelLabel != port.model.label || batch.dimension != port.model.dimension)
@@ -97,11 +108,19 @@ final class EmbeddingBatchProcessor(
     def result(item: EmbeddingWorkItem, status: EmbeddingStatus, v: Option[Vector[Double]]) =
       EmbeddingResult.create(item, status, v, now(), item.provenance)
 
+    // A permission failure is the same for every item (a role without s3:ListBucket makes S3 answer
+    // 403 for a missing key), so it aborts the batch with its hint instead of becoming one item
+    // error per item. The driver releases the lease and reports the error as it is.
+    var fatal: Option[StorageError] = None
+    def storeFailed(item: EmbeddingWorkItem, e: StorageError): Unit =
+      if (AwsFailures.isAccessDenied(e)) { if (fatal.isEmpty) fatal = Some(e) }
+      else failed(item, e.retryable, e.render)
+
     // 1. Read each text, check it, and decide.
-    val toEmbed = mutable.ArrayBuffer.empty[(EmbeddingWorkItem, String)]
+    val candidates = mutable.ArrayBuffer.empty[(EmbeddingWorkItem, String)]
     batch.items.foreach { item =>
       texts.read(item.textPointer) match {
-        case Left(e) => failed(item, e.retryable, e.render)
+        case Left(e) => storeFailed(item, e)
         case Right(TextRead.Missing) =>
           dead(item, DeadLetterReason.NonRetryableFailure, "the text is not at its pointer", 0)
         case Right(TextRead.HashMismatch(_)) =>
@@ -116,7 +135,7 @@ final class EmbeddingBatchProcessor(
             case Some(reason) => dead(item, reason, s"the text was refused: ${reason.wire}", 0)
             case None =>
               registry.existingFor(item.identity) match {
-                case Left(e) => failed(item, e.retryable, e.render)
+                case Left(e) => storeFailed(item, e)
                 case Right(existing) =>
                   scholarchain.core.model.EmbeddingIdentity.decide(existing, item.identity) match {
                     case IdentityDecision.Conflict =>
@@ -130,12 +149,77 @@ final class EmbeddingBatchProcessor(
                       result(item, EmbeddingStatus.SkippedUnchanged, None)
                         .fold(e => internal += e.message, results += _)
                     case IdentityDecision.Insert | IdentityDecision.ReEmbed =>
-                      toEmbed += (item -> text)
+                      candidates += (item -> text)
                   }
               }
           }
       }
     }
+
+    // 1b. CRASH-WINDOW RECONCILE. The registry is written after the vector, so a run that died in
+    // between left a vector with no registry entry. Before the paid embedder is called for such an
+    // item, look the vector up by key (batched, at most 100 keys per call):
+    //   - present, same text pointer (bucket, key, hash), model label and dimension: register the
+    //     identity (put-if-absent, with this item's provenance) and finish the item as skipped
+    //     (RECOVERED_FROM_CRASH): no embed call and no vector write, so nothing is overwritten;
+    //   - present with anything else: the key holds another vector, KEY_CONFLICT with no call;
+    //   - absent: embed as before.
+    // The stored run id and the embedding bits are never compared: they differ between runs.
+    val toEmbed = mutable.ArrayBuffer.empty[(EmbeddingWorkItem, String)]
+    if (fatal.isEmpty) {
+      targets.lookup(batch.modelLabel) match {
+        case None => toEmbed ++= candidates
+        case Some(lookup) =>
+          candidates.toVector.groupBy(_._1.indexName).toVector.sortBy(_._1.wire).foreach {
+            (index, group) =>
+              lookup.lookupExisting(index, group.map(_._1.vectorKey)) match {
+                case Left(e) => group.foreach((item, _) => storeFailed(item, e))
+                case Right(found) =>
+                  group.foreach { (item, text) =>
+                    found.get(item.vectorKey) match {
+                      case None => toEmbed += (item -> text)
+                      case Some(vector) =>
+                        if (
+                          vector.textPointer.contains(item.textPointer) &&
+                          vector.embeddingModelId.contains(batch.modelLabel) &&
+                          vector.dimension == batch.dimension
+                        )
+                          registry.record(item.identity, item.provenance) match {
+                            case Left(e) => storeFailed(item, e)
+                            case Right(IdempotencyOutcome.Conflict) =>
+                              dead(
+                                item,
+                                DeadLetterReason.KeyConflict,
+                                "the key holds a different text",
+                                0
+                              )
+                            case Right(_) =>
+                              result(item, EmbeddingStatus.SkippedUnchanged, None)
+                                .fold(
+                                  e => internal += e.message,
+                                  r => {
+                                    results += r
+                                    recovered.incrementAndGet()
+                                    ()
+                                  }
+                                )
+                          }
+                        else
+                          dead(
+                            item,
+                            DeadLetterReason.KeyConflict,
+                            "the vector store holds another vector under this key (different " +
+                              "text pointer, model label or dimension); it was left as it is",
+                            0
+                          )
+                    }
+                  }
+              }
+          }
+      }
+    }
+    // A permission failure ends the batch before any paid call: nothing is embedded or written.
+    if (fatal.isDefined) toEmbed.clear()
 
     // 2. Embed, in calls the port accepts; the output is checked before use.
     val embedded = mutable.ArrayBuffer.empty[(EmbeddingResult, VectorRecord)]
@@ -230,7 +314,8 @@ final class EmbeddingBatchProcessor(
       now(),
       batch.provenance
     )
-    if (internal.nonEmpty)
+    if (fatal.isDefined) Left(fatal.get)
+    else if (internal.nonEmpty)
       Left(StorageError.invalidRequest("embedding-batch", internal.head))
     else
       EmbeddingBatchOutcome

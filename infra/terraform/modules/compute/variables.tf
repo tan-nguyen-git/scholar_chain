@@ -124,13 +124,9 @@ variable "task_memory_mib" {
 variable "desired_count" {
   description = "Desired task count of the services service."
   type        = number
-  # Default 0: as built the service cannot be reached (no load balancer or
-  # ingress rule; the container command is empty by default; the image carries
-  # no export or configuration) and Main needs a local export directory and
-  # the token variables, so a running task only costs money. The bind is
-  # configurable since Phase 13 step a1 (--bind-host with
-  # --allow-non-loopback-bind; docs/services.md 4.4 and 17.1). Set 1 for a
-  # bounded smoke window once an ingress, a command and an export exist.
+  # Default 0: the module cannot know whether an ingress and a command exist
+  # (the environment root decides, Phase 15 route a), and a running task only
+  # costs money. Set 1 for a bounded smoke window.
   default = 0
 
   validation {

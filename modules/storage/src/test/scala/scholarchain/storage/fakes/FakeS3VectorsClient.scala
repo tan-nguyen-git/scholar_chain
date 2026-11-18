@@ -29,6 +29,7 @@ import software.amazon.awssdk.services.s3vectors.model.{
   QueryOutputVector,
   QueryVectorsRequest,
   QueryVectorsResponse,
+  S3VectorsException,
   TooManyRequestsException,
   VectorData
 }
@@ -59,6 +60,14 @@ final class FakeS3VectorsClient extends S3VectorsClient {
   val putCalls = new AtomicInteger(0)
   val getVectorsCalls = new AtomicInteger(0)
   val queryCalls = new AtomicInteger(0)
+
+  /** Vectors actually written (summed over calls), and how many times each key was written. */
+  val writes = new AtomicInteger(0)
+  val writesByKey = scala.collection.mutable.HashMap.empty[String, Int]
+
+  /** The size of every accepted putVectors and getVectors call, in call order. */
+  val putSizes = scala.collection.mutable.ArrayBuffer.empty[Int]
+  val getSizes = scala.collection.mutable.ArrayBuffer.empty[Int]
 
   def serviceName(): String = "s3vectors"
   def close(): Unit = ()
@@ -118,8 +127,19 @@ final class FakeS3VectorsClient extends S3VectorsClient {
 
   override def putVectors(request: PutVectorsRequest): PutVectorsResponse = {
     putCalls.incrementAndGet()
+    // The service limit, enforced like the service: the whole call is refused, nothing is written.
+    if (request.vectors.size > MaxPutVectors)
+      throw validationError(
+        s"1 validation error detected: Value at 'vectors' failed to satisfy constraint: " +
+          s"Member must have length less than or equal to $MaxPutVectors"
+      )
     if (remainingPutFailures.getAndDecrement() > 0) throw throttled()
+    putSizes.synchronized(putSizes += request.vectors.size)
     request.vectors.asScala.foreach { input =>
+      writes.incrementAndGet()
+      writesByKey.synchronized {
+        writesByKey.update(input.key, writesByKey.getOrElse(input.key, 0) + 1)
+      }
       vectors.update(
         (request.vectorBucketName, request.indexName, input.key),
         StoredVector(
@@ -137,6 +157,12 @@ final class FakeS3VectorsClient extends S3VectorsClient {
 
   override def getVectors(request: GetVectorsRequest): GetVectorsResponse = {
     getVectorsCalls.incrementAndGet()
+    if (request.keys.size > MaxGetKeys)
+      throw validationError(
+        s"1 validation error detected: Value at 'keys' failed to satisfy constraint: " +
+          s"Member must have length less than or equal to $MaxGetKeys"
+      )
+    getSizes.synchronized(getSizes += request.keys.size)
     val found = request.keys.asScala.toVector.flatMap(key =>
       vectors
         .get((request.vectorBucketName, request.indexName, key))
@@ -269,6 +295,25 @@ object FakeS3VectorsClient {
         VectorFilter(terms.toVector, merged)
       case Some(_) => VectorFilter.empty
     }
+
+  /** The AWS S3 Vectors limits the fake enforces (service documentation, limits page). */
+  val MaxGetKeys = 100
+  val MaxPutVectors = 500
+
+  /** A real-shaped 400 ValidationException: status 400, error code and message, not retryable. */
+  def validationError(message: String): S3VectorsException =
+    S3VectorsException.builder
+      .message(message)
+      .statusCode(400)
+      .awsErrorDetails(
+        software.amazon.awssdk.awscore.exception.AwsErrorDetails.builder
+          .errorCode("ValidationException")
+          .errorMessage(message)
+          .serviceName("s3vectors")
+          .build
+      )
+      .build
+      .asInstanceOf[S3VectorsException]
 
   def throttled(): TooManyRequestsException =
     TooManyRequestsException.builder
