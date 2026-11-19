@@ -736,6 +736,23 @@ the services desired count still off by default.
   has no write to it; `AwsOwnedEmrLogsWrite` uses a wildcard principal and
   `s3:Put*` as on the page. The first EMR enable is the real test.
 
+- EMR service VPC endpoint (2026-11-19, security change): the second apply
+  failed with "ec2:CreateVpcEndpoint ... not authorized" for the assumed role
+  `scholarchain-course-emr-service`: the EMR service creates its own
+  `emr-service-vpce` endpoint in the VPC. The role already attaches
+  AmazonEMRServicePolicy_v2 (`modules/identity/roles_emr.tf:30`), whose
+  statements CreateAndModifyEmrServiceVPCEndpoint, CreateEmrServiceVPCEndpoint
+  and TagEmrServiceVPCEndpoint (as quoted by the orchestrator from policy
+  version v6, observed in a browser) cover the action. The VPC lacked the
+  `for-use-with-amazon-emr-managed-policies=true` tag that the first statement
+  requires on `vpc/*`, so the VPC is now tagged (`modules/network/main.tf`).
+  No inline statement was added (it would duplicate the managed policy). Accepted
+  residual: with the tag, the EMR service role may create and modify VPC
+  endpoints in this VPC, but only on resources tagged as above, and may create
+  only endpoints requested with the tag and Name `emr-service-vpce`. The tag is
+  also what lets it use the tagged app subnets and EMR security groups for that
+  call. The human reviews the plan.
+
 - D1 (IAM-1): the optional deployment role can reach the runtime role's data
   access and the three injected secret values INDIRECTLY, by registering a task
   definition (any image) that uses the runtime and execution roles and updating

@@ -57,7 +57,11 @@ resource "aws_vpc" "this" {
   enable_dns_support   = true
   enable_dns_hostnames = true # required for private DNS of interface endpoints and Neptune
 
-  tags = { Name = "${var.name_prefix}-vpc" }
+  # 2026-11-19 (security change): the EMR service creates its own
+  # emr-service-vpce interface endpoint in this VPC. AmazonEMRServicePolicy_v2
+  # allows ec2:CreateVpcEndpoint on the vpc resource only when the VPC carries
+  # the EMR managed-policy tag, so the VPC is tagged like the app subnets.
+  tags = merge(local.emr_managed_tag, { Name = "${var.name_prefix}-vpc" })
 }
 
 # Lock down the default security group: no ingress, no egress. Nothing should
