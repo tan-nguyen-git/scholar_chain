@@ -10,6 +10,46 @@ label: SCALABILITY (speedup versus parallelism on ONE machine). NOT cloud elasti
 plan: reports/experiments/elasticity-local-plan-v1.md
 related_manifest: experiments/manifests/exp-b-elasticity-v1.yaml (cloud elasticity; blocked, not replaced by this manifest)
 human_decision_basis: "2026-11-19, 'local scalability now, EMR if it unblocks' (relayed by the orchestrator, not read by me from a file)"
+revision:
+  number: 2
+  date: 2026-11-19
+  author: experiment-engineer
+  change: >-
+    Records the human decisions D1, D2, D3, D5 and D8 (chat answers 2026-11-19, relayed by the
+    orchestrator, not read by me from a file), the orchestrator defaults D4, D6 and D7 (defaults, NOT
+    human decisions), the 10k and 50k input pins observed by the human (50k added the same day),
+    and the recomputed time estimate for the chosen scope. Amended the same day: the orchestrator
+    withdrew its per-run-id default and set one fixed run id per cohort (run_id_rule SETTLED), and the
+    orchestrator's code-equivalence statement on a4d6099 is recorded under production_commit.
+    Status unchanged: not approved, not run.
+    The sha256 of this file changes with this revision and is computed by the orchestrator, not by me.
+decisions:
+  human_2026-11-19_relayed_by_orchestrator:
+    D1_scope: >-
+      REQUIRED grid only. 10k at N in {1, 2, 4, 8, 14}, 2 repetitions each (10 runs); 50k at N in
+      {4, 8, 14}, once each (3 runs). The optional 50k N=1 and N=2 are NOT run, so 50k speedup is
+      reported only as S4(N) = T(4)/T(N).
+    D2_n10: N=10 is NOT run.
+    D3_heap: >-
+      Keep the earlier defaults exactly as in the four earlier runs: no explicit heap for the forked
+      job JVM, -J-Xmx8g for sbt as in the earlier launcher (target/phase15-logs/spark-run.sh).
+    D5_runner: >-
+      spark-engineer runs each local run under the S06 local rule, from a launcher under nohup with
+      literal absolute log paths, one sbt JVM at a time, sequentially, laptop on AC power and nothing
+      else heavy running.
+    D8_decision_rules: accepted as written; confirmed by the human 2026-11-19 before any run.
+  orchestrator_defaults_not_human_decisions:
+    D4_comparison_tool: >-
+      The determinism comparison uses the existing scratch tool target/phase15-logs/cmp/CmpParquet.java,
+      as the earlier comparisons did. It is an UNTRACKED scratch tool (git-ignored target/) and is
+      labelled so in every result. A tracked version is a follow-up owned by test-engineer.
+    D6_gc_logging: no GC logging; the earlier JVM settings are kept, GC time is not measured.
+    D7_code_and_run_ids: >-
+      code= is the production commit, i.e. the commit that will contain this manifest revision; the
+      runner records it (HEAD at run time, short sha) in the run record. Run ids (corrected default,
+      orchestrator, 2026-11-19): one fixed run id per cohort, 10k run-f15c0000-0610-4000-8000-000000000610
+      and 50k run-f15c0000-0650-4000-8000-000000000650. The earlier default of a new run id per run was
+      WITHDRAWN by the orchestrator because it conflicts with D4 (evidence in fixed_settings.run_id_rule).
 question: >-
   How does the wall time of one Spark job (scholarchain.spark.AnalyticsMain, S06) change when the number of
   local task threads N (master=local[N]) is varied on one laptop, with the code, inputs, heap setting
@@ -48,7 +88,37 @@ input:
       sha256_provenance: copied from exp-b, NOT recomputed by me.
       declared_sample_size: 50000
   spark_input:
-    status: NOT_PINNED
+    status: PINNED (all four values OBSERVED by the human on 2026-11-19, relayed by the orchestrator)
+    pin_rule: >-
+      Run from <REPO> (the repository root). The export pin hashes every file under the cohort's
+      export directory except .crc, _SUCCESS and _stage.json, sorted by path, then hashes that list.
+      The assignments pin is the sha256 of the one file. Each export directory holds exactly one run
+      directory (OBSERVED, find -maxdepth 3 on 2026-11-19).
+    pins:
+      scale-10k:
+        export:
+          command: "find target/phase15-runs/dblp-10000/hadoop-a/hadoop/v1/export -type f ! -name '*.crc' ! -name '_SUCCESS' ! -name '_stage.json' | sort | xargs shasum -a 256 | shasum -a 256"
+          sha256: 8b2e799a0d4e52a05151de3310995dd26a994ea1caa9c76e360ddf6017706b63
+          provenance: OBSERVED by the human on 2026-11-19, relayed by the orchestrator; not recomputed by me.
+          export_run: run-f15a0000-0310-4000-8000-000000000310
+        assignments:
+          command: "shasum -a 256 target/phase15-runs/dblp-10000/er/c/cluster-assignments.jsonl"
+          sha256: 00b698bdc3b45009e3c1c5f24b843d1f475282c42eae20dbe558f03fc515de48
+          provenance: OBSERVED by the human on 2026-11-19, relayed by the orchestrator; not recomputed by me.
+      scale-50k:
+        export:
+          command: "find target/phase15-runs/dblp-50000/hadoop-a/hadoop/v1/export -type f ! -name '*.crc' ! -name '_SUCCESS' ! -name '_stage.json' | sort | xargs shasum -a 256 | shasum -a 256"
+          sha256: 27e1c1d064f053b262e4b0bffc01a34601481f5ef0ff3056ee2659581820e44b
+          provenance: OBSERVED by the human on 2026-11-19 (run from the repository root, output pasted and relayed by the orchestrator); not recomputed by me.
+          export_run: run-f15a0000-0350-4000-8000-000000000350
+        assignments:
+          command: "shasum -a 256 target/phase15-runs/dblp-50000/er/c/cluster-assignments.jsonl"
+          sha256: 53effe7bce49ab4cbd620f92e3149e9dbd1e69a69e266fcea7e0c235e9efb251
+          provenance: OBSERVED by the human on 2026-11-19 (run from the repository root, output pasted and relayed by the orchestrator); not recomputed by me.
+      recheck: >-
+        The runner reruns both pin commands of a cohort immediately before its first run and after its
+        last run, and records the printed values in the run record. A value that differs from the pin
+        stops the campaign (stopping_rule).
     note: >-
       The job reads a Hadoop export and entity-resolution assignments produced earlier by local
       runs. OBSERVED paths (target/phase15-logs/spark-10000-a.log and spark-50000-a.log, arguments of
@@ -57,10 +127,7 @@ input:
       assignments=target/phase15-runs/dblp-10000/er/c/cluster-assignments.jsonl;
       50k exportRoot=target/phase15-runs/dblp-50000/hadoop-a/hadoop/v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0350-4000-8000-000000000350,
       assignments=target/phase15-runs/dblp-50000/er/c/cluster-assignments.jsonl.
-      These directories are git-ignored (target/) and are not checksummed anywhere I read. Before
-      approval a human or spark-engineer runs a pin command (plan section 3, step P2) over the export
-      files and the assignments file, and the result is pasted into a revision of this manifest.
-      Until then the input is NOT_PINNED and no run starts.
+      These directories are git-ignored (target/). Their pins are above (all observed by the human).
 fixed_settings:
   program_arguments: >-
     exportRoot, dataset=dblp, version=2026-11-01, exportRun, assignments, identityPolicy=er-researcher-v1,
@@ -68,23 +135,75 @@ fixed_settings:
     the spark-*.log headers), seed not passed (OBSERVED default in AnalyticsMain.scala line 55:
     20261105), maxIter, pathMaxHops and pathPairs* not passed (code defaults), shufflePartitions NOT
     passed (so Spark's default applies; ASSUMED to be the Spark default of 200, not read from a log).
-  run_id_per_size: >-
-    One fixed run= value per cohort for every run, a different out= directory per run (the job writes
-    with errorifexists, so every run needs a new, empty out). PROPOSED: 10k
-    run-f15c0000-0610-4000-8000-000000000610, 50k run-f15c0000-0650-4000-8000-000000000650. The same
-    run id keeps provenance fields identical so the multiset comparison is meaningful.
-  code_version_argument: code=<short sha of the recorded production commit>, the same value in every run (not the old literal ef5908e-working-tree-phase15, which names a working tree that no longer exists).
+  out_directory: >-
+    A different, new, empty out= directory per run, target/phase15-runs/dblp-<C>/c-n<NN>-r<R>/ (the job
+    writes with errorifexists, so an out directory is never reused).
+  run_id_rule:
+    status: SETTLED (orchestrator corrected default D7, 2026-11-19; accepted by the human only at approval by sha256)
+    rule: >-
+      One fixed run id per cohort, used by every run of that cohort, including a documented retry:
+      scale-10k run-f15c0000-0610-4000-8000-000000000610, scale-50k
+      run-f15c0000-0650-4000-8000-000000000650. Runs are distinct by their out= directory
+      (c-n<NN>-r<R>) and by the run record. Each run's record names its out directory, N, repetition,
+      start and end time, wall seconds and SparkContext uptime.
+    run_ids:
+      scale-10k: run-f15c0000-0610-4000-8000-000000000610
+      scale-50k: run-f15c0000-0650-4000-8000-000000000650
+    accepted_format_OBSERVED: >-
+      AnalyticsMain takes run=<id> (optional; a random id is generated if absent, AnalyticsMain.scala
+      line 50) and AnalyticsConfig.scala line 72 requires IdKind.Run.isValid
+      (require(IdKind.Run.isValid(runId), ...)). StableIds.scala line 189 (Uuid4) and line 209
+      (RunShape = run-$Uuid4), used at line 259: the shape is 'run-' + a lowercase version 4 UUID,
+      run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}.
+    shape_check_OBSERVED: >-
+      2026-11-19, grep -Ex with that exact pattern on both ids printed MATCH for each. This is a check
+      of the text against the regex, not a run of the job.
+    precedent_OBSERVED: >-
+      The earlier 10k a/b and 50k a/b pairs each reused one run id with different out directories and
+      were compared with CmpParquet (plan O3, O10).
+    withdrawn_default_per_run_ids: >-
+      The orchestrator's earlier default D7 (a new run id per run, scheme
+      run-f15c<CCCC>-00<NN>-4000-800<R>-000000000000) was WITHDRAWN by the orchestrator on 2026-11-19
+      because of the conflict below. It is kept here only as a rejected alternative (option B).
+    conflict_that_caused_the_withdrawal_OBSERVED_by_reading_code: >-
+      The run id is written into the output. Every provenance block carries it (AnalyticsRun.scala
+      line 729, CanonicalTables.scala lines 211 and 272, CollaborationMetrics.scala line 223,
+      Communities.scala lines 237 and 518), and it is a path segment of every dataset directory
+      (OBSERVED: analytics/v1/authorship/graph=graph-v1-er-researcher-v1/run=run-f15a0000-0610-...).
+      The D4 tool CmpParquet.java pairs directories by relative path, including that run= segment
+      (lines 14 to 23), and compares whole rows as JSON (line 25). With a different run id per run, it
+      would find no paired directory (a read failure) and, if paired, every provenance-bearing row
+      would differ. So D7 per-run ids and D4 the unchanged scratch tool cannot both hold. Not executed;
+      this is a reading of the code.
+    rejected_alternative_B: >-
+      Per-run ids. Rejected: the determinism check would need a comparison that maps the run= segment
+      and ignores the run-id field of provenance, a change to the comparison tool outside my write
+      scope (test-engineer), and H4 would be untested until it existed.
+    consequence_of_the_fixed_id: >-
+      Provenance rows of runs of one cohort carry the same pipeline run id, so the run id alone does not
+      identify which run produced an output; the out= directory and the run record do. A comparison
+      with the earlier reference outputs (run-f15a... ids) still mismatches in run-id fields and in
+      paths and stays outside the pass rule.
+  code_version_argument: >-
+    code=<short sha of the production commit> (orchestrator default D7), the same value in every run:
+    the commit that contains this manifest revision, read by the runner as HEAD at run time with
+    git rev-parse --short HEAD and recorded in the run record before the first run. Not the old literal
+    ef5908e-working-tree-phase15. The commit cannot be written into this file, because the file is part
+    of that commit.
   jvm: >-
-    sbt launched as in the earlier runs with -J-Xmx8g (OBSERVED, spark-run.sh), which sizes the sbt
-    JVM only. The Spark job runs in a forked JVM (log line 'running (fork)'); build.sbt sets no -Xmx
+    Human decision D3: keep the earlier defaults exactly. sbt is launched as in the earlier runs with
+    -J-Xmx8g (OBSERVED, spark-run.sh), which sizes the sbt JVM only. No heap option is set for the job.
+    The Spark job runs in a forked JVM (log line 'running (fork)'); build.sbt sets no -Xmx
     for it (OBSERVED by grep: no Xmx in build.sbt), so its max heap is the JVM default, ASSUMED one
-    quarter of physical memory, about 6 GB. Not measured. Held identical for all runs. Peak resident
+    quarter of physical memory, about 6 GB. Not measured. Held identical for all runs. No
+    JAVA_TOOL_OPTIONS and no GC logging (D6). Peak resident
     set size of the earlier runs was 4.8 to 5.8 GB (OBSERVED, /usr/bin/time -l in the logs).
   java: openjdk 17.0.20.1 (OBSERVED java -version), Spark 4.1.1 (OBSERVED in the log), sbt as launched by Homebrew.
   production_commit_rule: >-
     Same as experiment B: the recorded commit is HEAD at run time, the working tree must be clean for
     modules/, and sbt check must have passed on that commit. Not recorded yet. HEAD at design time was
-    4cbc2a6 (OBSERVED, git rev-parse), no check result recorded here for it.
+    4cbc2a6 (OBSERVED, git rev-parse); HEAD at revision 2 is a5148c5 (OBSERVED, git rev-parse
+    --short HEAD), which does not contain this revision. No check result is recorded here.
   untimed_warmup: one compile (sparkAnalytics/Test/compile) before the first timed run so compilation never falls inside a timed run.
 variables:
   independent:
@@ -100,17 +219,18 @@ variables:
     reasoning: >-
       Powers of two from the serial baseline (1) up to 8, which stays inside the 10 performance cores,
       plus 14, the whole machine, equal to what local[*] resolved to in the earlier runs (so N=14 is
-      the continuation of the logged runs). 10 (all performance cores) is an optional extra cell if the
-      human wants the knee located. N above 14 is not run (oversubscription is not scalability).
+      the continuation of the logged runs). N=10 (all performance cores) is NOT run (human decision D2),
+      so the knee between 8 and 14 is not located. N above 14 is not run (oversubscription is not scalability).
       Cores 11 to 14 are efficiency cores, so S(14) mixes two core types; E(14) is reported but is
       not interpreted as a clean efficiency.
   repetitions:
     scale-10k: 2 per cell (10 timed runs)
-    scale-50k: 1 per cell on the required cells N in {4, 8, 14} (3 runs); N in {1, 2} are optional (2 runs) because their time estimate is hours (see estimates)
+    scale-50k: 1 per cell on N in {4, 8, 14} (3 runs). N=1 and N=2 are NOT run (human decision D1).
+    total_timed_runs: 13 (plus at most one documented retry per cohort)
   fixed:
     - code commit, jar and compiled classes
     - input exports and assignments (same files every run)
-    - program arguments, shufflePartitions (default), seed (default), JVM options, -J-Xmx8g
+    - program arguments, shufflePartitions (default), seed (default), JVM options (D3, no job heap option, no GC logging), -J-Xmx8g
     - machine, power (AC), no other heavy process, one sbt JVM at a time
   run_order: >-
     Sequential, never concurrent. Within a cohort the cell order is randomized once before the
@@ -120,25 +240,45 @@ variables:
     Cohorts are not interleaved: all 10k first, then 50k.
 seed: 20261119 (order randomization only; the job's own seed stays at its default)
 production_commit:
-  sha: RECORDED_AT_APPROVAL_TIME
-  check_log: NOT_RECORDED
+  sha: RECORDED_IN_THE_RUN_RECORD (the commit that contains this manifest revision; HEAD at run time, D7)
+  check_log: NOT_RECORDED for the production commit itself
+  code_equivalence_statement:
+    by: orchestrator, 2026-11-19 (an orchestrator statement, NOT a human decision; the human accepts or rejects it at approval)
+    statement: >-
+      The production commit will contain, beyond a4d6099, only non-Scala changes plus the experiment
+      files. The last full check passed on a4d6099 (target/phase15-logs/check-13.log, EXIT=0). Commits
+      since then changed Terraform, docs, experiments and pipeline specs only, no Scala. So the code
+      under test equals the code of a4d6099.
+    checked_by_experiment_engineer_OBSERVED: >-
+      2026-11-19, read only. The last lines of target/phase15-logs/check-13.log are
+      'SCHOLARCHAIN RESULT check.sh OK exit=0 sha=a4d6099cecddd65354e55385475716c2ed3522b8 tree=clean'
+      and 'EXIT=0'. git log --oneline a4d6099..HEAD counted 7 commits. git diff --name-only a4d6099 HEAD
+      limited to '*.scala', '*.sbt' and 'project/*' listed 0 files. Holds for HEAD a5148c5 only; the
+      runner repeats the same git diff against the production commit and records the output in the run
+      record. A non-empty list voids the statement and a passing sbt check on that commit is then required.
+    pending: human acceptance at approval
 metrics:
   primary:
-    - spark_context_uptime_ms (the job's own log line 'Successfully stopped SparkContext (Uptime: <n> ms)', OBSERVED to exist in the earlier logs)
+    - "spark_context_uptime_ms (the job's own log line 'Successfully stopped SparkContext (Uptime: <n> ms)', OBSERVED to exist in the earlier logs)"
     - wall_seconds (/usr/bin/time -l 'real', includes sbt start-up and JVM start; OBSERVED in earlier logs)
   derived:
     - speedup S(N) = T(1) / T(N) per cohort, T = mean of the repetitions kept (range also shown)
     - efficiency E(N) = S(N) / N
-    - for 50k when N=1 is not run, S is reported relative to T(4) and labelled as such (S4(N) = T(4)/T(N)), never mixed with T(1)-based values
+    - for 50k (N=1 is not run, D1), S is reported only relative to T(4) and labelled as such (S4(N) = T(4)/T(N)), never mixed with T(1)-based values; for comparison with 10k, the 10k S4(N) is also reported
   resource:
     - user_and_sys_cpu_seconds, maximum resident set size, involuntary context switches (all from /usr/bin/time -l)
-    - GC time is NOT measured (no GC logging option in the earlier launch; adding -Xlog:gc would change the JVM options, so it is not added unless the human approves it)
+    - "GC time is NOT measured (orchestrator default D6: no GC logging, the earlier settings are kept)"
   required_counts: input_records, output_records_per_dataset, rejected_records, invariant_failures and every COUNTER line printed by the job
   determinism: >-
-    multiset comparison of the analytics/v1 output per dataset between every run and the N=14 run of
-    the same cohort (and, optional, against the earlier reference outputs). Byte checksums are not
-    stable (plan F11 of experiment B). Tool: a tracked equivalent of the scratch Java file
-    target/phase15-logs/cmp/CmpParquet.java (not tracked, OBSERVED). See the plan, section 5.
+    multiset comparison of the analytics/v1 output per dataset between every run and the N=14
+    repetition 1 run of the same cohort (9 comparisons at 10k, 2 at 50k; optional, against the earlier
+    reference outputs). Byte checksums are not stable (plan F11 of experiment B). Tool (orchestrator
+    default D4): the scratch Java file target/phase15-logs/cmp/CmpParquet.java, UNTRACKED, used as in
+    the earlier comparisons and labelled 'untracked scratch tool' in every result; its sha256 is recorded
+    in the run record before the first comparison. A tracked version is a follow-up owned by
+    test-engineer. The tool works because every run of a cohort uses the one fixed run id (fixed_settings.run_id_rule, settled).
+    Comparisons run sequentially after the timed runs of a cohort, never during a timed run. See the
+    plan, section 5.
   summary: >-
     Report every run, the range per cell and n. n is 2 per 10k cell and 1 per 50k cell, so no
     confidence interval is claimed and a difference below the observed repetition spread is not
@@ -151,7 +291,8 @@ metrics:
     list and row counts, not copied.
   checksum_rule: sha256 of every raw file at collection; raw files are never edited; failed and aborted runs are kept.
 decision_rules:
-  status: PRE-REGISTERED here before any run, subject to the human's confirmation at approval. Thresholds are conventions, not derived.
+  status: PRE-REGISTERED here before any run; confirmed by the human 2026-11-19 before any run (human decision D8, relayed by the orchestrator). Thresholds are conventions, not derived, and are not changed after the first run.
+  note_50k: with N in {4, 8, 14} only, the 50k cohort is classified on rule (b) 4 versus 8, rule (c), and the saturation clause; rules (a), does_not_scale and size_effect need S(4) = T(1)/T(4) and are reported as NOT EVALUABLE for 50k. H3 (size effect) is therefore not tested in this scope.
   scales: >-
     A cohort is called 'scales over the grid' when ALL hold: (a) E(4) >= 0.5 (that is S(4) >= 2);
     (b) the time ranges of N=1, 2, 4 do not overlap, each larger N faster than the next smaller one
@@ -181,17 +322,26 @@ estimates_marked_ESTIMATE:
   per_cell_seconds_ESTIMATE_wall_incl_60s_overhead:
     scale-10k: {N1: 2060, N2: 1150, N4: 700, N8: 520, N14: 500}
     scale-50k: {N1: 8450, N2: 4600, N4: 2700, N8: 1950, N14: 1750}
-  totals_ESTIMATE:
-    scale-10k_two_repetitions: "(2060+1150+700+520+500) x 2 = 4930 x 2 = 9860 s = 2.7 h"
-    scale-50k_required_cells_4_8_14: "2700+1950+1750 = 6400 s = 1.8 h"
-    required_total: "9860 + 6400 = 16260 s = 4.5 h, plus about 0.3 h for compile, pins, comparisons = about 4.8 h"
-    scale-50k_optional_cells_1_2: "8450+4600 = 13050 s = 3.6 h"
-    full_total_with_optional: "about 8.4 h"
+  totals_ESTIMATE_chosen_scope_D1_D2:
+    scale-10k_two_repetitions: "(2060+1150+700+520+500) x 2 = 4930 x 2 = 9860 s = 2.74 h (10 runs)"
+    scale-50k_cells_4_8_14: "2700+1950+1750 = 6400 s = 1.78 h (3 runs)"
+    timed_runs_total: "9860 + 6400 = 16260 s = 4.52 h (13 runs)"
+    untimed_steps: >-
+      compile about 0.1 h; the before-and-after pin rechecks about 0.05 h (inputs 52 MB
+      and 134 MB at 50k, 7.8 MB export at 10k, OBSERVED du); machine-state records about 0.1 h;
+      determinism comparisons 9 at 10k and 2 at 50k, about 0.05 h each at 10k and up to 0.5 h each at
+      50k = about 0.45 + 1.0 = 1.45 h at most (weak basis: file modification times of cmp-10000.log and
+      cmp-50000.log, not a measured duration).
+    campaign_elapsed: "about 4.52 + 0.25 + 0.5 to 1.45 = about 5.3 to 6.2 h, sequential, inside the 12 h campaign limit"
+    removed_by_D1: "the optional 50k N=1 and N=2 cells, estimated 8450+4600 = 13050 s = 3.6 h, are not run"
+    removed_by_D2: "N=10 is not run (no estimate was made for it)"
+    disk_ESTIMATE: "10 x 0.3 GB + 3 x 2.2 GB = about 9.6 GB of Spark output under target/, against 544 GB free (OBSERVED df) and the 50 GB stop floor"
   note: all numbers above are estimates built on the stated assumption; none is a measurement.
 stopping_rule:
-  - Do not start until the human approves this manifest by its sha256, with the production commit and a passing check log recorded and the Spark inputs pinned.
-  - Per-run wall limit: abort a 10k run after 3600 s and a 50k run after 14400 s; the aborted run is kept, counted and reported as aborted, not retried silently.
-  - Campaign limit: stop after 12 hours of elapsed campaign time, or at the human's request.
+  - Do not start until the human approves this manifest by its sha256, with the production commit recorded, the human's acceptance of the code-equivalence statement in production_commit (or a passing check log on that commit), and the inputs pinned (done for 10k and 50k).
+  - Stop if a pin recheck before or after a cohort prints a value different from the recorded pin.
+  - "Per-run wall limit: abort a 10k run after 3600 s and a 50k run after 14400 s; the aborted run is kept, counted and reported as aborted, not retried silently."
+  - "Campaign limit: stop after 12 hours of elapsed campaign time, or at the human's request."
   - Stop and report on any non-zero job exit, any invariant failure printed by the job, or a determinism mismatch beyond the floating-point class.
   - Stop if the machine runs on battery, goes to sleep, or the free disk falls below 50 GB.
   - Stop after the planned runs; at most ONE documented retry per cohort, with a new out directory, never to replace a slower result by a faster one (both are kept).
@@ -213,7 +363,11 @@ commands:
   dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-c-local-scalability-v1.yaml
   dry_validation_note: >-
     UNVERIFIED that the registered dry validator accepts execution_scope local or this key set; I did not run it and I read nothing under scripts/ for this design. If it rejects the manifest the key set is revised, not the validator. The validator never executes (OBSERVED in the registry text, section 8 of docs/agents.md).
-  per_run: see the template in reports/experiments/elasticity-local-plan-v1.md section 4 (run by spark-engineer under the S06 local single-stage rule, or by the human; not a registered script)
+  per_run: >-
+    See the template in reports/experiments/elasticity-local-plan-v1.md section 4. Runner (human
+    decision D5): spark-engineer, under the S06 local single-stage rule, from a launcher under nohup
+    with a literal absolute log path, one sbt JVM at a time, sequentially. Not a registered script.
+    experiment-engineer does not run sbt; it files the raw results.
 fixture_versus_real: Real pinned cohorts only. No fixture result is reported under this experiment id.
 relation_to_cloud_experiment: >-
   Complements and does not replace experiment B. If EMR becomes usable, experiment B stays
@@ -222,9 +376,12 @@ relation_to_cloud_experiment: >-
 limitations:
   - One machine, one operating system, one JVM, one day; no statistical claim is possible at n=2 or n=1.
   - Strong scaling at two fixed sizes only; weak scaling is not measured.
-  - Not elasticity: no dynamic allocation, no scale-in, no managed scaling, no node lifecycle, no cost curve.
+  - "Not elasticity: no dynamic allocation, no scale-in, no managed scaling, no node lifecycle, no cost curve."
   - Heterogeneous cores (10 performance, 4 efficiency) and a shared heap and disk.
   - Shuffle partitions are the Spark default and are not tuned per N; the best partition count may differ with N.
   - The cohorts stop at 50,000 publications; the instructor target of 100,000 works is not covered.
-  - Inputs are not yet pinned; the production commit and check are not yet recorded.
-  - Heap size of the forked JVM is assumed, not measured.
+  - The input pins were computed by the human and not recomputed by me; the production commit is not yet recorded, and the check on it rests on the orchestrator's code-equivalence statement until the human accepts it.
+  - Heap size of the forked JVM is assumed, not measured. GC time is not measured.
+  - 50k has no N=1 or N=2 run (D1), so 50k speedup is relative to N=4 only, efficiency E(N) = S(N)/N is not available for 50k, and H3 (size effect) is not tested.
+  - No N=10 run (D2), so the saturation point between 8 and 14 is not located.
+  - The determinism comparison uses an untracked scratch tool (D4).
