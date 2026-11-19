@@ -21,9 +21,9 @@
     {
       "role": "ANSWER_SYNTHESIS",
       "promptName": "answer-synthesis",
-      "promptVersion": "1.1.0",
-      "instructionsFile": "answer-synthesis/v1.1/instructions.txt",
-      "promptHash": "sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce",
+      "promptVersion": "1.2.0",
+      "instructionsFile": "answer-synthesis/v1.2/instructions.txt",
+      "promptHash": "sha256:55917ce2cebd7b5dc2963e08f7658056e3d3573cd1a01c5d17ac65d9b90f20d5",
       "outputSchemaName": "answer-draft",
       "outputSchemaVersion": "1.0.0",
       "outputSchemaFile": "answer-synthesis/v1/output-schema.json",
@@ -31,10 +31,17 @@
       "untrustedDataFields": ["question", "evidence", "semanticContext", "missingEvidence"],
       "maxOutputTokens": 4096,
       "maxAttempts": 3,
-      "changeNote": "1.1.0 (Phase 9 review finding F4): assert every number, ID, window, work and name the text writes; the verifier's 5e-5 relative tolerance; wording that needs a substantive statement (F1). Schema unchanged."
+      "changeNote": "1.2.0 (Phase 15 live finding): the single top-level key claims, the exact claim and assertion keys, the nine kinds and one filled example are given; the service adds the notices; assertions are bounded. Schema unchanged. 1.1.0 (Phase 9 review finding F4): assert every number, ID, window, work and name the text writes; the verifier's 5e-5 relative tolerance; wording that needs a substantive statement (F1). Schema unchanged."
     }
   ],
   "retiredPrompts": [
+    {
+      "promptName": "answer-synthesis",
+      "promptVersion": "1.1.0",
+      "instructionsFile": "answer-synthesis/v1.1/instructions.txt",
+      "promptHash": "sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce",
+      "retiredBy": "1.2.0"
+    },
     {
       "promptName": "query-planner",
       "promptVersion": "1.0.0",

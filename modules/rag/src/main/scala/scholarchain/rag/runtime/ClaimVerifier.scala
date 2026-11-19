@@ -194,7 +194,7 @@ object ClaimVerificationAgent {
   /**
    * RELATIVE tolerance of a numeric comparison: a stated value `s` equals the evidence value `e`
    * when `|s - e| <= 5e-5 * max(1, |e|)`, so four decimal places are enough below 1 and a large
-   * value must be copied to five significant digits. The answer-synthesis prompt (1.1.0, rule 3)
+   * value must be copied to five significant digits. The answer-synthesis prompt (1.2.0, rule 3)
    * states the same rule (review finding F4).
    */
   val Tolerance = 5e-5

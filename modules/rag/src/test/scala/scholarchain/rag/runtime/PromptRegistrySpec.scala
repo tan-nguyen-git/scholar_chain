@@ -19,7 +19,7 @@ class PromptRegistrySpec extends AnyFunSuite with Matchers {
     file("query-planner/v1.1/instructions.txt") shouldBe PromptTexts.PlannerInstructions
     file("query-planner/v1/output-schema.json") shouldBe PromptTexts.PlannerSchema
     // F4: answer-synthesis 1.1.0 lives in its own version directory; the schema is unchanged.
-    file("answer-synthesis/v1.1/instructions.txt") shouldBe PromptTexts.SynthesisInstructions
+    file("answer-synthesis/v1.2/instructions.txt") shouldBe PromptTexts.SynthesisInstructions
     file("answer-synthesis/v1/output-schema.json") shouldBe PromptTexts.SynthesisSchema
   }
 
@@ -31,10 +31,10 @@ class PromptRegistrySpec extends AnyFunSuite with Matchers {
       StableIds.textHash(file(e("instructionsFile").str)) shouldBe p.record.promptHash
       StableIds.textHash(file(e("outputSchemaFile").str)) shouldBe p.record.outputSchemaHash
     }
-    PromptRegistry.SynthesisVersion shouldBe "1.1.0"
-    PromptTexts.SynthesisInstructions should include("version 1.1.0")
+    PromptRegistry.SynthesisVersion shouldBe "1.2.0"
+    PromptTexts.SynthesisInstructions should include("version 1.2.0")
     PromptTexts.SynthesisInstructions should include("0.00005 x max(1, |evidence|)")
-    PromptTexts.SynthesisInstructions should include("every researcher name")
+    PromptTexts.SynthesisInstructions should include("researcher names")
     // Retired versions keep their files and hashes, so an old audit's prompt hash still resolves.
     val retired = registry("retiredPrompts").arr.toVector
     retired.map(r => (r("promptName").str, r("promptVersion").str)).toSet shouldBe

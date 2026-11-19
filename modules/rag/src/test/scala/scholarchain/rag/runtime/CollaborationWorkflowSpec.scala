@@ -70,10 +70,10 @@ class CollaborationWorkflowSpec extends AnyFunSuite with Matchers {
     audit.outcome shouldBe QueryOutcome.Answered
     audit.graphRunIds shouldBe Vector(SparkRun)
     audit.answerHash shouldBe QueryAudit.answerHashOf(answer).toOption
-    // F4: answer-synthesis was bumped to 1.1.0; Phase 15: the planner was bumped to 1.1.0.
+    // F4: answer-synthesis was bumped to 1.1.0, Phase 15 to 1.2.0; the planner to 1.1.0.
     audit.promptVersions shouldBe Map(
       PromptRegistry.PlannerName -> "1.1.0",
-      PromptRegistry.SynthesisName -> "1.1.0"
+      PromptRegistry.SynthesisName -> "1.2.0"
     )
     audit.modelVersions(AgentRole.AnswerSynthesis.wire) shouldBe LocalRuleModel.DefaultModel.label
     audit.llmCalls.map(_.outcome).distinct shouldBe Vector(LlmCallOutcome.Accepted)

@@ -30,11 +30,14 @@ object PromptRegistry {
   val SynthesisName = "answer-synthesis"
 
   /**
-   * 1.1.0 (Phase 9 review finding F4): asks the model to assert every number, ID, window, work and
-   * name it writes, states the verifier's 5e-5 relative tolerance, and states which wording needs a
-   * substantive statement (F1). The schema is unchanged (answer-draft 1.0.0).
+   * 1.2.0 (Phase 15 live finding): names the single top-level key, the exact claim and assertion
+   * keys, the nine assertion kinds and one filled example, and bounds the assertions per claim.
+   * 1.1.0 (Phase 9 review finding F4, now retired, see [[Retired]]) asked the model to assert every
+   * number, ID, window, work and name it writes, stated the verifier's 5e-5 relative tolerance, and
+   * stated which wording needs a substantive statement (F1); 1.2.0 keeps those rules. The schema is
+   * unchanged (answer-draft 1.0.0).
    */
-  val SynthesisVersion = "1.1.0"
+  val SynthesisVersion = "1.2.0"
   val SynthesisSchemaName = "answer-draft"
   val SynthesisSchemaVersion = "1.0.0"
 
@@ -50,7 +53,7 @@ object PromptRegistry {
       "sha256:054333d8654a57e345a3ad91dbab7779621287b8c0eecec3e968e9c4da8eb8c9"
     ),
     SynthesisName -> (
-      "sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce",
+      "sha256:55917ce2cebd7b5dc2963e08f7658056e3d3573cd1a01c5d17ac65d9b90f20d5",
       "sha256:344e7d10cebbcbc2fb8affa7ec04dcaa78236b61df793bea933c086d9973a6e6"
     )
   )
@@ -63,6 +66,10 @@ object PromptRegistry {
     (PlannerName, "1.0.0") -> (
       "query-planner/v1/instructions.txt",
       "sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b"
+    ),
+    (SynthesisName, "1.1.0") -> (
+      "answer-synthesis/v1.1/instructions.txt",
+      "sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce"
     ),
     (SynthesisName, "1.0.0") -> (
       "answer-synthesis/v1/instructions.txt",
