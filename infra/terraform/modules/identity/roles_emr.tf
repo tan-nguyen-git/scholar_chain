@@ -76,6 +76,35 @@ resource "aws_iam_role_policy" "emr_service_describe_prefix_lists" {
   policy = data.aws_iam_policy_document.emr_service_describe_prefix_lists.json
 }
 
+# Observed 2026-11-19 by the human (CloudTrail lookup-events, Username
+# ElasticMapReduceSession, failures only, UTC): in the first attempt,
+# 15:16:35 ListProfileAssociations AccessDenied (empty message); in the second
+# attempt (after the VPC tag fix), 15:22:09 ListProfileAssociations AccessDenied
+# and NO DescribePrefixLists or CreateVpcEndpoint denial, yet that cluster still
+# ended TERMINATED_WITH_ERRORS with "Service role ... has insufficient EC2
+# permissions". It was the only denied call in that attempt. The managed policy
+# AmazonEMRServicePolicy_v2 (v6) lists no Route 53 action (observed in a browser
+# by the orchestrator). This supersedes the "deliberately NOT granted" sentence
+# in the DescribePrefixLists comment above. One read-only action is added. The
+# action name route53profiles:ListProfileAssociations (Route 53 Profiles API)
+# and whether it supports resource-level permissions are UNVERIFIED offline
+# (documentation server unavailable); the documented form on Resource "*" is
+# used. That this denial is the cause of the error is inferred, not proven. The
+# next CloudTrail lookup decides whether more is needed.
+data "aws_iam_policy_document" "emr_service_list_profile_associations" {
+  statement {
+    sid       = "ListProfileAssociations"
+    actions   = ["route53profiles:ListProfileAssociations"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "emr_service_list_profile_associations" {
+  name   = "list-profile-associations"
+  role   = aws_iam_role.emr_service.id
+  policy = data.aws_iam_policy_document.emr_service_list_profile_associations.json
+}
+
 # ------------------------------------------------------------- instance role
 
 data "aws_iam_policy_document" "ec2_trust" {

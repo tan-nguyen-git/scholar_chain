@@ -291,6 +291,10 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   AccessDenied (probably route53profiles, not EC2) was also recorded. It is not
   shown to be fatal and NO Route 53 permission was added. It is the first
   suspect if the next attempt still reports insufficient permissions.
+  Update 2026-11-19: in the second attempt it was the only denied call, so
+  `route53profiles:ListProfileAssociations` (read-only, on `*`) is now granted
+  by a second inline policy in `modules/identity/roles_emr.tf`. Cause still
+  inferred, not proven; the next CloudTrail lookup decides.
 - Capacity: 1 primary + 1 core `m5.xlarge` by default
   (`emr_core_instance_count`, hard maximum 4 core nodes by validation),
   on-demand, no task group. Managed scaling applies to the spark cluster only
@@ -773,6 +777,19 @@ the services desired count still off by default.
   observation: `route53profiles:ListProfileAssociations` (probable) AccessDenied
   in the same trail; not shown to be fatal; not granted. First suspect if the
   next attempt still fails on permissions.
+
+- EMR service role `route53profiles:ListProfileAssociations` (2026-11-19,
+  security change): added as a second inline policy
+  (`list-profile-associations`) on `scholarchain-course-emr-service`. Observed
+  by the human in CloudTrail: in the second attempt (after the VPC tag fix)
+  the only denied call was `ListProfileAssociations` (15:22:09 UTC), with no
+  `DescribePrefixLists` or `CreateVpcEndpoint` denial, and the cluster still
+  ended with "insufficient EC2 permissions". The managed policy lacks any Route
+  53 action. One read-only List action on `*`; the action name and resource-level
+  support are UNVERIFIED offline. The cause is inferred, not proven. The next
+  CloudTrail lookup decides whether more is needed. The earlier
+  `DescribePrefixLists` statement is kept (EMR was seen calling it in the first
+  attempt). Human acceptance required.
 
 - D1 (IAM-1): the optional deployment role can reach the runtime role's data
   access and the three injected secret values INDIRECTLY, by registering a task
