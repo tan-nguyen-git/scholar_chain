@@ -428,6 +428,9 @@ Spec lines 3008 to 3021, as of 2026-11-11:
 | [`docs/services.md`](docs/services.md) | REST route table, status codes, timeouts, authentication, idempotency, local `Main`, test counts, limits (Phase 10; Phase 11 repairs) |
 | [`docs/adversarial-testing.md`](docs/adversarial-testing.md) | Phase 11 test and coverage report: the 21-category coverage matrix, test counts, defects and repairs, what the tests do not prove, residual risks (Phase 11, uncommitted) |
 | [`docs/infrastructure.md`](docs/infrastructure.md) | Phase 12 infrastructure guide: module map, plan-time values, variables, the `course` environment and the persistent variant, the six scripts, cost estimate, budget caveat, human actions before the first apply, open items (Phase 12, uncommitted) |
+| [`docs/aws-emulator-runbook.md`](docs/aws-emulator-runbook.md) | Step-by-step reproduction guide for the AWS Emulator work, each step labelled observed or assumed, with a cleanup and a suggested outline for the written explanation and video |
+| [`docs/aws-emulator-scripts.md`](docs/aws-emulator-scripts.md) | Verbatim snapshots, with sha256, of the two untracked emulator scripts (`probe-emulator.sh`, `run-emulator-storage-tests.sh`); the local username path replaced by `<REPO>` |
+| [`docs/aws-emulator.md`](docs/aws-emulator.md) | AWS Emulator evaluation for the optional course bonus: download, probes, the storage-adapter endpoint override, limits. The emulator-backed storage run passed on 2026-11-18 (3 succeeded, 1 Neptune test canceled by design, `EXIT=0`; human-run, not evidence of fidelity to real AWS) |
 | [`infra/terraform/README.md`](infra/terraform/README.md) | Authoritative Terraform description, cost table and accepted residuals (infra-engineer, Phase 12, uncommitted) |
 | [`docs/agent-runs/`](docs/agent-runs/) | Phase evidence (section 8) |
 
@@ -454,6 +457,7 @@ The mechanisms are `.claude/hooks/guard-dangerous.sh`, `verify-tests-ran.sh`, `f
 
 The full lists are in each reference document. The main limits are:
 
+- *Phase 15 update, 2026-11-18 (documentation-engineer, from the orchestrator's session; see [`docs/infrastructure.md`](docs/infrastructure.md) section 9.1).* The line below, "Everything is local", is Phase 11 text and is no longer complete: on 2026-11-18 the service ran once as one ephemeral Fargate task in the `course` environment and answered a query with 3 VERIFIED claims. That cloud service serves a baked export (a 10k stand-in), one replica, in-memory job state, and reads no DynamoDB or Neptune. It is plain HTTP with no load balancer, reachable only from one operator address when `services_ingress_cidrs` is set. The planner (1.1.0) and answer-synthesis (1.2.0) prompts have no evaluation set, and the answer's number (9 coauthors) was not checked against DBLP ground truth.
 - Everything is local. Identity confidence is uncalibrated, and the semantic numbers come from a hashing embedder, not a real model ([section 2](#2-current-status)).
 - Two items are deployment preconditions that are not met: Pekko HTTP 1.3.0 lacks the 1.4.x parser hardening, and the vulnerability review is INCOMPLETE ([`docs/services.md`](docs/services.md) section 17.1).
 - `Main` against a real export, the packaged jar, and the Docker image have not run since the module code was written ([`docs/services.md`](docs/services.md) section 14).

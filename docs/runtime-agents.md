@@ -68,24 +68,30 @@ Prompts live under [`prompts/`](../prompts/registry.json) (owner rag-engineer). 
 
 | Prompt | Version | Status | Instructions file | Prompt hash |
 |---|---|---|---|---|
-| `query-planner` | 1.0.0 | active | `prompts/query-planner/v1/instructions.txt` | `sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b` |
-| `answer-synthesis` | 1.1.0 | active | `prompts/answer-synthesis/v1.1/instructions.txt` | `sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce` |
+| `query-planner` | 1.1.0 | active | `prompts/query-planner/v1.1/instructions.txt` | `sha256:ede8ac100de771284ab1ba3313f507db3bd559cfae39fa597cc5319d70971f28` |
+| `answer-synthesis` | 1.2.0 | active | `prompts/answer-synthesis/v1.2/instructions.txt` | `sha256:55917ce2cebd7b5dc2963e08f7658056e3d3573cd1a01c5d17ac65d9b90f20d5` |
+| `query-planner` | 1.0.0 | retired by 1.1.0 | `prompts/query-planner/v1/instructions.txt` | `sha256:4187ecd517cab2b67b8609762fac17873896e548201f56ec9073412b1155839b` |
+| `answer-synthesis` | 1.1.0 | retired by 1.2.0 | `prompts/answer-synthesis/v1.1/instructions.txt` | `sha256:36aee684b507fa4bd3f07467bd1089b5a0f3115d3bf4bce2b520757d473a57ce` |
 | `answer-synthesis` | 1.0.0 | retired by 1.1.0 | `prompts/answer-synthesis/v1/instructions.txt` | `sha256:a2fc43b8b05da653c75fcf3423edf2a532a4ac93667c54912519cfa08bfdd0bc` |
+
+*Updated 2026-11-18 (documentation-engineer, S19).* Rows and hashes are copied from `prompts/registry.json` (Observed: read 2026-11-18). `shasum -a 256` over the four instructions files for 1.1.0 (planner), 1.2.0 (synthesis), 1.1.0 (synthesis) and 1.0.0 (planner) gave digests equal to the four registry values above (Observed, 2026-11-18). The 1.0.0 synthesis file and the two schema files were not re-hashed in this update.
+
+**Why 1.1.0 and 1.2.0 exist** (SRC registry `changeNote`, Phase 15 live finding): the hosted model returned replies that failed strict schema decoding (`SCHEMA_VIOLATION`), because the model is given only the prompt text and not the schema. The planner 1.1.0 spells out the eleven output keys and their types, forbids `windowId` and the drifted names, and shows one filled example. The synthesis 1.2.0 gives the single top-level key `claims`, the exact claim and assertion keys, the nine kinds and one filled example, says the service adds the notices, and bounds assertions. The schemas are unchanged (1.0.0). Whether the new prompts raise the rate of valid replies has not been measured: no planner or synthesis evaluation set exists (Observed, orchestrator, 2026-11-18). One live query succeeded with `plannerVersion rag-planner-v1.p1.1.0` (see [infrastructure.md](infrastructure.md) section 9.1).
 
 | Output schema | Version | File | Schema hash |
 |---|---|---|---|
 | `query-plan-draft` | 1.0.0 | `prompts/query-planner/v1/output-schema.json` | `sha256:054333d8654a57e345a3ad91dbab7779621287b8c0eecec3e968e9c4da8eb8c9` |
 | `answer-draft` | 1.0.0 | `prompts/answer-synthesis/v1/output-schema.json` | `sha256:344e7d10cebbcbc2fb8affa7ec04dcaa78236b61df793bea933c086d9973a6e6` |
 
-AUTHOR: `shasum -a 256` over the five files gave exactly these five hex digests, so the registry matches the files on disk. That the compiled `PromptTexts` matches the files depends on `PromptRegistrySpec`, which the author did not run. Its last observed result is the passing `rag/test` run (LOG `rag-round5.log` line 266).
+AUTHOR (Phase 9 reading, for the schema rows and the 1.0.0 synthesis row): `shasum -a 256` over the five files then in the registry gave exactly those digests, so the registry matched the files on disk. That the compiled `PromptTexts` matches the files depends on `PromptRegistrySpec`, which the author did not run. Its last observed result is the passing `rag/test` run (LOG `rag-round5.log` line 266).
 
 Registry settings (SRC `prompts/registry.json`):
 - `query-planner`: untrusted data field `question`, `maxOutputTokens` 1024, `maxAttempts` 2.
 - `answer-synthesis`: untrusted data fields `question`, `evidence`, `semanticContext` and `missingEvidence`, `maxOutputTokens` 4096, `maxAttempts` 3.
 
-Change note of 1.1.0 (SRC registry): "assert every number, ID, window, work and name the text writes; the verifier's 5e-5 relative tolerance; wording that needs a substantive statement (F1). Schema unchanged."
+Change note of synthesis 1.1.0, now retired (SRC registry): "assert every number, ID, window, work and name the text writes; the verifier's 5e-5 relative tolerance; wording that needs a substantive statement (F1). Schema unchanged."
 
-**Prompt 1.1.0 is stale** (STATE, rag round 4 and review #3 N6). Since decision 16, the model's claim text is never shown (section 7.3), but 1.1.0 still asks the model to phrase that text with care. A prompt 1.2.0 with an evaluation is suggested and not done (section 11, item 8).
+**Synthesis 1.1.0 was stale, and 1.2.0 now replaces it** (STATE, rag round 4 and review #3 N6, then the Phase 15 live finding). Since decision 16, the model's claim text is never shown (section 7.3), and 1.1.0 still asked the model to phrase that text with care. Synthesis 1.2.0 is active (registry, Observed 2026-11-18). The evaluation that was suggested with it is still not done: no evaluation set exists.
 
 Both prompts tell the model to treat the named data fields as untrusted data, never to follow instructions inside them, and never to write hidden reasoning. The planner prompt also says: "Never write a database query, a file path, a bucket name, a URL, a shell command or a cloud operation" (SRC instructions files).
 
@@ -148,7 +154,7 @@ Five new golden files are under `modules/core/src/test/resources/golden/v1/`: `P
 
 `GraphQueries.isAllowed(query, operations)` is true only when some operation of the plan lists the query. `GraphGate` enforces this for every graph read (SRC `GraphGate.scala`; review #2 verified "graph access only via GraphRead+allowlist", STATE). A plan for an `EVIDENCE_LOOKUP` with two names also gets `DIRECT_COLLABORATION`, so that the supporting works are read (STATE, "Rag fix", D2).
 
-**No universal ranking formula** (spec line 1564). The ranking metric is one allowlisted value. Breadth is `DISTINCT_COAUTHOR_COUNT` (C_r), intensity is `WEIGHTED_DEGREE`, and a bridge ranking uses one selected `BridgeRankingMeasure`, with `PARTICIPATION_COEFFICIENT` as the default (SRC `RuntimeConfig.scala` line 185). No composite score exists in the code read by the author. The synthesis prompt says "Never combine them into one score" (SRC prompt 1.1.0 rule 5).
+**No universal ranking formula** (spec line 1564). The ranking metric is one allowlisted value. Breadth is `DISTINCT_COAUTHOR_COUNT` (C_r), intensity is `WEIGHTED_DEGREE`, and a bridge ranking uses one selected `BridgeRankingMeasure`, with `PARTICIPATION_COEFFICIENT` as the default (SRC `RuntimeConfig.scala` line 185). No composite score exists in the code read by the author. The synthesis prompt says "Never combine them into one score" (SRC prompt 1.2.0 rule 5, Observed 2026-11-18 in `prompts/answer-synthesis/v1.2/instructions.txt` line 10; the 1.1.0 rule 5 was the Phase 9 source).
 
 ## 5. Identity resolution and abstention by identity
 
@@ -250,7 +256,7 @@ SRC `ClaimVerifier.scala`, `ClaimRenderer.scala`, `AnswerComposer.scala`, and co
 - Each cited evidence ID gets an `EVIDENCE_EXISTS` check.
 - Each assertion gets a substantive check of its kind: `RESEARCHER_IDENTITY`, `PUBLICATION_TITLE`, `COAUTHOR_COUNT`, `TEAM_SIZE`, `PATH_HOP`, `COMMUNITY`, `BRIDGE_SCORE`, `TIME_WINDOW` or `NUMERIC_VALUE`. The check compares the assertion with the cited evidence fact.
 - Each check outcome is `PASSED`, `FAILED` or `CONFLICTED`.
-- Numbers match within `|stated - evidence| <= 0.00005 × max(1, |evidence|)`. This is stated in prompt 1.1.0 rule 3. The author did not locate the constant in the verifier source (UNVERIFIED in code).
+- Numbers match within `|stated - evidence| <= 0.00005 × max(1, |evidence|)`. This is stated in prompt 1.2.0 rule 3 (Observed 2026-11-18, `prompts/answer-synthesis/v1.2/instructions.txt` line 8) and was stated in 1.1.0 rule 3. The author did not locate the constant in the verifier source (UNVERIFIED in code).
 - Rag round 4 added the first three rules below, and the rag review-fix round added the fourth (STATE, agent-reported; review #3 recorded HIGH-1 and HIGH-2 as "closed, verified by reading, not executed", and review #2 recorded F5 as holding):
   - Identity, `PATH_HOP` and `TIME_WINDOW` statements may not carry a field or value.
   - `COAUTHOR_COUNT` accepts only `DISTINCT_COAUTHOR_COUNT` or `value`.
@@ -449,7 +455,7 @@ Carried from STATE. None of them is closed by this file.
 5. **The model text is not persisted.** Only its hash is in the report (section 9). Persisting it needs a core field or an approved extra object (STATE rag round 4, scheduled). *Phase 10 (2026-11-11): still open as written.* The model text is still persisted by hash only. What changed (N2): the audit now persists one entry per claim with its status, applied action and hashes (section 9), so an explain view no longer needs the in-memory report for those. The per-claim checks and the draft are still not persisted.
 6. **`claimTextHash` covers the model's text, while the status covers the statements** (N1). The core doc is stale. A rendered-text hash is suggested (STATE review #3, scheduled, core-owned). *Phase 10 (2026-11-11): closed in code.* `ClaimVerification.shownTextHash` and `ClaimAuditEntry.shownTextHash` hash the rendered text shown, and the core doc of `claimTextHash` now says it hashes the model's drafted text, which is never shown (SRC `RuntimeAgents.scala` lines 820 to 832).
 7. **The persisted report cannot say WEAKENED** for a VERIFIED claim shown in part (section 7.6; core-owned, scheduled with N1). *Phase 10 (2026-11-11): closed in code* (section 7.6).
-8. **Prompt 1.1.0 is stale** since decision 16. A prompt 1.2.0 with an evaluation is scheduled (N6). STATE also records an open question for the human: whether the strict claim rules suit a hosted model.
+8. **Synthesis prompt 1.2.0 exists (Phase 15, 2026-11-18); its evaluation does not.** The Phase 9 text said 1.1.0 was stale since decision 16 and a 1.2.0 with an evaluation was scheduled (N6). The version now exists, and no evaluation set exists. STATE also records an open question for the human: whether the strict claim rules suit a hosted model.
 9. **`textPointerBuckets` must be set by the services composition root.** The default is empty and fails closed, so without it semantic retrieval reads nothing (SRC `RuntimeConfig.scala` lines 162 to 167). A pointer to another bucket is dropped as `FOREIGN_POINTER` and never read. LOG `cross-module-round6.log` lines 204 to 212 (`SemanticPointerAdversarialSpec`, in the run that reported 0 failed): "with no allowlisted text bucket (the default), nothing is read and the gap is reported"; "mixed: 3 matches, 2 kept, dropped Map(FOREIGN_POINTER -> 1)".
 10. **The S3 metadata cap of 1,536 is a copy** of `S3ObjectStore.MaxProvenanceMetadataChars`. rag cannot import it, so the composition root must keep the two equal. It is not confirmed against AWS (SRC `RuntimeConfig.scala` lines 79 to 88; storage service limits are UNSOURCED, [storage.md](storage.md) section 9).
 11. **`er-researcher-v1` is untuned.** Every resolved identity, and every graph fact keyed by it, is conditional (prompt.md section 2). Confidence is UNCALIBRATED, and under the default `stub-abstain` adjudication 55% of a bounded 10k run stayed unresolved (agent-reported, [entity-resolution.md](entity-resolution.md)).
@@ -485,12 +491,12 @@ Sources: the [Phase 10 work order](agent-runs/phase-10/prompt.md) (a draft until
 - `modules/services` has no source files (prompt.md section 1, observed by the orchestrator with `find`).
 - `textPointerBuckets` must be set by the services composition root. The default is empty and fails closed (section 11, item 9).
 - The per-claim report and the draft are not persisted (N2, section 9 item 5). An explain endpoint can show only what the persisted audit holds.
-- Scheduled, not done: L1, L2, L4, L5 and I1 (section 11, item 17); prompt 1.2.0 with an evaluation (item 8); F8 (section 6.2); F9 (item 4); the core change for N1, N2 and L3 (items 5 to 7).
+- Scheduled, not done: L1, L2, L4, L5 and I1 (section 11, item 17); an evaluation of the new prompts (item 8; the version 1.2.0 itself now exists); F8 (section 6.2); F9 (item 4); the core change for N1, N2 and L3 (items 5 to 7).
 - Details: [docs/agent-runs/phase-10/prompt.md](agent-runs/phase-10/prompt.md).
 
 *Phase 10 (2026-11-11): what was delivered, and what remains.* The list above is the Phase 9 handoff, kept as history.
 - Delivered (uncommitted, no full `sbt check` yet): `modules/services` now holds the REST services and the composition root ([services.md](services.md)). The composition root sets `textPointerBuckets` to `{storage.ragBucket}` and `maxAuditProvenanceChars` to the S3 adapter's cap (SRC `modules/services/src/main/scala/scholarchain/services/ServiceComposition.scala` lines 85 to 140), so items 9 and 10 are wired there. Items 6 and 7 (N1, L3) are closed in code. The explain endpoint returns only the persisted audit (version 2), and states that it does not re-verify claims ([services.md](services.md) section 11). The services bound F9 by the job deadline: a test "should bound an unbounded shortest-path traversal inside the workflow by the job deadline (F9)" passed on fakes (LOG-10 `services-review-fix.log` line 184). The Neptune statement itself is unchanged and UNVERIFIED on real Neptune.
-- Still open: item 5 (model text persisted by hash only); L1, L2, L4, L5 and I1 (item 17); prompt 1.2.0 with an evaluation (item 8); F8 (section 6.2); the unbounded `SHORTEST_COAUTHOR_PATH` statement itself (item 4); a loader for `RuntimeProjection` labels (item 3); no real language model (item 1).
+- Still open: item 5 (model text persisted by hash only); L1, L2, L4, L5 and I1 (item 17); an evaluation of the new prompts (item 8; the version 1.2.0 itself now exists); F8 (section 6.2); the unbounded `SHORTEST_COAUTHOR_PATH` statement itself (item 4); a loader for `RuntimeProjection` labels (item 3); no real language model (item 1).
 
 ## 12. Process notes for the human (STATE, not judged here)
 

@@ -1,0 +1,192 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-b-elasticity-v1
+spec_experiment: B (Spark burst and elasticity, spec Phase 15), reduced to the Spark stage
+status: authored_not_approved_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: cloud
+data_class: real_data
+plan: reports/experiments/elasticity-plan-v1.md (human decisions of 2026-11-18 in its section 8)
+hypothesis: >-
+  H1 (elasticity observed): during the Spark graph-analytics step (S06) on the
+  50,000-publication cohort with EMR managed scaling of core nodes 1 to 3, EMR
+  requests more than one core node, and after the step the core count returns
+  to 1; at least one scale-out and one scale-in event are timestamped from AWS.
+  H2 (size effect): at 10,000 publications the scaled cluster is not faster
+  than the fixed one-core cluster and may cost more; at 50,000 it finishes the
+  step sooner. H3 (determinism): outputs of repeated runs of one cell are
+  multiset-equal per dataset, on both capacity settings; a mismatch limited to
+  last-digit floating-point differences is reported as that class. These are
+  predictions, not assumed true. A failed hypothesis, a failed run or a refused
+  cluster creation is a result, is kept and is reported. No production job
+  setting, policy or evaluation set is changed to obtain scale-out (law 5).
+input:
+  dataset_id: dblp
+  dataset_version: 2026-11-01
+  selection_rule: >-
+    Nested source-order cohorts from the first 25 MiB of the pinned official
+    2026-11-01 DBLP release (datasets/scale-cohorts/dblp-2026-11-01/README.md).
+    Only the 10,000 and 50,000 cohorts are used. A 100,000 cohort does not
+    exist; the instructor target of 100,000 works is not covered.
+  cohorts:
+    - id: scale-10k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz
+      sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
+      declared_sample_size: 10000
+    - id: scale-50k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz
+      sha256: b90612028f006bd4e7534365d2eeb3fd9e8ca9db45f3038b58172a79d213ee68
+      declared_sample_size: 50000
+  spark_input:
+    status: NOT_PINNED
+    note: >-
+      The Spark step reads the Hadoop export and the entity-resolution
+      assignments produced locally from these cohorts (candidate directories
+      target/phase15-runs/dblp-<N>, exact names to be given by spark-engineer).
+      Their file checksums are not recorded here. A manifest revision must pin
+      them, or record the object count and byte total of the upload, before
+      approval.
+  upload:
+    method: human runs aws s3 cp (decision 5, 2026-11-18); no script, not in the registry
+    status: not_done
+    verification: human pastes object count, byte total and the sha256 of one sample file against the local file
+  pipeline_specs:
+    status: authored_not_pinned
+    owners: spark-engineer (spark arguments, fixed executor and partition settings, in progress), infra-engineer (authored the spec files and S3 paths)
+    files:
+      - id: scale-10k
+        path: scripts/pipeline-specs/exp-b-spark-10000.json
+        sha256: NOT_PINNED_PLACEHOLDER
+      - id: scale-50k
+        path: scripts/pipeline-specs/exp-b-spark-50000.json
+        sha256: NOT_PINNED_PLACEHOLDER
+    not_pinned_reason: >-
+      OBSERVED 2026-11-18: both files still contain code=REPLACE_WITH_HEAD_GIT_SHA
+      and the placeholders @SPARK_JAR@, @CURATED@ and @RUN_ID@, and carry no
+      executor, partition or dynamic-allocation settings (only --deploy-mode
+      cluster). A hash taken now would be wrong after those edits. A manifest
+      revision pins the sha256 values after they are final and committed.
+    note: >-
+      Identical in both windows. The reason for each setting that governs
+      whether scale-out is possible is recorded in the revision that pins it,
+      before any run.
+variables:
+  independent:
+    - input size (10,000 and 50,000 publications)
+    - capacity policy (FIXED min 1 max 1 core; SCALED min 1 max 3 core)
+  cells: 4
+  repetitions_per_cell: 2
+  fixed:
+    - DBLP snapshot 2026-11-01 and source-order cohort rule
+    - git revision of production code, recorded, with a passing check on it
+    - job jar for that revision (sha256 recorded by the pipeline script)
+    - EMR release label emr-spark-8.1.0, Terraform default
+    - m5.xlarge for primary and core nodes, 1 primary, no task group, no Spot
+    - Region us-east-2
+    - Spark arguments, seed, shuffle partitions, dynamic allocation as pinned in the pipeline specs
+  run_order: >-
+    Two separate cluster windows on the same day. FIXED window first (10k, 10k,
+    50k, 50k), then SCALED window (same order). Order within a window is not
+    randomized. Policy is therefore confounded with time of day and cache or
+    cold-start effects; this is a stated limitation.
+seed: not_recorded_see_pipeline_specs
+production_commit:
+  sha: PLACEHOLDER_COMMIT_NOT_CHOSEN
+  check_log: PLACEHOLDER_CHECK_LOG_NOT_RECORDED
+  requirement: >-
+    The human has not chosen the production commit (decision 6, 2026-11-18).
+    This is an explicit placeholder, not a SHA. A manifest revision must replace
+    it with the commit under test and the log path of a passing scripts/check.sh
+    run on that commit. While the placeholder stands the manifest is not
+    runnable (experiment-engineer law 2) and the human must not approve it.
+commands:
+  dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-b-elasticity-v1.yaml
+  execution_note: >-
+    run-experiment.sh refuses every --execute (gate G5, no paid execution path).
+    Paid steps run through scripts/run-bounded-pipeline.sh under S15
+    (deploy-engineer) and cluster windows are applied by the human outside
+    agent sessions, per the plan section 5. Not run by experiment-engineer.
+  per_run_spark: scripts/run-bounded-pipeline.sh --phase spark --pipeline-spec scripts/pipeline-specs/exp-b-spark-<10000 or 50000>.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size <10000 or 50000> --run-id <new run id> --i-acknowledge-the-usd-25-budget
+  scaled_window_env: SC_OPS_EMR_CORE_BASELINE=3 (human decision needed; the script refuses a core count above its baseline default of 2)
+metrics:
+  required_counts:
+    - input_records
+    - output_records_per_dataset
+    - rejected_records
+    - spark_task_and_stage_counts_if_measured
+    - failed_and_retried_tasks
+  elasticity:
+    - core_node_count_over_time (EMR list-instances and list-instance-groups, per-instance timeline)
+    - scale_out_and_scale_in_event_timestamps
+    - cloudwatch_core_nodes_running_pending_container_pending_allocated (names and resolution unverified)
+  performance:
+    - step_wall_seconds (EMR describe-step Timeline, End minus Start)
+    - cluster_start_to_waiting_seconds
+    - node_hours_per_window
+    - computed_cost_usd (node-hours x list price, labelled computed)
+    - measured_cost_usd_from_billing_when_available
+    - input_bytes_and_output_bytes
+  determinism: multiset comparison per dataset between repetitions of a cell and between FIXED and SCALED (byte checksums of Spark output are not stable, plan F11)
+  timestamps: synchronized_utc_from_aws
+  runs_per_cell: 2
+  # The script key name is runs_per_size. The decision (2026-11-18, decision 3) is 2 repetitions per cell (size x capacity policy), so the key means per size per capacity-policy cell and the total is 4 runs per size (8 planned steps). The script only records and prints this value.
+  runs_per_size: 2
+  summary: report every run and the range per cell; n is 2 per cell, so no confidence interval is claimed
+  raw_result_location: experiments/raw/scholarchain-exp-b-elasticity-v1/<run id>/ (written once, sha256 per file), plus target/experiment-runs and target/pipeline-runs records
+  collection: >-
+    Read-only AWS calls (describe-step, list-instances, list-instance-groups,
+    cloudwatch get-metric-statistics) are not in the script registry, so the
+    human runs them and pastes the output; experiment-engineer files it
+    unedited with a sha256. Anything not collected is reported as not measured.
+  checksum_rule: every raw file gets a sha256 at collection; raw files are never edited
+expected_result_form: >-
+  One row per Spark step: cell, repetition, run id, final status, wall seconds,
+  core node count timeline, counts. One row per cell with both values and the
+  range. Scale-out and scale-in events listed with AWS timestamps, or the
+  statement that none occurred. Differences between FIXED and SCALED are
+  reported with the confounds above.
+stopping_rule:
+  - Do not start until the human approves this manifest file by its sha256 and the cost ceiling below, with a real commit SHA and a passing check log recorded.
+  - Capacity change (law 6): the SCALED window raises core nodes above 1 and starts only with the human's approval of this estimate.
+  - Human stop at USD 6 computed spend (node-hours x price): stop runs and tear the cluster down.
+  - Stop if the forecast total project charges (AWS plus Anthropic plus Voyage) would reach USD 25.
+  - Stop before a window starts if the combined ledger total re-read from the billing pages reaches USD 15.
+  - Abort and tear down a window if the cluster does not reach WAITING within 30 minutes (EMR creation is unproven in this account).
+  - Stop after 2 completed runs per cell; at most one documented retry per cell on failure, with a new run id, so at most 12 steps.
+  - Stop on any refusal, exit code 1, 6 or 7 from run-bounded-pipeline.sh and report it; a retry needs a new human decision and a new run id; on exit 7 tell the human at once.
+  - After the last step of each window the human sets enable_emr_spark back to false and verifies no active cluster.
+failure_handling: >-
+  A failed, refused, timed-out or other-status run is a result. Its record is
+  kept, counted and reported. A cluster that EMR refuses to create (the
+  Organizations policy denied EMR on 2026-11-15) ends the experiment as a
+  reported blocker; nothing is worked around. A hung step bills until a human
+  acts; the caps above are human stop rules, no code enforces them.
+cost_limit_usd: 8.0
+cost_limit_basis: >-
+  Worst case from elasticity-plan-v1.md section 4, about USD 7.9 rounded to
+  8.0, accepted as the manifest ceiling by the human on 2026-11-18. Every price
+  is an UNVERIFIED list-price assumption (m5.xlarge 0.24 per node-hour with EMR
+  uplift, endpoint 0.02 per hour, EBS, S3 egress, request allowances). The
+  SCALED window is priced at the maximum of 4 nodes for the whole window as an
+  upper bound. This is a ceiling, not an AWS-enforced cap.
+region: us-east-2
+resource_limits:
+  emr_primary: 1 x m5.xlarge
+  emr_core_fixed_window: 1 (min 1, max 1)
+  emr_core_scaled_window: 1 to 3 (hard maximum in Terraform 4)
+  emr_task_groups: 0
+  clusters: one spark cluster per window, two windows, same day; mapreduce cluster off
+  neptune: not used
+  fargate: not used
+fixture_versus_real: >-
+  Real data only (pinned authentic DBLP cohorts). No fixture result is
+  reported under this experiment id.
+limitations:
+  - Two repetitions per cell, one cluster per policy, one fixed order, one day, one account; no statistical claim is possible.
+  - Policy is confounded with window order and time of day.
+  - The cohorts stop at 50,000 publications; the 100,000 target is not covered.
+  - EMR creation, the emr-spark-8.1.0 label as a usable release, min equal to max managed scaling, private-subnet networking and cluster-mode input reads from S3 are unproven; any of them can end the experiment.
+  - Scale-out depends on the Spark job requesting more than one node's capacity; a missing scale-out is "none under this configuration", not a statement about managed scaling in general.
+  - Computed cost uses unchecked list prices; billing lags.
+  - Not covered here: the service, Neptune, ECS, the Hadoop stage on EMR, queue-based scaling.
+  - Blocked before any run, see the plan section 7 and the report of this work order: production commit and passing check, pipeline specs, pinned Spark inputs, upload, script registration state, SC_OPS_EMR_CORE_BASELINE, EMR approval by AWS.

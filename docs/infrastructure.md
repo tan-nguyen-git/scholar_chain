@@ -8,10 +8,10 @@ Author: documentation-engineer (S19, Phase 12 step f, brief [22](agent-runs/phas
 
 ## 0. Read this first
 
-1. **Nothing has been created in AWS.** No `terraform plan` exists, no apply ran, no AWS resource was created, and no script was run against an account. The human chose offline authoring, so the plan gate stays OPEN and moves to the start of Phase 14 ([STATE.md](agent-runs/phase-12/STATE.md), human decision 2; [Terraform README](../infra/terraform/README.md) lines 5 to 7).
+1. **Phase 12 text: nothing has been created in AWS.** *Updated 2026-11-18 (Phase 15): that is no longer true. The service ran as one ephemeral Fargate task in the `course` environment on 2026-11-18 (section 9.1, reported by the orchestrator). Who ran the apply and what else exists in the account was not recorded in the work order. The sentence below is the Phase 12 state, kept as history.* No `terraform plan` exists, no apply ran, no AWS resource was created, and no script was run against an account. The human chose offline authoring, so the plan gate stays OPEN and moves to the start of Phase 14 ([STATE.md](agent-runs/phase-12/STATE.md), human decision 2; [Terraform README](../infra/terraform/README.md) lines 5 to 7).
 2. **The six scripts are AUTHORED and NOT REGISTERED.** *Phase 13:* so are the four new scripts, the three libraries and the harness in section 14. The approved-script registry is still EMPTY ([`docs/agents.md`](agents.md) section 8). No agent may run them until a constitutional diff registers them after human ratification.
 3. **No script runs Terraform apply or destroy.** `deploy.sh` and `cleanup.sh` print the human's command text and stop. The human runs apply outside agent sessions ([`docs/agents.md`](agents.md) section 7; Terraform README lines 617 to 618, residual D7).
-4. **The services task is not reachable as built, and a started task exits 2** (Terraform README lines 285 to 291). See section 9.
+4. **Phase 12 text: the services task is not reachable as built, and a started task exits 2** (Terraform README lines 285 to 291). *Updated 2026-11-18 (Phase 15, route a):* with `services_ingress_cidrs` set to one operator address and `services_desired_count` 1, the task is reachable from that address over plain HTTP, and it ran (section 9.1). With the defaults (`[]` and 0) it is still closed. Still true: there is no load balancer and no target group. The `compute.reachable` output still prints `false`, a hard-coded literal that is now wrong for the opt-in case (section 9.1).
 5. **Every price and almost every AWS behaviour in this file is UNVERIFIED.** No read-only AWS profile exists yet (Terraform README lines 5 to 7).
 
 ### Marks used below
@@ -127,9 +127,9 @@ Defaults READ from [`environments/course/variables.tf`](../infra/terraform/envir
 | `emr_idle_timeout_seconds` | `1800` | An IDLE cluster terminates itself after 30 minutes; a busy or hung one is not bounded by it (lines 435 to 442) |
 | `emr_interface_endpoint_services` | `["elasticmapreduce"]` | Bills about USD 0.02 per hour while an EMR enable variable is true, also after the cluster idled out, UNVERIFIED (lines 444 to 455) |
 | `manage_ebs_encryption_by_default` | `false` | Account- and Region-wide; a destroy turns it OFF (D10) (lines 457 to 469) |
-| `services_desired_count` | `0` | Not reachable as built; a running task only costs money (lines 497 to 504) |
+| `services_desired_count` | `0` | Phase 12 text: not reachable as built. Phase 15: reachable only when `services_ingress_cidrs` lists the operator /32 and the count is 1 (section 9.1); at 0 it costs nothing (lines 497 to 504) |
 | `services_task_cpu`, `services_task_memory_mib`, `services_cpu_architecture` | `512`, `1024`, `ARM64` | 512 (0.5 vCPU) is chosen for JVM headroom, an assumption and not a measurement. It is NOT the smallest pairing: 256 also pairs with 1024 MiB (UNVERIFIED offline) and is cheaper. The compute module now validates the CPU and memory pair (round 4, C-1, C-2). ARM64 because the image is built on Apple silicon (`variables.tf` lines 511 to 533, READ 2026-11-13) |
-| `services_container_command` | `[]` | No valid value until Phase 13; the container exits 2 without it (lines 527 to 533) |
+| `services_container_command` | `[]` | Phase 12 text: no valid value until Phase 13; the container exits 2 without it (lines 527 to 533). Phase 15: the environment root builds the command from `services_export_dir`, `services_spark_run_id` and `services_uri_prefix_from`; while the last is empty the command is not built and a plan with count above 0 is refused (`variables.tf`, Observed 2026-11-18) |
 | `pipeline_step_timeout_seconds`, `pipeline_execution_timeout_seconds` | `7200`, `14400` | 2 h per step, 4 h per execution (lines 537 to 549) |
 | `log_retention_days` | `30` | Course timeline plus grading (lines 553 to 565) |
 | `emr_max_busy_hours` | `5` | Busy-too-long alarm threshold (C5-3) (lines 574 to 579) |
@@ -211,7 +211,34 @@ From the instructor approval that the human pasted on 2026-11-12, recorded in [S
 - Region: `us-east-2` (human decision after the provider message, [carried-constraints.md](agent-runs/phase-12/carried-constraints.md) section 5).
 - Egress for the external providers: a public-subnet Fargate task with a public IP, no inbound rule, outbound HTTPS. The exposure trade-off is in the Terraform README lines 157 to 171.
 
-No provider client exists in the repository yet. The secret variable names `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY` are ASSUMED until Phase 13 (README lines 277 to 280, IAM-6).
+*Phase 12 text:* no provider client exists in the repository yet, and the secret variable names `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY` are ASSUMED until Phase 13 (README lines 277 to 280, IAM-6). *Phase 15 (2026-11-18):* the commit `8326c05` is titled "real-data local pipeline, hosted provider adapters, graph read templates" (Observed: `git log`), and the Terraform variable `services_providers` defaults to `hosted` with `services_anthropic_model` defaulting to `claude-haiku-5-5` (Observed: `variables.tf`). This section's "Claude Haiku 4.5" is the Phase 12 pasted text. The two model names differ and which one the 2026-11-18 run used was not recorded here: UNVERIFIED.
+
+
+### 9.1 Cloud run of 2026-11-18 (Phase 15, route a)
+
+Source for everything in this subsection: the orchestrator's session on 2026-11-18, passed to documentation-engineer in the S19 work order. The author did not repeat any of it and has not seen the raw logs. Environment `course`, Region `us-east-2`, commit `222e17a`, ephemeral.
+
+Observed (orchestrator):
+
+- The service ran as one Fargate task (0.5 vCPU, 1 GiB, ARM64). It bound `0.0.0.0:8080` over plain HTTP. Ingress was opened for one operator /32 only. Afterwards the desired count was 0 again and the ingress rule was removed.
+- `GET /healthz` returned 200. `POST /v1/query` in ASYNC mode returned 202. The result call returned 200 with state `SUCCEEDED` and outcome `ANSWERED`, with 3 VERIFIED claims. Each claim carried DBLP provenance (dataset `dblp`, version `2026-11-01`), evidence ids and a pipeline run id.
+- `GET /v1/evidence/{id}` returned 200 with source URIs and a content hash. `GET /v1/explain/{queryId}` returned 200 with the plan (`plannerVersion rag-planner-v1.p1.1.0`) and a latency of 13.8 s.
+- The question was "How many coauthors does Jiawei Han 0001 have?". The answer said 9 distinct coauthors in window `range-2015-2025`.
+- An earlier curl timeout was caused by a proxy setting in the operator's shell. Use `curl --noproxy` for plain-HTTP calls to the task.
+
+Not verified: the number 9 against DBLP ground truth. No planner or synthesis evaluation set exists. The elapsed Fargate hours were not recorded.
+
+What the run serves (Observed in the work order, and consistent with `variables.tf` comments read on 2026-11-18): a baked export (a 10k stand-in, not the full DBLP load), one replica, in-memory job state, and no DynamoDB or Neptune reads.
+
+Which statements of the older text remain true (checked against `variables.tf`, `outputs.tf` and the header of `modules/compute/main.tf`, read 2026-11-18, and `docs/services.md` section 17.1):
+
+- No load balancer and no target group exist. Ingress exists only when `services_ingress_cidrs` lists the operator address; the default `[]` keeps the task closed, and the network module refuses `0.0.0.0/0` (comment in `variables.tf`).
+- The bind serves plain HTTP. The bearer token travels in the clear. `/healthz` and `/readyz` need no token, and repeated `/readyz` calls can open a downstream circuit breaker ([services.md](services.md) section 17.1 item 4). Every other route needs the token.
+- `main.tf` refuses a plan with count above 0, no ingress CIDR and no `services_ack_unreachable` (error text read in `main.tf` line 320 to 321).
+
+What is stale: "NOT REACHABLE AS BUILT" in this file and in `infra/terraform/README.md` (line 326 and others), and the `reachable = false` literal in `infra/terraform/environments/course/outputs.tf`. The Terraform README and `outputs.tf` are infra-engineer's, so they are reported, not edited here.
+
+Cost readings of 2026-11-18, human-read and unverified: AWS month to date USD 0.49 (partial, billing lags, no Fargate line yet), Anthropic USD 0.02 (console), Voyage reported free (not observed).
 
 ## 10. Human actions before the first apply
 
@@ -285,7 +312,7 @@ Accepted residuals awaiting human acceptance (Terraform README lines 611 to 636;
 - D7: `deploy.sh` and `cleanup.sh` print the apply command text and never execute it.
 - KMS root delegation (P8-12), the jar-check `s3:ListBucket` requirement and the jar upload race (R2-3).
 
-Other recorded limits (Terraform README lines 638 to 682; report 21): no VPC flow logs (N9); public-IP tasks can open HTTPS to any host (exposure trade-off, README lines 162 to 171); no EMR security configuration (P4-F6); no Neptune TLS enforcement parameter (P4-F7); `.meta` and plan files are local; rollback revisions are outside state (S6-11); stdout and stderr may interleave out of order in a combined script log (S6-12); `compute.reachable = false` is a hard-coded literal (P8-17); info items R3-1, R3-2, R3-3 (optional fixes, not made). Bash 3.2 runtime behaviour of the scripts is UNVERIFIED by anyone but the repair agent.
+Other recorded limits (Terraform README lines 638 to 682; report 21): no VPC flow logs (N9); public-IP tasks can open HTTPS to any host (exposure trade-off, README lines 162 to 171); no EMR security configuration (P4-F6); no Neptune TLS enforcement parameter (P4-F7); `.meta` and plan files are local; rollback revisions are outside state (S6-11); stdout and stderr may interleave out of order in a combined script log (S6-12); `compute.reachable = false` is a hard-coded literal (P8-17), and it still prints `false` after the 2026-11-18 run in which the service answered (section 9.1; the comment in `outputs.tf` says "accurate as built", which holds only for the default, closed configuration); info items R3-1, R3-2, R3-3 (optional fixes, not made). Bash 3.2 runtime behaviour of the scripts is UNVERIFIED by anyone but the repair agent.
 
 ## 13. Repair round 4 changes (2026-11-13)
 
