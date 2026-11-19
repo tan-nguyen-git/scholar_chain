@@ -1,0 +1,230 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-c-local-scalability-v1
+spec_experiment: C (Spark scalability, local substitute for the blocked cloud elasticity experiment B, spec Phase 15)
+status: authored_not_approved_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: local
+data_class: real_data
+label: SCALABILITY (speedup versus parallelism on ONE machine). NOT cloud elasticity.
+plan: reports/experiments/elasticity-local-plan-v1.md
+related_manifest: experiments/manifests/exp-b-elasticity-v1.yaml (cloud elasticity; blocked, not replaced by this manifest)
+human_decision_basis: "2026-11-19, 'local scalability now, EMR if it unblocks' (relayed by the orchestrator, not read by me from a file)"
+question: >-
+  How does the wall time of one Spark job (scholarchain.spark.AnalyticsMain, S06) change when the number of
+  local task threads N (master=local[N]) is varied on one laptop, with the code, inputs, heap setting
+  and partition settings held fixed? This is a STRONG-scaling measurement (fixed
+  problem size per cohort). It is NOT an elasticity experiment: there is no dynamic scale-out or
+  scale-in, no managed scaling, no cluster, no node start-up and no cloud, and it must never be
+  worded as elasticity or as an EMR result.
+hypothesis: >-
+  H1 (speedup): at both cohort sizes wall time falls as N rises from 1 to 4, with
+  speedup S(N) = T(1) / T(N) above 1.5 at N=4 and efficiency E(N) = S(N) / N falling as N rises
+  (sub-linear). H2 (saturation): beyond about the performance-core count (10) the gain is small or
+  negative (shuffle, disk and memory-bandwidth bound; garbage collection; 4 of 14 cores are
+  efficiency cores), so S(14) is not much above S(8). H3 (size effect): the larger cohort (50k) shows
+  an equal or higher S(N) than the smaller (10k) at the same N, because fixed per-job overhead is a
+  smaller share. H4 (determinism): outputs are multiset-equal across every N for a given cohort; a
+  difference confined to last-digit floating-point values is reported as that class (it was
+  observed before between two local[*] runs of the 10k cohort, see determinism below). These are
+  predictions, not assumed true. A failed hypothesis, a failed or aborted run is a result, is kept
+  and is reported. No production job setting, algorithm or evaluation set is changed to obtain a
+  speedup (law 5).
+input:
+  dataset_id: dblp
+  dataset_version: 2026-11-01
+  selection_rule: >-
+    Same nested source-order cohorts as experiment B (datasets/scale-cohorts/dblp-2026-11-01/README.md).
+    Only 10,000 and 50,000 publications.
+  cohorts:
+    - id: scale-10k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz
+      sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
+      sha256_provenance: read from exp-b; I also recomputed it with shasum on 2026-11-19 and it matched (OBSERVED).
+      declared_sample_size: 10000
+    - id: scale-50k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz
+      sha256: b90612028f006bd4e7534365d2eeb3fd9e8ca9db45f3038b58172a79d213ee68
+      sha256_provenance: copied from exp-b, NOT recomputed by me.
+      declared_sample_size: 50000
+  spark_input:
+    status: NOT_PINNED
+    note: >-
+      The job reads a Hadoop export and entity-resolution assignments produced earlier by local
+      runs. OBSERVED paths (target/phase15-logs/spark-10000-a.log and spark-50000-a.log, arguments of
+      the earlier runs):
+      10k exportRoot=target/phase15-runs/dblp-10000/hadoop-a/hadoop/v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0310-4000-8000-000000000310,
+      assignments=target/phase15-runs/dblp-10000/er/c/cluster-assignments.jsonl;
+      50k exportRoot=target/phase15-runs/dblp-50000/hadoop-a/hadoop/v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0350-4000-8000-000000000350,
+      assignments=target/phase15-runs/dblp-50000/er/c/cluster-assignments.jsonl.
+      These directories are git-ignored (target/) and are not checksummed anywhere I read. Before
+      approval a human or spark-engineer runs a pin command (plan section 3, step P2) over the export
+      files and the assignments file, and the result is pasted into a revision of this manifest.
+      Until then the input is NOT_PINNED and no run starts.
+fixed_settings:
+  program_arguments: >-
+    exportRoot, dataset=dblp, version=2026-11-01, exportRun, assignments, identityPolicy=er-researcher-v1,
+    yearlyFrom=2010, yearlyTo=2025, since=2015 (the same values as the earlier local runs, OBSERVED in
+    the spark-*.log headers), seed not passed (OBSERVED default in AnalyticsMain.scala line 55:
+    20261105), maxIter, pathMaxHops and pathPairs* not passed (code defaults), shufflePartitions NOT
+    passed (so Spark's default applies; ASSUMED to be the Spark default of 200, not read from a log).
+  run_id_per_size: >-
+    One fixed run= value per cohort for every run, a different out= directory per run (the job writes
+    with errorifexists, so every run needs a new, empty out). PROPOSED: 10k
+    run-f15c0000-0610-4000-8000-000000000610, 50k run-f15c0000-0650-4000-8000-000000000650. The same
+    run id keeps provenance fields identical so the multiset comparison is meaningful.
+  code_version_argument: code=<short sha of the recorded production commit>, the same value in every run (not the old literal ef5908e-working-tree-phase15, which names a working tree that no longer exists).
+  jvm: >-
+    sbt launched as in the earlier runs with -J-Xmx8g (OBSERVED, spark-run.sh), which sizes the sbt
+    JVM only. The Spark job runs in a forked JVM (log line 'running (fork)'); build.sbt sets no -Xmx
+    for it (OBSERVED by grep: no Xmx in build.sbt), so its max heap is the JVM default, ASSUMED one
+    quarter of physical memory, about 6 GB. Not measured. Held identical for all runs. Peak resident
+    set size of the earlier runs was 4.8 to 5.8 GB (OBSERVED, /usr/bin/time -l in the logs).
+  java: openjdk 17.0.20.1 (OBSERVED java -version), Spark 4.1.1 (OBSERVED in the log), sbt as launched by Homebrew.
+  production_commit_rule: >-
+    Same as experiment B: the recorded commit is HEAD at run time, the working tree must be clean for
+    modules/, and sbt check must have passed on that commit. Not recorded yet. HEAD at design time was
+    4cbc2a6 (OBSERVED, git rev-parse), no check result recorded here for it.
+  untimed_warmup: one compile (sparkAnalytics/Test/compile) before the first timed run so compilation never falls inside a timed run.
+variables:
+  independent:
+    - parallelism N in master=local[N]
+    - cohort size (10,000 and 50,000)
+  dependent: wall time, derived speedup and efficiency
+  core_grid:
+    values: [1, 2, 4, 8, 14]
+    machine_facts_observed: >-
+      sysctl on 2026-11-19: hw.ncpu 14, hw.physicalcpu 14, performance cores (perflevel0) 10,
+      efficiency cores (perflevel1) 4, hw.memsize 25769803776 bytes (24 GiB), Darwin 24.6.0 arm64,
+      on AC power. Free disk 544 GB (df -g).
+    reasoning: >-
+      Powers of two from the serial baseline (1) up to 8, which stays inside the 10 performance cores,
+      plus 14, the whole machine, equal to what local[*] resolved to in the earlier runs (so N=14 is
+      the continuation of the logged runs). 10 (all performance cores) is an optional extra cell if the
+      human wants the knee located. N above 14 is not run (oversubscription is not scalability).
+      Cores 11 to 14 are efficiency cores, so S(14) mixes two core types; E(14) is reported but is
+      not interpreted as a clean efficiency.
+  repetitions:
+    scale-10k: 2 per cell (10 timed runs)
+    scale-50k: 1 per cell on the required cells N in {4, 8, 14} (3 runs); N in {1, 2} are optional (2 runs) because their time estimate is hours (see estimates)
+  fixed:
+    - code commit, jar and compiled classes
+    - input exports and assignments (same files every run)
+    - program arguments, shufflePartitions (default), seed (default), JVM options, -J-Xmx8g
+    - machine, power (AC), no other heavy process, one sbt JVM at a time
+  run_order: >-
+    Sequential, never concurrent. Within a cohort the cell order is randomized once before the
+    campaign by a recorded seed (PROPOSED seed 20261119) to limit drift (thermal state, caches), the
+    drawn order is written in the run record before the first run. Repetition 2 of every 10k cell
+    runs after repetition 1 of all 10k cells (blocked by repetition, randomized within block).
+    Cohorts are not interleaved: all 10k first, then 50k.
+seed: 20261119 (order randomization only; the job's own seed stays at its default)
+production_commit:
+  sha: RECORDED_AT_APPROVAL_TIME
+  check_log: NOT_RECORDED
+metrics:
+  primary:
+    - spark_context_uptime_ms (the job's own log line 'Successfully stopped SparkContext (Uptime: <n> ms)', OBSERVED to exist in the earlier logs)
+    - wall_seconds (/usr/bin/time -l 'real', includes sbt start-up and JVM start; OBSERVED in earlier logs)
+  derived:
+    - speedup S(N) = T(1) / T(N) per cohort, T = mean of the repetitions kept (range also shown)
+    - efficiency E(N) = S(N) / N
+    - for 50k when N=1 is not run, S is reported relative to T(4) and labelled as such (S4(N) = T(4)/T(N)), never mixed with T(1)-based values
+  resource:
+    - user_and_sys_cpu_seconds, maximum resident set size, involuntary context switches (all from /usr/bin/time -l)
+    - GC time is NOT measured (no GC logging option in the earlier launch; adding -Xlog:gc would change the JVM options, so it is not added unless the human approves it)
+  required_counts: input_records, output_records_per_dataset, rejected_records, invariant_failures and every COUNTER line printed by the job
+  determinism: >-
+    multiset comparison of the analytics/v1 output per dataset between every run and the N=14 run of
+    the same cohort (and, optional, against the earlier reference outputs). Byte checksums are not
+    stable (plan F11 of experiment B). Tool: a tracked equivalent of the scratch Java file
+    target/phase15-logs/cmp/CmpParquet.java (not tracked, OBSERVED). See the plan, section 5.
+  summary: >-
+    Report every run, the range per cell and n. n is 2 per 10k cell and 1 per 50k cell, so no
+    confidence interval is claimed and a difference below the observed repetition spread is not
+    reported as a difference.
+  raw_result_location: >-
+    experiments/raw/scholarchain-exp-c-local-scalability-v1/<run id>/ holds the full log, the time
+    -l block, counters, order record and sha256 of each file, written once. The Spark output
+    directories (0.3 GB at 10k, 2.2 GB at 50k per run, OBSERVED du) stay under
+    target/phase15-runs/dblp-<N>/c-n<N>-r<R>/ (git-ignored) and are identified by their dataset
+    list and row counts, not copied.
+  checksum_rule: sha256 of every raw file at collection; raw files are never edited; failed and aborted runs are kept.
+decision_rules:
+  status: PRE-REGISTERED here before any run, subject to the human's confirmation at approval. Thresholds are conventions, not derived.
+  scales: >-
+    A cohort is called 'scales over the grid' when ALL hold: (a) E(4) >= 0.5 (that is S(4) >= 2);
+    (b) the time ranges of N=1, 2, 4 do not overlap, each larger N faster than the next smaller one
+    (for 50k with only 4, 8 and 14: 4 versus 8 only); (c) no completed run failed the determinism
+    check beyond the floating-point class.
+  limited: S(4) above 1.2 but (a) or (b) not met; or the T(N) ranges of N=8 and N=14 overlap or T(14) exceeds T(8) (saturation).
+  does_not_scale: S(4) at or below 1.2, or T(4) range overlaps T(1) range.
+  size_effect: H3 supported only if S(4) of 50k is higher than the highest S(4) observed for 10k (the range of 10k included); otherwise not claimed.
+  wording_rule: the words elasticity, elastic, scale-out, auto-scaling and EMR are not used for these results except to say they were not measured.
+confounds_stated:
+  - Laptop thermal throttling and power management can slow later runs; mitigated only by randomized order, AC power and the sequential schedule, not removed.
+  - Other processes (spotlight, browser, backups, an IDE) take CPU and memory; the human closes them and the run record notes the load before each run, but this is not controlled.
+  - JVM warm-up and JIT compilation take a larger share at small sizes and at high N.
+  - local[N] limits Spark task threads only. The JVM still sees 14 cores for garbage collection and JIT threads, so N=1 is not truly one core and speedups are, if anything, understated at small N.
+  - Memory is shared by all threads under one heap; more threads mean more concurrent partitions in memory and more GC pressure.
+  - Disk and page-cache effects (shuffle spill, parquet reads and writes of 0.3 to 2.2 GB per run); the first run of a cohort may read a cold cache, later ones a warm cache.
+  - Two earlier identical 10k runs took 585 s and 406 s (OBSERVED, WALL_SECONDS in spark-10000-a/b.log), a spread of about 31 percent between identical settings; a speedup smaller than that spread is not distinguishable from noise with n=2.
+estimates_marked_ESTIMATE:
+  basis: >-
+    OBSERVED wall seconds with local[*] (14 threads): 10k 585 and 406; 50k 1657 and 1759
+    (spark-*-a/b.log, WALL_SECONDS). OBSERVED total CPU seconds (user plus sys, /usr/bin/time -l):
+    10k 930+1211 = 2141 and 770+1201 = 1971; 50k 3827+4307 = 8134 and 3928+4740 = 8668.
+  serial_time_assumption: >-
+    ASSUMPTION for planning only: T(1) is at most the total CPU seconds, so about 2,000 s at 10k and
+    about 8,400 s (2.3 h) at 50k. Sys time is large and may shrink at low N, so this is likely an
+    upper bound; it is not a measurement.
+  per_cell_seconds_ESTIMATE_wall_incl_60s_overhead:
+    scale-10k: {N1: 2060, N2: 1150, N4: 700, N8: 520, N14: 500}
+    scale-50k: {N1: 8450, N2: 4600, N4: 2700, N8: 1950, N14: 1750}
+  totals_ESTIMATE:
+    scale-10k_two_repetitions: "(2060+1150+700+520+500) x 2 = 4930 x 2 = 9860 s = 2.7 h"
+    scale-50k_required_cells_4_8_14: "2700+1950+1750 = 6400 s = 1.8 h"
+    required_total: "9860 + 6400 = 16260 s = 4.5 h, plus about 0.3 h for compile, pins, comparisons = about 4.8 h"
+    scale-50k_optional_cells_1_2: "8450+4600 = 13050 s = 3.6 h"
+    full_total_with_optional: "about 8.4 h"
+  note: all numbers above are estimates built on the stated assumption; none is a measurement.
+stopping_rule:
+  - Do not start until the human approves this manifest by its sha256, with the production commit and a passing check log recorded and the Spark inputs pinned.
+  - Per-run wall limit: abort a 10k run after 3600 s and a 50k run after 14400 s; the aborted run is kept, counted and reported as aborted, not retried silently.
+  - Campaign limit: stop after 12 hours of elapsed campaign time, or at the human's request.
+  - Stop and report on any non-zero job exit, any invariant failure printed by the job, or a determinism mismatch beyond the floating-point class.
+  - Stop if the machine runs on battery, goes to sleep, or the free disk falls below 50 GB.
+  - Stop after the planned runs; at most ONE documented retry per cohort, with a new out directory, never to replace a slower result by a faster one (both are kept).
+  - One sbt JVM at a time; never start a run while another sbt runs on this build.
+failure_handling: >-
+  A failed, aborted or out-of-memory run is a result. Its log is kept and reported with its N. An
+  out-of-memory failure at low N is itself a finding about heap, not something to be fixed by
+  raising -Xmx during the campaign (law 5); the human may approve a new manifest revision.
+cost_limit_usd: 0.0
+cost_limit_basis: >-
+  Nothing is billed: no cloud call, no AWS account, no Bedrock, Anthropic or Voyage use. Local
+  electricity and wear are not priced. A cost limit of 0.0 is therefore a statement of scope: any
+  step that would contact the cloud is outside this manifest and stops the run.
+resource_limits:
+  machine: one laptop, 14 cores, 24 GiB (OBSERVED sysctl)
+  cloud: none
+  cluster_or_instance_change: none (law 6 not triggered; no capacity is created or changed)
+commands:
+  dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-c-local-scalability-v1.yaml
+  dry_validation_note: >-
+    UNVERIFIED that the registered dry validator accepts execution_scope local or this key set; I did not run it and I read nothing under scripts/ for this design. If it rejects the manifest the key set is revised, not the validator. The validator never executes (OBSERVED in the registry text, section 8 of docs/agents.md).
+  per_run: see the template in reports/experiments/elasticity-local-plan-v1.md section 4 (run by spark-engineer under the S06 local single-stage rule, or by the human; not a registered script)
+fixture_versus_real: Real pinned cohorts only. No fixture result is reported under this experiment id.
+relation_to_cloud_experiment: >-
+  Complements and does not replace experiment B. If EMR becomes usable, experiment B stays
+  governed by its own manifest, approval and cost ceiling. Local scalability results are not
+  transferable numbers for EMR (different cores, memory, disk, network, shuffle service, YARN).
+limitations:
+  - One machine, one operating system, one JVM, one day; no statistical claim is possible at n=2 or n=1.
+  - Strong scaling at two fixed sizes only; weak scaling is not measured.
+  - Not elasticity: no dynamic allocation, no scale-in, no managed scaling, no node lifecycle, no cost curve.
+  - Heterogeneous cores (10 performance, 4 efficiency) and a shared heap and disk.
+  - Shuffle partitions are the Spark default and are not tuned per N; the best partition count may differ with N.
+  - The cohorts stop at 50,000 publications; the instructor target of 100,000 works is not covered.
+  - Inputs are not yet pinned; the production commit and check are not yet recorded.
+  - Heap size of the forked JVM is assumed, not measured.
