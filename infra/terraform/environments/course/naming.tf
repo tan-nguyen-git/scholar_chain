@@ -33,6 +33,10 @@ locals {
     role => "${local.name_prefix}-${role}-${var.name_suffix}"
   }
 
+  # Separate EMR log bucket (2026-11-19 human decision): cluster logs only,
+  # not a core config key.
+  emr_log_bucket_name = "${local.name_prefix}-emrlogs-${var.name_suffix}"
+
   # Core config dynamodb.* (eight operational tables) plus the analytics
   # serving table of docs/storage.md section 4.
   #
@@ -165,6 +169,7 @@ locals {
 
   all_names = concat(
     values(local.bucket_names),
+    [local.emr_log_bucket_name],
     values(local.table_names),
     [local.vector_bucket_name, local.ecr_repository_name, local.ecs_cluster_name, local.neptune_cluster_identifier],
     [local.ecs_service_name, local.services_log_group_name, local.states_log_group_name],
@@ -180,7 +185,7 @@ check "resource_names_follow_contract" {
   }
 
   assert {
-    condition     = alltrue([for n in concat(values(local.bucket_names), [local.vector_bucket_name]) : can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", n))])
+    condition     = alltrue([for n in concat(values(local.bucket_names), [local.emr_log_bucket_name, local.vector_bucket_name]) : can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", n))])
     error_message = "A bucket name breaks the core grammar [a-z0-9][a-z0-9.-]{1,61}[a-z0-9]."
   }
 

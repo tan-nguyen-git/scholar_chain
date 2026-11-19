@@ -272,7 +272,7 @@ locals {
       PipelineFailed = {
         Type  = "Fail"
         Error = "PipelineFailed"
-        Cause = "A stage failed or the input was refused; see the run-events record and the EMR step logs under logs/emr/."
+        Cause = "A stage failed or the input was refused; see the run-events record and the EMR step logs in the EMR log bucket under emr/."
       }
     }
   }

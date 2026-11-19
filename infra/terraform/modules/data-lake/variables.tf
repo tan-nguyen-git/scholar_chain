@@ -8,6 +8,24 @@ variable "bucket_names" {
   }
 }
 
+variable "emr_log_bucket_name" {
+  description = "Name of the separate EMR log bucket (naming.tf). EMR cluster logs only; SSE-S3, no encryption-header deny."
+  type        = string
+}
+
+variable "emr_log_bucket_expiration_days" {
+  description = "Days after which objects in the EMR log bucket expire."
+  type        = number
+  # Default 14: logs are read during or just after a run; evidence is copied
+  # into the repository (docs/agent-runs) rather than kept only in S3.
+  default = 14
+
+  validation {
+    condition     = var.emr_log_bucket_expiration_days >= 1 && var.emr_log_bucket_expiration_days <= 365
+    error_message = "emr_log_bucket_expiration_days must be 1 to 365."
+  }
+}
+
 variable "kms_key_arn" {
   description = "ARN of the environment customer-managed KMS key (identity module). Every object is encrypted with it (SSE-KMS)."
   type        = string

@@ -20,8 +20,9 @@ locals {
   partition  = data.aws_partition.current.partition
   account_id = data.aws_caller_identity.current.account_id
 
-  bucket_arns = { for k, n in var.bucket_names : k => "arn:${local.partition}:s3:::${n}" }
-  table_arns  = { for k, n in var.table_names : k => "arn:${local.partition}:dynamodb:${var.region}:${local.account_id}:table/${n}" }
+  emr_log_bucket_arn = "arn:${local.partition}:s3:::${var.emr_log_bucket_name}"
+  bucket_arns        = { for k, n in var.bucket_names : k => "arn:${local.partition}:s3:::${n}" }
+  table_arns         = { for k, n in var.table_names : k => "arn:${local.partition}:dynamodb:${var.region}:${local.account_id}:table/${n}" }
 
   runtime_write_table_arns = [for k in var.runtime_write_table_keys : local.table_arns[k]]
   loader_write_table_arns  = [for k in var.loader_write_table_keys : local.table_arns[k]]

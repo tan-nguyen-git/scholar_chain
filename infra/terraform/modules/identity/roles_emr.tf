@@ -151,6 +151,23 @@ data "aws_iam_policy_document" "emr_instance" {
   }
 
   statement {
+    sid       = "ListEmrLogBucket"
+    actions   = ["s3:ListBucket", "s3:GetBucketLocation"]
+    resources = [local.emr_log_bucket_arn]
+  }
+
+  statement {
+    sid = "WriteEmrLogs"
+    # The EMR log pusher runs on the cluster nodes under the instance profile
+    # (the service role does not push logs; UNVERIFIED, inferred from EMR
+    # behaviour, so only this role is granted). Write only, on the separate
+    # log bucket: no read, no delete. AbortMultipartUpload lets the pusher
+    # clean up a failed multipart upload.
+    actions   = ["s3:PutObject", "s3:AbortMultipartUpload"]
+    resources = ["${local.emr_log_bucket_arn}/*"]
+  }
+
+  statement {
     sid = "DenyWriteToJarsAndEvidence"
     # Round 4 (A3-1, security change): the instance role runs arbitrary job
     # and step code, so it must not rewrite the job jars it runs (artifacts/,

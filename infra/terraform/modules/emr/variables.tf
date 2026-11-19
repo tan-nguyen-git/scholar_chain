@@ -74,12 +74,12 @@ variable "instance_profile_arn" {
 }
 
 variable "log_uri" {
-  description = "S3 URI for cluster logs (curated bucket logs/emr/ prefix)."
+  description = "S3 URI for cluster logs (separate EMR log bucket, emr/<runtime>/ prefix)."
   type        = string
 
   validation {
-    condition     = can(regex("^s3://[a-z0-9][a-z0-9.-]+[a-z0-9]/logs/emr/", var.log_uri))
-    error_message = "log_uri must be under s3://<curated bucket>/logs/emr/."
+    condition     = can(regex("^s3://[a-z0-9][a-z0-9.-]+[a-z0-9]/emr/", var.log_uri))
+    error_message = "log_uri must be under s3://<EMR log bucket>/emr/."
   }
 }
 

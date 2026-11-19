@@ -28,6 +28,11 @@ variable "bucket_names" {
   }
 }
 
+variable "emr_log_bucket_name" {
+  description = "Name of the separate EMR log bucket (naming.tf). The EMR instance role may write only to it for cluster logs."
+  type        = string
+}
+
 variable "table_names" {
   description = "DynamoDB table names keyed by logical role (the eight core operational tables plus analytics)."
   type        = map(string)

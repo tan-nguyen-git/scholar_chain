@@ -54,6 +54,7 @@ module "identity" {
   region      = var.region
 
   bucket_names             = local.bucket_names
+  emr_log_bucket_name      = local.emr_log_bucket_name
   table_names              = local.table_names
   runtime_write_table_keys = local.runtime_write_table_keys
   loader_write_table_keys  = local.loader_write_table_keys
@@ -101,10 +102,11 @@ module "identity" {
 module "data_lake" {
   source = "../../modules/data-lake"
 
-  bucket_names      = local.bucket_names
-  kms_key_arn       = module.identity.kms_key_arn
-  versioning_status = var.bucket_versioning
-  force_destroy     = var.cleanup_mode
+  bucket_names        = local.bucket_names
+  emr_log_bucket_name = local.emr_log_bucket_name
+  kms_key_arn         = module.identity.kms_key_arn
+  versioning_status   = var.bucket_versioning
+  force_destroy       = var.cleanup_mode
 }
 
 module "dynamodb" {
@@ -157,7 +159,7 @@ module "vectors" {
 # ------------------------------------------------------------ step a3: EMR
 # Spec module 5. Two ephemeral clusters, one per job runtime, both off by
 # default. Private application subnet, the a1 EMR roles, the a1 batch group as
-# an extra group on every node, logs to the curated bucket logs/emr/ prefix.
+# an extra group on every node, logs to the separate EMR log bucket (emr/<runtime>/ prefix).
 
 # EMR node volumes are encrypted at rest through the account's EBS default
 # encryption (AWS-managed key) only if the account setting is on (not managed
@@ -209,7 +211,7 @@ module "emr" {
   additional_security_group_ids = [module.network.security_group_ids["batch"]]
   service_role_arn              = module.identity.role_arns["emr_service"]
   instance_profile_arn          = module.identity.emr_instance_profile_arn
-  log_uri                       = "s3://${module.data_lake.bucket_names["curated"]}/logs/emr/${each.key}/"
+  log_uri                       = "s3://${module.data_lake.emr_log_bucket_name}/emr/${each.key}/"
 
   primary_instance_type = var.emr_instance_type
   core_instance_type    = var.emr_instance_type
