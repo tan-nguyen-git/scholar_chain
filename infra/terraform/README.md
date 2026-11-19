@@ -279,6 +279,18 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   mapreduce cluster (`["Hadoop"]`, `emr-7.13.0`) is unchanged and has not been
   created yet. Observation: RunJobFlow reached EMR request validation, so the
   Organizations policy did not block EMR at that point (inference, not proof).
+- Note 2026-11-19 (third attempt, after the VPC tag fix): EMR passed the
+  `emr-service` endpoint step, then cluster `j-050855112D883IXN38LU` went
+  TERMINATED_WITH_ERRORS in about 50 seconds with `VALIDATION_ERROR: Service
+  role ... has insufficient EC2 permissions`. CloudTrail (read by the human;
+  ordering unknown) showed `ec2:DescribePrefixLists` denied for the service
+  role, which AmazonEMRServicePolicy_v2 (v6) does not include. Change: one
+  inline read-only statement `ec2:DescribePrefixLists` on `*` (no resource-level
+  support) in `modules/identity/roles_emr.tf`. That this denial causes the
+  error is inferred, not proven. Open observation: `ListProfileAssociations`
+  AccessDenied (probably route53profiles, not EC2) was also recorded. It is not
+  shown to be fatal and NO Route 53 permission was added. It is the first
+  suspect if the next attempt still reports insufficient permissions.
 - Capacity: 1 primary + 1 core `m5.xlarge` by default
   (`emr_core_instance_count`, hard maximum 4 core nodes by validation),
   on-demand, no task group. Managed scaling applies to the spark cluster only
@@ -752,6 +764,15 @@ the services desired count still off by default.
   only endpoints requested with the tag and Name `emr-service-vpce`. The tag is
   also what lets it use the tagged app subnets and EMR security groups for that
   call. The human reviews the plan.
+
+- EMR service role `ec2:DescribePrefixLists` (2026-11-19, security change):
+  added as an inline statement on `*` to the role
+  `scholarchain-course-emr-service` because CloudTrail showed it denied and the
+  AWS managed policy lacks it. Read-only, no resource-level support, so `*`.
+  The cause of "insufficient EC2 permissions" is inferred, not proven. Open
+  observation: `route53profiles:ListProfileAssociations` (probable) AccessDenied
+  in the same trail; not shown to be fatal; not granted. First suspect if the
+  next attempt still fails on permissions.
 
 - D1 (IAM-1): the optional deployment role can reach the runtime role's data
   access and the three injected secret values INDIRECTLY, by registering a task

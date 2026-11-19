@@ -51,6 +51,31 @@ resource "aws_iam_role_policy" "emr_service_passrole" {
   policy = data.aws_iam_policy_document.emr_service_passrole.json
 }
 
+# Observed 2026-11-19 (third EMR creation attempt): the cluster ended
+# TERMINATED_WITH_ERRORS with "Service role ... has insufficient EC2
+# permissions". CloudTrail (ElasticMapReduceSession) recorded
+# ec2:DescribePrefixLists denied for this role: "no identity-based policy
+# allows the ec2:DescribePrefixLists action". The AWS managed policy
+# AmazonEMRServicePolicy_v2 (v6) does not include that action. This is the one
+# read-only action added. EC2 Describe actions do not support resource-level
+# permissions, so Resource "*" is the only form that works. That this denial is
+# the cause of the error is inferred, not proven. The Route 53 Profiles denial
+# (ListProfileAssociations) seen in the same trail is deliberately NOT granted:
+# it is not shown to be fatal.
+data "aws_iam_policy_document" "emr_service_describe_prefix_lists" {
+  statement {
+    sid       = "DescribePrefixLists"
+    actions   = ["ec2:DescribePrefixLists"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "emr_service_describe_prefix_lists" {
+  name   = "describe-prefix-lists"
+  role   = aws_iam_role.emr_service.id
+  policy = data.aws_iam_policy_document.emr_service_describe_prefix_lists.json
+}
+
 # ------------------------------------------------------------- instance role
 
 data "aws_iam_policy_document" "ec2_trust" {
