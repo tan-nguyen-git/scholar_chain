@@ -264,6 +264,21 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
 - Two clusters, because the build pins two runtimes: the hadoop job jar on
   `emr-7.13.0` (Hadoop 3.4.2) and the spark job jar on `emr-spark-8.1.0`
   (Spark 4.1.1, Scala 2.13). One cluster cannot carry two release labels.
+- Note 2026-11-19 (first EMR creation attempt, human's apply of the Stage 0
+  smoke plan): the apply created the S3 endpoint policy update, the EMR
+  instance role policy update, the elasticmapreduce interface endpoint and the
+  three EMR security groups, then failed on `module.emr["spark"].aws_emr_cluster.this[0]`
+  with `RunJobFlow ... ValidationException: Specified application: Hadoop is
+  invalid.` The spark cluster passed `["Hadoop", "Spark"]` for
+  `emr-spark-8.1.0`. Change: the spark applications are now the root variable
+  `emr_spark_applications`, default `["Spark"]` ("Spark" is the accepted name,
+  confirmed by `aws emr describe-release-label` (observed 2026-11-19, human: the
+  release lists AmazonCloudWatchAgent, JupyterEnterpriseGateway, Livy, Spark;
+  Hadoop is not listed); cluster creation itself is still unproven past request
+  validation; `aws emr list-clusters --active` returned 0 clusters). The
+  mapreduce cluster (`["Hadoop"]`, `emr-7.13.0`) is unchanged and has not been
+  created yet. Observation: RunJobFlow reached EMR request validation, so the
+  Organizations policy did not block EMR at that point (inference, not proof).
 - Capacity: 1 primary + 1 core `m5.xlarge` by default
   (`emr_core_instance_count`, hard maximum 4 core nodes by validation),
   on-demand, no task group. Managed scaling applies to the spark cluster only

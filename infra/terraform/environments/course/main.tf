@@ -184,7 +184,7 @@ locals {
     spark = {
       enabled       = var.enable_emr_spark
       release_label = var.emr_spark_release_label
-      applications  = ["Hadoop", "Spark"]
+      applications  = var.emr_spark_applications # see variables.tf: Hadoop was rejected for emr-spark-8.1.0 (2026-11-19)
       managed_scaling = {
         min_units = var.emr_managed_scaling_min
         max_units = var.emr_managed_scaling_max

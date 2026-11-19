@@ -429,6 +429,26 @@ variable "emr_spark_release_label" {
   default = "emr-spark-8.1.0"
 }
 
+variable "emr_spark_applications" {
+  description = "EMR applications of the spark cluster (names as the release label accepts them)."
+  type        = list(string)
+  # Default ["Spark"]. Observed 2026-11-19 (first RunJobFlow, human's apply):
+  # "ValidationException: Specified application: Hadoop is invalid." for release
+  # emr-spark-8.1.0 with applications [Hadoop, Spark]. Observed 2026-11-19 (human,
+  # read-only `aws emr describe-release-label --release-label emr-spark-8.1.0
+  # --region us-east-2 --query 'Applications[].Name' --output text`): the release
+  # lists AmazonCloudWatchAgent, JupyterEnterpriseGateway, Livy, Spark (Hadoop is
+  # not in the list). The validation below still allows only Hadoop and Spark; it
+  # does not allow AmazonCloudWatchAgent, JupyterEnterpriseGateway or Livy, which
+  # we do not use.
+  default = ["Spark"]
+
+  validation {
+    condition     = length(var.emr_spark_applications) >= 1 && alltrue([for a in var.emr_spark_applications : contains(["Hadoop", "Spark"], a)])
+    error_message = "emr_spark_applications may contain only Hadoop and Spark."
+  }
+}
+
 variable "emr_instance_type" {
   description = "Instance type of every EMR node (primary and core)."
   type        = string
