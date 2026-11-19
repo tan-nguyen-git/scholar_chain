@@ -238,6 +238,8 @@ Which statements of the older text remain true (checked against `variables.tf`, 
 
 What is stale: "NOT REACHABLE AS BUILT" in this file and in `infra/terraform/README.md` (line 326 and others), and the `reachable = false` literal in `infra/terraform/environments/course/outputs.tf`. The Terraform README and `outputs.tf` are infra-engineer's, so they are reported, not edited here.
 
+EMR attempt of 2026-11-19: the Stage 0 smoke of the cloud elasticity experiment failed and no EMR node started. The cause is NOT established: an earlier explanation (an Organizations policy blocks EMR) was retracted on 2026-11-19, because it came from a simulation run without a Region context. Record, with its limits: [emr-elasticity-attempt-2026-11.md](emr-elasticity-attempt-2026-11.md).
+
 Cost readings of 2026-11-18, human-read and unverified: AWS month to date USD 0.49 (partial, billing lags, no Fargate line yet), Anthropic USD 0.02 (console), Voyage reported free (not observed).
 
 ## 10. Human actions before the first apply
