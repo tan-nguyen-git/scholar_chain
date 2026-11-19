@@ -161,7 +161,7 @@ trap 'sc_on_err "$?" "$LINENO" "$BASH_COMMAND"' ERR
 
 # Phase 13 repair round 1 (T1-M3, human decision D1): the shared AWS CLI and
 # Terraform bounds (connect 10 s, read 30 s per attempt; reads such as
-# describe-execution, describe-cluster, list-instance-groups and head-object
+# describe-execution, describe-cluster, list-instances and head-object
 # at most 3 attempts; s3 cp and stepfunctions start-execution 1 attempt; AWS
 # behaviour UNVERIFIED offline). Every `aws` call below goes through its
 # aws() function. The wait for the execution stays bounded by
@@ -422,8 +422,19 @@ sc_ok
 
 # --------------------------------------------------------- 5 baseline capacity
 sc_step 5 baseline-capacity
-SC_GROUPS="$(aws emr list-instance-groups --cluster-id "$SC_CLUSTER_ID" --output json |
-  jq -r '.InstanceGroups[] | "\(.InstanceGroupType) \(.RequestedInstanceCount) \(.InstanceType)"')"
+# `aws emr list-instance-groups` is not in this AWS CLI (observed live:
+# "Found invalid choice"), so the same facts come from list-instances, one
+# call per group type. One line per active instance: "<TYPE> 1 <instance type>".
+# Active = AWAITING_FULFILLMENT, PROVISIONING, BOOTSTRAPPING, RUNNING (the CLI
+# default), so this counts live instances, not the requested count.
+SC_GROUPS=""
+for SC_GT in MASTER CORE TASK; do
+  SC_GROUPS_PART="$(aws emr list-instances --cluster-id "$SC_CLUSTER_ID" --instance-group-types "$SC_GT" --output json |
+    jq -r --arg t "$SC_GT" '.Instances[]? | "\($t) 1 \(.InstanceType)"')"
+  if [ -n "$SC_GROUPS_PART" ]; then
+    SC_GROUPS="${SC_GROUPS:+${SC_GROUPS}$'\n'}${SC_GROUPS_PART}"
+  fi
+done
 printf '%s\n' "$SC_GROUPS"
 SC_CORE_COUNT="$(printf '%s\n' "$SC_GROUPS" | awk '$1 == "CORE" { n += $2 } END { print n + 0 }')"
 SC_TASK_GROUPS="$(printf '%s\n' "$SC_GROUPS" | awk '$1 == "TASK" { n += 1 } END { print n + 0 }')"
