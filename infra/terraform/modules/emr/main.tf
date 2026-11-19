@@ -82,9 +82,9 @@ locals {
   sg_names        = ["primary", "core", "service-access"]
 }
 
-# EMR-managed security groups. EMR adds the rules it needs between them when
-# the cluster starts; Terraform defines none, so it does not fight EMR over
-# them. revoke_rules_on_delete lets a destroy remove groups that reference
+# EMR-managed security groups. EMR adds its INGRESS rules between them when
+# the cluster starts; Terraform defines no ingress and no inline egress, so it
+# does not fight EMR. Egress is added as separate rule resources below. revoke_rules_on_delete lets a destroy remove groups that reference
 # each other. Tagged so AmazonEMRServicePolicy_v2 (a1 service role) may use
 # them.
 resource "aws_security_group" "emr" {
@@ -103,8 +103,88 @@ resource "aws_security_group" "emr" {
   }
 }
 
+# Egress rules (2026-11-19). Terraform's aws_security_group removes the AWS
+# default allow-all egress rule when no egress is declared, and for CUSTOM
+# managed groups EMR adds the standard inbound rules but NOT the outbound
+# rules (https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-man-sec-groups.html,
+# read by the orchestrator 2026-11-19). Observed: the cluster launched the
+# primary instance and then ended with "VALIDATION_ERROR: The security group
+# sg-... for the master instance i-... does not have any egress rule".
+# Separate aws_vpc_security_group_egress_rule resources are used (not inline
+# egress blocks) because EMR manages the groups' ingress rules and the group
+# resource ignores ingress and egress changes. None of these rules opens
+# 0.0.0.0/0; every destination is the VPC CIDR or a group in the VPC.
+# Destroy order: a rule depends on its group, so rules go before groups. EMR's
+# own ingress rules are not managed here (revoke_rules_on_delete covers them).
+#
+#   primary, core:
+#     - all protocols to the VPC CIDR: Spark/Hadoop traffic between primary
+#       and core (the page requires all TCP/UDP between them, which the
+#       default allow-all would give), the service-access group, and the
+#       interface endpoint ENIs (EMR service endpoint, elasticmapreduce), all
+#       inside the VPC.
+#     - TCP 443 to the service-access group: the documented minimum (S3 over
+#       https; for emr-spark-8.x also the cluster manager through the VPC
+#       endpoint). REDUNDANT with the CIDR rule, kept so the documented
+#       minimum is explicit.
+#     - TCP 9443 to the service-access group: documented minimum for the
+#       primary group on 5.30.0 to 7.x (the mapreduce cluster, emr-7.13.0).
+#       Also redundant with the CIDR rule. Applied to the primary group only;
+#       harmless for the spark cluster.
+#     - S3 and DynamoDB over the gateway endpoints: NOT added here. The shared
+#       "batch" group (modules/network, attached to every node as an
+#       additional group) already allows 443 to the S3 and DynamoDB prefix
+#       lists and to the interface endpoint group. Security groups are
+#       additive, so a duplicate would add nothing.
+#   service-access: all protocols to the VPC CIDR, so that every EMR group has
+#     at least one egress rule.
+locals {
+  # (group, rule) pairs; the key is "<group>/<rule>".
+  emr_cidr_egress_groups = ["primary", "core", "service-access"]
+  emr_sa_443_groups      = ["primary", "core"]
+}
+
+resource "aws_vpc_security_group_egress_rule" "vpc_all" {
+  for_each = var.enabled ? toset(local.emr_cidr_egress_groups) : toset([])
+
+  security_group_id = aws_security_group.emr[each.key].id
+  description       = "All protocols inside the VPC (cluster traffic, service access group, interface endpoints); no internet"
+  ip_protocol       = "-1"
+  cidr_ipv4         = var.vpc_cidr_block
+}
+
+resource "aws_vpc_security_group_egress_rule" "to_service_access_443" {
+  for_each = var.enabled ? toset(local.emr_sa_443_groups) : toset([])
+
+  security_group_id            = aws_security_group.emr[each.key].id
+  description                  = "TCP 443 to the service access group (documented EMR minimum; redundant with the VPC CIDR rule)"
+  ip_protocol                  = "tcp"
+  from_port                    = 443
+  to_port                      = 443
+  referenced_security_group_id = aws_security_group.emr["service-access"].id
+}
+
+resource "aws_vpc_security_group_egress_rule" "primary_to_service_access_9443" {
+  count = var.enabled ? 1 : 0
+
+  security_group_id            = aws_security_group.emr["primary"].id
+  description                  = "TCP 9443 to the service access group (documented minimum for EMR 5.30 to 7.x; redundant with the VPC CIDR rule)"
+  ip_protocol                  = "tcp"
+  from_port                    = 9443
+  to_port                      = 9443
+  referenced_security_group_id = aws_security_group.emr["service-access"].id
+}
+
 resource "aws_emr_cluster" "this" {
   count = var.enabled ? 1 : 0
+
+  # The EMR validation requires an egress rule on every managed group, so the
+  # cluster must not start before the rules exist.
+  depends_on = [
+    aws_vpc_security_group_egress_rule.vpc_all,
+    aws_vpc_security_group_egress_rule.to_service_access_443,
+    aws_vpc_security_group_egress_rule.primary_to_service_access_9443,
+  ]
 
   name          = var.cluster_name
   release_label = var.release_label

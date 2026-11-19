@@ -204,6 +204,7 @@ module "emr" {
   applications  = each.value.applications
 
   vpc_id                        = module.network.vpc_id
+  vpc_cidr_block                = var.vpc_cidr
   subnet_id                     = module.network.app_subnet_ids[0]
   additional_security_group_ids = [module.network.security_group_ids["batch"]]
   service_role_arn              = module.identity.role_arns["emr_service"]

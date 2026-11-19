@@ -53,6 +53,11 @@ variable "vpc_id" {
   type        = string
 }
 
+variable "vpc_cidr_block" {
+  description = "CIDR of the VPC. The EMR-managed security groups get egress to it (never 0.0.0.0/0)."
+  type        = string
+}
+
 variable "additional_security_group_ids" {
   description = "Extra security groups for every node (the a1 batch group: egress to the gateway endpoints, the interface endpoints and Neptune)."
   type        = list(string)

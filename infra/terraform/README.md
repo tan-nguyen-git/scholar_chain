@@ -317,6 +317,32 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   `route53profiles:ListProfileAssociations` (read-only, on `*`) is now granted
   by a second inline policy in `modules/identity/roles_emr.tf`. Cause still
   inferred, not proven; the next CloudTrail lookup decides.
+- Note 2026-11-19 (EGRESS RULES, observed then reasoned): with the cluster tag
+  in place the cluster launched the primary instance and then terminated with
+  `VALIDATION_ERROR: The security group sg-... for the master instance i-...
+  does not have any egress rule` (reported after about 32 minutes). Cause:
+  Terraform's `aws_security_group` removes the default allow-all egress rule
+  when none is declared (the plan showed `egress = []`), and for custom managed
+  groups EMR adds the standard inbound rules but not the outbound rules
+  (https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-man-sec-groups.html,
+  read by the orchestrator in a browser 2026-11-19; I did not fetch it). Change
+  (`modules/emr/main.tf`, new variable `vpc_cidr_block`): separate
+  `aws_vpc_security_group_egress_rule` resources, no inline egress. Primary and
+  core: all protocols to the VPC CIDR, TCP 443 to the service-access group;
+  primary also TCP 9443 to the service-access group (documented minimum for
+  5.30 to 7.x); service-access: all protocols to the VPC CIDR. The 443 and 9443
+  rules are redundant with the CIDR rule and kept so the documented minimum is
+  explicit. No rule opens 0.0.0.0/0. S3 and DynamoDB gateway traffic is not
+  duplicated: the shared `batch` group, attached to every node, already allows
+  443 to both prefix lists and to the interface endpoint group. The cluster
+  `depends_on` the rules. Accepted residuals: all-protocol egress inside the
+  VPC is wider than the documented minimum (it is what Spark needs between
+  nodes, and the default groups allow more); the service-access group is on
+  EMR's own service endpoint for 8.x releases and that endpoint needs inbound
+  443 from the VPC CIDR, which EMR adds itself (observed in earlier runs). Our
+  own `elasticmapreduce` interface endpoint duplicates EMR's; recommendation
+  only, not changed here. Not yet applied; the effect is unproven until a
+  cluster starts.
 - Capacity: 1 primary + 1 core `m5.xlarge` by default
   (`emr_core_instance_count`, hard maximum 4 core nodes by validation),
   on-demand, no task group. Managed scaling applies to the spark cluster only
