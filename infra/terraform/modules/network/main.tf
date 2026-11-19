@@ -198,6 +198,26 @@ data "aws_iam_policy_document" "s3_endpoint" {
       resources = var.aws_owned_s3_read_arns
     }
   }
+
+  # EMR system logs bucket (AWS page of 2026-11-18, s3:Put* when cluster
+  # logging is enabled). Perimeter only: it lets the write reach the AWS-owned
+  # bucket, which the account-perimeter statement excludes. It grants no
+  # identity permission. Whether the node signs this write with the instance
+  # role (which then has no matching IAM allow) or AWS writes it with its own
+  # credentials is UNVERIFIED offline; no instance-role statement is added.
+  dynamic "statement" {
+    for_each = length(var.aws_owned_s3_write_arns) > 0 ? [1] : []
+    content {
+      sid    = "AwsOwnedEmrLogsWrite"
+      effect = "Allow"
+      principals {
+        type        = "*"
+        identifiers = ["*"]
+      }
+      actions   = ["s3:Put*"]
+      resources = var.aws_owned_s3_write_arns
+    }
+  }
 }
 
 resource "aws_vpc_endpoint" "s3" {

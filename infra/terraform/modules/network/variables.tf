@@ -58,6 +58,17 @@ variable "aws_owned_s3_read_arns" {
   default = []
 }
 
+variable "aws_owned_s3_write_arns" {
+  description = "ARNs of AWS-owned S3 objects that EMR nodes must WRITE through the S3 gateway endpoint (the EMR system logs bucket). Kept apart from the read list. Built in the environment from the Region."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for a in var.aws_owned_s3_write_arns : can(regex("^arn:aws[a-z-]*:s3:::[a-z0-9][a-z0-9.-]+[a-z0-9]/\\*$", a))])
+    error_message = "Each aws_owned_s3_write_arns entry must be arn:<partition>:s3:::<bucket>/* (no wildcard in the bucket name)."
+  }
+}
+
 variable "runtime_ingress_cidrs" {
   description = "IPv4 CIDRs allowed to reach the runtime task on runtime_ingress_port (plain HTTP). Each must be a /32 single address."
   type        = list(string)

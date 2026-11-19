@@ -39,6 +39,7 @@ module "network" {
   az_count                    = var.az_count
   interface_endpoint_services = distinct(concat(var.interface_endpoint_services, local.emr_interface_endpoints))
   aws_owned_s3_read_arns      = local.aws_owned_s3_read_arns_merged
+  aws_owned_s3_write_arns     = local.aws_owned_s3_write_arns
 
   # Phase 15 route (a): empty by default, so the runtime group stays closed.
   runtime_ingress_cidrs = var.services_ingress_cidrs

@@ -10,6 +10,15 @@ variable "region" {
     condition     = can(regex("^[a-z]{2}(-gov)?-[a-z]+-[0-9]$", var.region))
     error_message = "region must look like us-east-2."
   }
+
+  # The AWS-owned EMR bucket names in naming.tf (aws157-instance-data-*,
+  # aws157-logs-prod-*) were checked against the AWS page (read in a browser by
+  # the orchestrator on 2026-11-18) for us-east-2 only and
+  # differ in other regions. Widen this list only after re-verifying them.
+  validation {
+    condition     = contains(["us-east-2"], var.region)
+    error_message = "region must be us-east-2: the AWS-owned EMR bucket names in naming.tf were checked against the AWS page (read in a browser by the orchestrator on 2026-11-18) for that Region only."
+  }
 }
 
 variable "environment" {

@@ -131,10 +131,36 @@ locals {
   # and adds missing buckets through var.aws_owned_s3_read_arns_extra. The
   # merged list feeds the endpoint policy AND the EMR instance role (main.tf,
   # local.aws_owned_s3_read_arns_merged; repair 2, A-R3).
+  #
+  # 2026-11-18: the last three entries were added after the orchestrator read
+  # https://docs.aws.amazon.com/emr/latest/ManagementGuide/private-subnet-iampolicy.html
+  # ("Sample policies for private subnets that access Amazon S3") in a browser,
+  # for EMR 8.x in a private subnet in us-east-2 with logging. They are GetObject
+  # buckets: the EMR repository, and the EMR 8.0.0+ / EMR Spark 8.0.0+ instance
+  # data buckets. The instance-data names are REGION-SPECIFIC and differ by
+  # region (for example ap-southeast-2 uses aws157-instance-data-bucket-0-prod-
+  # ap-southeast-2 and -1), and the logs bucket in us-east-1 has no region
+  # suffix. This project uses us-east-2 only; variables.tf restricts var.region
+  # to us-east-2 so another region cannot silently use these names. The first
+  # two entries (ECR layers, <region>.elasticmapreduce) are NOT on that page and
+  # are kept (ECR layers for the services image, EMR artifacts for the step
+  # runner); that they are needed or sufficient is UNVERIFIED.
   aws_owned_s3_read_arns = [
     "arn:aws:s3:::prod-${var.region}-starport-layer-bucket/*",
     "arn:aws:s3:::${var.region}.elasticmapreduce/*",
     "arn:aws:s3:::al2023-repos-${var.region}-de612dc2/*",
+    "arn:aws:s3:::repo.${var.region}.emr.amazonaws.com/*",
+    "arn:aws:s3:::aws157-instance-data-0-prod-${var.region}/*",
+    "arn:aws:s3:::aws157-instance-data-1-prod-${var.region}/*",
+  ]
+
+  # EMR system logs bucket, write only (same AWS page, 2026-11-18: s3:Put* when
+  # cluster logging is enabled). Kept apart from the read list on purpose; it
+  # feeds the S3 gateway endpoint policy only (main.tf, network module). The
+  # persistent application UI bucket (prod.<region>.appinfo.src) is not added:
+  # that feature is not used.
+  aws_owned_s3_write_arns = [
+    "arn:aws:s3:::aws157-logs-prod-${var.region}/*",
   ]
 
   all_names = concat(

@@ -60,9 +60,25 @@ start the services (repair 1, F6).
    `kms:Decrypt` alone is enough, and whether the vector bucket's
    `aws:PrincipalAccount` deny affects it, against AWS documentation (human
    decision D11; UNVERIFIED). Otherwise set `vector_sse_type = "AES256"`.
-2. Before the first EMR enable: check the AWS-owned bucket list in `naming.tf`
-   (ECR layers, `<region>.elasticmapreduce`, the AL2023 repository) against the
-   AWS page on EMR in private subnets for EMR 7.x and AL2023, and add any missing
+2. Before the first EMR enable: the AWS-owned bucket list in `naming.tf` was
+   checked on 2026-11-18 by the orchestrator, in a browser, against
+   https://docs.aws.amazon.com/emr/latest/ManagementGuide/private-subnet-iampolicy.html
+   (EMR 8.x, private subnet, us-east-2, logging on). The list now holds the
+   AL2023 repository, `repo.<region>.emr.amazonaws.com`, and
+   `aws157-instance-data-0-prod-<region>` and `-1` (all GetObject), plus a
+   separate write-only entry, `aws157-logs-prod-<region>` (`s3:Put*`), which
+   feeds the S3 endpoint policy only (statement `AwsOwnedEmrLogsWrite`). Not
+   added: `prod.<region>.appinfo.src`, the persistent application UI bucket
+   (feature not used). Still UNVERIFIED: the ECR layer bucket
+   (`prod-<region>-starport-layer-bucket`) and `<region>.elasticmapreduce` are in
+   our list but NOT on that page; they were kept (ECR layers for the services
+   image, EMR artifacts for the step runner), and that they are needed or
+   sufficient is unverified. Also UNVERIFIED: whether the node writes the logs
+   bucket with the instance role (then the role would lack an allow) or AWS
+   writes it with its own credentials; no instance-role write was added. The
+   bucket names are region-specific (ap-southeast-2 differs), so `region` is
+   restricted to `us-east-2` in `variables.tf`. The first real EMR enable is
+   still the test. Add any further missing
    bucket through `aws_owned_s3_read_arns_extra` with the source recorded
    (repair 1, N3; a missing bucket would make node bootstrap fail and bill for
    the failed cluster). The merged list feeds both the S3 gateway endpoint
@@ -175,7 +191,10 @@ plan sha256 is still checked.
   public, app and data route tables; DynamoDB through a free gateway endpoint on
   the public and app route tables. The two GATEWAY endpoint policies admit only
   this account's resources plus a short list of AWS-owned read-only buckets (ECR
-  layers, EMR and Amazon Linux repositories). Optional INTERFACE endpoints
+  layers, EMR and Amazon Linux repositories, EMR instance data; list checked
+  against the AWS page on 2026-11-18, see "Human actions before the first
+  apply" item 2) and one write-only AWS-owned bucket (EMR system logs, S3
+  endpoint only). Optional INTERFACE endpoints
   (`elasticmapreduce`, and any the human adds) carry no endpoint policy, so AWS's
   default full-access policy applies to them (round 4, A3-6; recorded, not
   changed: a restrictive policy could break service-principal calls, UNVERIFIED
@@ -694,6 +713,13 @@ the services desired count still off by default.
   as is because Step Functions logging needs it. The human may choose to split
   the statement later, keeping the delivery actions on `*` and scoping
   `PutResourcePolicy`. The policy is unchanged.
+
+- EMR AWS-owned bucket list (2026-11-18): checked against the AWS page (read in
+  a browser by the orchestrator on 2026-11-18) for us-east-2 / EMR 8.x. Residual UNVERIFIED: the ECR
+  layer and `<region>.elasticmapreduce` buckets are not on that page; who signs
+  the system-logs write (instance role or AWS) is unknown, so the instance role
+  has no write to it; `AwsOwnedEmrLogsWrite` uses a wildcard principal and
+  `s3:Put*` as on the page. The first EMR enable is the real test.
 
 - D1 (IAM-1): the optional deployment role can reach the runtime role's data
   access and the three injected secret values INDIRECTLY, by registering a task
