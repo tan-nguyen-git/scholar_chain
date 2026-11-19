@@ -291,6 +291,28 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   AccessDenied (probably route53profiles, not EC2) was also recorded. It is not
   shown to be fatal and NO Route 53 permission was added. It is the first
   suspect if the next attempt still reports insufficient permissions.
+- Note 2026-11-19 (ROOT CAUSE, observed then reasoned): the clusters ended
+  `VALIDATION_ERROR: Service role ... has insufficient EC2 permissions`
+  because `aws_emr_cluster` lacked the user tag
+  `for-use-with-amazon-emr-managed-policies = true`. The AWS documentation
+  (https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-managed-iam-policies.html,
+  read by the orchestrator 2026-11-19) says that with the v2 managed policies
+  (AmazonEMRServicePolicy_v2, attached to our service role) the cluster must
+  be provisioned with that tag, which EMR propagates to ENIs, instances,
+  volumes and launch templates; subnets and any supplied security groups must
+  be tagged (they are), and the VPC too when EMR creates default groups (it is
+  tagged). Evidence: a CLI cluster with our service role, instance profile,
+  private app subnet and `--tags for-use-with-amazon-emr-managed-policies=true`
+  passed validation and reached STARTING (`j-0135296327WSDCGARG71`, "Provisioning
+  Amazon EC2 capacity"; the final outcome of that test was still pending when
+  written). Change: `modules/emr/main.tf` merges the existing local
+  `emr_managed_tag` into the cluster `tags`. The resource is shared, so the
+  tag covers the mapreduce and the spark cluster. The earlier hypotheses
+  (Organizations policy, IAM timing, `DescribePrefixLists`,
+  `ListProfileAssociations`) were not the cause. The two read-only inline
+  policies added for them (describe-prefix-lists, list-profile-associations)
+  were added on a wrong diagnosis; they are harmless and may be removed in a
+  later cleanup (not removed now).
   Update 2026-11-19: in the second attempt it was the only denied call, so
   `route53profiles:ListProfileAssociations` (read-only, on `*`) is now granted
   by a second inline policy in `modules/identity/roles_emr.tf`. Cause still
@@ -789,7 +811,10 @@ the services desired count still off by default.
   support are UNVERIFIED offline. The cause is inferred, not proven. The next
   CloudTrail lookup decides whether more is needed. The earlier
   `DescribePrefixLists` statement is kept (EMR was seen calling it in the first
-  attempt). Human acceptance required.
+  attempt). Human acceptance required. SUPERSEDED 2026-11-19: both inline
+  statements were added on a wrong diagnosis. The root cause was the missing
+  cluster tag (see "EMR placement", note "ROOT CAUSE"). They are read-only and
+  harmless and may be removed in a later cleanup; not removed now.
 
 - D1 (IAM-1): the optional deployment role can reach the runtime role's data
   access and the three injected secret values INDIRECTLY, by registering a task

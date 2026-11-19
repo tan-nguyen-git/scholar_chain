@@ -150,7 +150,16 @@ resource "aws_emr_cluster" "this" {
     }
   }
 
-  tags = { Name = var.cluster_name, Runtime = var.runtime }
+  # Root cause fix (2026-11-19). With the v2 managed policies
+  # (AmazonEMRServicePolicy_v2 on the service role) the CLUSTER itself must
+  # carry the user tag for-use-with-amazon-emr-managed-policies = true. EMR
+  # propagates it to the ENIs, instances, volumes and launch templates it
+  # creates. Without it the cluster ended TERMINATED_WITH_ERRORS with
+  # "VALIDATION_ERROR: Service role ... has insufficient EC2 permissions".
+  # The tag is the local emr_managed_tag defined above. This resource serves
+  # both runtimes (mapreduce and spark), so the tag applies to both.
+  # Source: https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-managed-iam-policies.html
+  tags = merge(local.emr_managed_tag, { Name = var.cluster_name, Runtime = var.runtime })
 
   lifecycle {
     # Phase 15: with managed scaling EMR changes the core instance count at
