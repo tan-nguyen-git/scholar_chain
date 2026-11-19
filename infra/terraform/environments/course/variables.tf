@@ -478,7 +478,7 @@ variable "emr_core_instance_count" {
 }
 
 variable "emr_managed_scaling_min" {
-  description = "Experiment B: managed scaling minimum, core instances, spark cluster only."
+  description = "Experiment B: managed scaling minimum, core instances, spark cluster only. min equal to max means a FIXED window with no scaling policy (EMR rejects max equal to min, 2026-11-19: 'The specified max capacity must be greater than min capacity')."
   type        = number
   # Default 1: baseline capacity for experiment A (1 primary + 1 core).
   default = 1
@@ -490,7 +490,7 @@ variable "emr_managed_scaling_min" {
 }
 
 variable "emr_managed_scaling_max" {
-  description = "Experiment B: managed scaling maximum, core instances, spark cluster only (hard maximum 4)."
+  description = "Experiment B: managed scaling maximum, core instances, spark cluster only (hard maximum 4). A policy is created only when max is greater than min; max equal to min creates none (fixed size)."
   type        = number
   # Default 3: 1 primary + 3 core = 4 nodes, about USD 0.96 per hour at the
   # peak (UNVERIFIED price, USD 0.24 per node-hour). Expected, not observed:

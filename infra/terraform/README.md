@@ -349,6 +349,22 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   (min 1, max 3 core nodes by default); the mapreduce cluster is fixed. A
   1 -> 3 -> 1 scaling cycle is an expectation, not an observed result, and
   needs the Spark job to request more than one core node's capacity.
+- Managed scaling policy (2026-11-19): the first Terraform-created cluster
+  (`j-0492987LTCEYPBGM3ZZ`, emr-spark-8.1.0, 1 primary +
+  1 core, private subnet) was created in 4m16s and reached the ready state.
+  Then `aws_emr_managed_scaling_policy.this[0]` failed with `ValidationException:
+  Invalid configuration for managed scaling. The specified max capacity must be
+  greater than min capacity.` (min = max = 1). Change: the policy is created only
+  when the cluster is enabled AND max is strictly greater than min; min equal to
+  max now means no policy and the cluster stays at `emr_core_instance_count`.
+  The precondition (starting count within min..max) stays on the policy. How to
+  run a window:
+  - FIXED window: `TF_VAR_emr_managed_scaling_min=1 TF_VAR_emr_managed_scaling_max=1`
+    (no policy; 1 primary + 1 core).
+  - SCALED window: min 1, max 3 (the defaults); the policy is created and the
+    core group may grow to 3.
+  In a FIXED window with `emr_core_instance_count` other than min, the starting
+  count is simply the fixed size; keep min = max = the intended count.
 - No Spot: neither runtime resumes a failed stage or step, so a reclaimed node
   fails the run and costs a rerun.
 - Hadoop entry point (F4, open for hadoop-engineer): the state machine runs

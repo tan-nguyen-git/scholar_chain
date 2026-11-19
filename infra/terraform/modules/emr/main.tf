@@ -56,8 +56,18 @@
 # exists, so maximum_core_capacity_units equals the maximum (no task group, no
 # Spot). The environment root sets it for the spark cluster only. The
 # precondition keeps the starting core count inside the scaling limits.
+#
+# EMR rejects a policy whose maximum equals its minimum. Observed 2026-11-19
+# (first Terraform-created cluster, which reached the ready state):
+#   ValidationException: Invalid configuration for managed scaling. The
+#   specified max capacity must be greater than min capacity.
+# So a policy exists only when max_units > min_units. With min_units equal to
+# max_units the cluster runs at its fixed size (core_instance_count) with no
+# managed scaling; that is how a FIXED window is expressed. Nothing else in
+# the repository references this resource (outputs, alarms), so the guard is
+# local to this count.
 resource "aws_emr_managed_scaling_policy" "this" {
-  count = var.enabled && var.managed_scaling != null ? 1 : 0
+  count = var.enabled && var.managed_scaling != null ? (var.managed_scaling.max_units > var.managed_scaling.min_units ? 1 : 0) : 0
 
   lifecycle {
     precondition {

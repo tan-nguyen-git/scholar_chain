@@ -114,7 +114,7 @@ variable "core_instance_count" {
 }
 
 variable "managed_scaling" {
-  description = "EMR managed scaling limits in instances (core group only, on-demand). null creates no policy."
+  description = "EMR managed scaling limits in instances (core group only, on-demand). null creates no policy. min_units equal to max_units also creates no policy (fixed size = core_instance_count), because EMR rejects max equal to min (2026-11-19: 'Invalid configuration for managed scaling. The specified max capacity must be greater than min capacity.'). A policy is created only when max_units > min_units."
   type = object({
     min_units = number
     max_units = number
