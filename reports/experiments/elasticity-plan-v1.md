@@ -222,16 +222,108 @@ OBSERVED: `scripts/run-experiment.sh` reads `metrics.runs_per_size` (line 286, a
 
 ### Pipeline specs and remaining pre-approval items (recorded 2026-11-18)
 
-OBSERVED: infra-engineer authored `scripts/pipeline-specs/exp-b-spark-10000.json` and `scripts/pipeline-specs/exp-b-spark-50000.json`. They differ only in cohort paths and export run id. UPDATED 2026-11-18: the earlier "728 bytes each" and "no executor settings" statements are stale (I did not measure the current size and do not state one); the specs now carry the executor, dynamic-allocation and partition settings listed in section 2. The manifest references these paths. Their sha256 fields remain explicit placeholders (`NOT_PINNED_PLACEHOLDER`), because both specs still hold `code=REPLACE_WITH_HEAD_GIT_SHA`.
+OBSERVED: infra-engineer authored `scripts/pipeline-specs/exp-b-spark-10000.json` and `scripts/pipeline-specs/exp-b-spark-50000.json`. They differ only in cohort paths and export run id. UPDATED 2026-11-18: the earlier "728 bytes each" and "no executor settings" statements are stale (I did not measure the current size and do not state one); the specs now carry the executor, dynamic-allocation and partition settings listed in section 2. The manifest references these paths. UPDATED 2026-11-19: the spec sha256 fields are now pinned in the manifest (see the list below).
 
-Remaining before the manifest can be approved:
+Remaining before the manifest can be approved (revised 2026-11-19):
 
 1. Executor, partition and dynamic-allocation settings: DONE in the specs, reasons recorded in section 2 and in the manifest (all assumptions).
-2. The `code=` value: the human sets it, using the parent commit of the spec commit.
-3. EMR role access to the `experiments/elasticity-v1/` input and output prefixes (and the `scratch/spark-checkpoint/` checkpoint prefix): UNVERIFIED.
-4. Commit the final specs, run `scripts/check.sh` (test-engineer, S12) on that commit, record the SHA and log path in the manifest (replacing `PLACEHOLDER_COMMIT_NOT_CHOSEN` and `PLACEHOLDER_CHECK_LOG_NOT_RECORDED`), pin the spec sha256 values, then the human approves the manifest by its sha256.
-5. Spark input checksums or object counts and byte totals (`NOT_PINNED`), and the human upload to the curated bucket (not done).
-6. `SC_OPS_EMR_CORE_BASELINE=3` for the SCALED window (human decision).
+2. The `code=` value: DONE. Both specs carry `code=a4d6099cecddd65354e55385475716c2ed3522b8` (reported by the orchestrator; I OBSERVED it in the 10k spec only). Both spec sha256 values are PINNED in the manifest (computed by the orchestrator with shasum after commit 3d8269c, relayed to me): 10k `9369f8c0752707e1f4d4dd19aa51e530d129420094caec90c0cca59af57d57f8`, 50k `99c6ccf5e031c94a4a0d8c7d8e97fa7ed4a33d44c3feb873ecef68d72f06dbd9`. Any later edit of a spec invalidates the pin.
+3. EMR role access to the `experiments/elasticity-v1/` input and output prefixes (and the `scratch/spark-checkpoint/` checkpoint prefix), and completeness of the S3 allow-list (the ECR layer and `<region>.elasticmapreduce` entries are not on the AWS page): UNVERIFIED. The Stage 0 smoke (section 9) is the first test.
+4. Production commit RULE (replaces the old "record the SHA of a spec commit" step): a manifest cannot name the hash of the commit that contains it. The production commit is the commit that contains the approved manifest, that is HEAD at run time (`plan.sh` pins it as the image tag, `run-bounded-pipeline.sh` keys the jar by it). It is recorded in the run record at approval time. The Scala code is identical to base commit a4d6099, whose full check passed (`target/phase15-logs/check-13.log`, relayed: check.sh OK exit=0, 3367 tests, 0 failed, 4 canceled AWS-gated, 96 script tests). Commit 3d8269c changes no Scala (relayed). The human confirms before approval that nothing under `modules/` differs from a4d6099. The human then approves the manifest by its sha256; the sha256 changed with this revision and must be approved after it (the orchestrator computes it).
+5. Spark input checksums or object counts and byte totals (`NOT_PINNED`), and the human upload to the curated bucket (not done). Section 9 covers the 10k upload for the smoke only.
+6. `SC_OPS_EMR_CORE_BASELINE=3` for the SCALED window (human decision). Not needed for the smoke (core count 1).
+7. Stage 0 smoke (section 9): PROPOSED, needs human confirmation of its ceiling. Its result does not approve the full experiment.
+
+## 9. Stage 0, smoke step (10k, FIXED, one cluster window)
+
+Status: PROPOSAL written 2026-11-19 by experiment-engineer. Nothing here was run. Status stays `authored_not_approved_not_run`. It approves nothing. Labels: OBSERVED means a fact relayed as observed by the orchestrator or read from a file by me and said so; ASSUMED means not observed. Every price is an UNVERIFIED list-price assumption.
+
+Purpose. One 10k Spark step on a FIXED one-core cluster, to learn whether EMR creation, the S3 allow-list, the jar and `AnalyticsMain` in cluster mode on `s3://` URIs work, before the USD 8.0 experiment is approved. It measures no elasticity. It is a result in its own right, kept and reported whatever happens (failed runs are kept).
+
+Unknowns the smoke tests (ASSUMED, none observed): EMR accepts managed scaling with min = max = 1; the S3 allow-list is complete (ECR layer and `<region>.elasticmapreduce` entries are not on the AWS page); the node or AWS signs the system-logs write; `AnalyticsMain` runs in YARN cluster mode on `s3://` URIs (never run on a cluster); EMR creation is allowed in this account at all (an Organizations policy denied EMR on 2026-11-15).
+
+Pre-checks already done (OBSERVED by the orchestrator, 2026-11-18/19):
+- `aws emr list-clusters --active`: 0 clusters.
+- Release label `emr-spark-8.1.0` exists.
+- EC2 On-Demand standard vCPU quota 16 (L-1216C47A); the smoke needs 8 vCPU (2 x m5.xlarge, 4 vCPU each; ASSUMED m5.xlarge = 4 vCPU).
+- Full check passed on a4d6099 (`target/phase15-logs/check-13.log`, exit 0). Commit 3d8269c adds only the Terraform S3 allow-list change (independent review APPROVE-WITH-NOTES, `terraform fmt -check` and `validate` passing) and fills `code=` in both specs.
+- Spec sha256 pinned in the manifest (section 8).
+- Independent infra-engineer feasibility review (read-only, reasoned from code, nothing run).
+
+### Cost ceiling for the smoke (PROPOSAL, needs human confirmation)
+
+Unit prices from section 4 (UNVERIFIED): 2 nodes x USD 0.24 = 0.48 per hour; EMR interface endpoint 0.02 per hour; EBS about 2 x 0.009 = 0.018 per hour. Total about USD 0.52 per hour while the window is open (rounded up from 0.518).
+
+Worst-case duration: up to 0.5 h waiting for WAITING (the abort rule), plus up to 40 min step (`--timeout-seconds 2400`; a timeout does not stop the step, so this bound is the human's), plus 15 min to tear down and verify. 0.5 + 0.667 + 0.25 = 1.417 h. 1.417 x 0.52 = about USD 0.74.
+Allowance for S3 and KMS requests, upload, and small reads: USD 0.15 (ASSUMPTION; the 10k inputs are about 160 MB, ASSUMED from local `du`, and uploads into S3 are not billed per byte).
+Worst case = 0.74 + 0.15 = about USD 0.89, ceiling PROPOSED USD 1.00 (rounded up, margin for unchecked prices). The central guess of USD 0.25 to 0.40 (infra-engineer, unverified prices) is a guess, not a basis for approval.
+
+Human stop at USD 0.75 computed (node-hours x price): 0.75 / 0.52 = about 1.44 h after the apply. At that elapsed time, tear down, even if the step still runs. The endpoint keeps billing (about USD 0.02 per hour) until both enable flags are false and applied.
+
+The smoke ceiling counts inside the USD 25 total and is in addition to, not a part of, the USD 8.0 experiment ceiling. The human re-reads the ledger totals before approving, as for the full experiment (stopping rule: stop if the combined total reaches USD 15). Law 6: this run creates cloud capacity (one cluster, 1 primary + 1 core) and needs human approval with this estimate before it starts.
+
+### Ordered human-run steps (one command at a time; paste each output)
+
+No key, profile value or account id in any paste. Account and profile come from the environment variable names already set (`AWS_PROFILE`, `TF_VAR_allowed_account_ids`, `SC_OPS_AWS_REGION`). `<...>` values are read by the human from Terraform outputs.
+
+Step 1. Commit and clean tree. Commit the manifest and this plan. Read `git rev-parse HEAD`; that is the production commit (rule in section 8 item 4), recorded in the run record. Check `git status` is clean. Check that nothing under `modules/` differs from a4d6099 (`git diff --stat a4d6099 HEAD -- modules`, expected empty). If a Scala file differs, STOP: a new full check is needed.
+
+Step 2. Approval. The human approves the manifest by its new sha256 (computed by the orchestrator) and approves the smoke ceiling (USD 1.00 worst case, human stop USD 0.75), or sets different numbers. The approval is recorded in chat. Only after this does anything below start. The 10k and 50k spec hash values in the manifest are checked against the files once more: `shasum -a 256` on both spec files must match section 8 item 2 and the manifest.
+
+Step 3. Ledger. Re-read the AWS billing page, Budgets, Anthropic and Voyage usage, and give the totals for a ledger row. Stop if the combined total is at or above USD 15.
+
+Step 4. Input upload, 10k only, dry run first. The spec reads (OBSERVED in the 10k spec): `s3://<curated>/experiments/elasticity-v1/in/10000/hadoop/v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0310-4000-8000-000000000310` and `s3://<curated>/experiments/elasticity-v1/in/10000/er/c/cluster-assignments.jsonl`. Local sources (OBSERVED present by listing on 2026-11-19): `target/phase15-runs/dblp-10000/hadoop-export-b/hadoop/` (contains `v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0310-4000-8000-000000000310`, about 7.9 MB by `du -sk`; 69 files counted across the hadoop tree and `er/c` together, so the hadoop-only count is lower and the human counts it) and `target/phase15-runs/dblp-10000/er/c/cluster-assignments.jsonl` (only this file of `er/c` is read by the spec, so only it is uploaded). Run from the project root, one command at a time, `<curated>` read from Terraform outputs:
+ a. `aws s3 cp target/phase15-runs/dblp-10000/hadoop-export-b/hadoop s3://<curated>/experiments/elasticity-v1/in/10000/hadoop --recursive --dryrun` and read the list (expected: the export tree only).
+ b. The same command without `--dryrun`.
+ c. `aws s3 cp target/phase15-runs/dblp-10000/er/c/cluster-assignments.jsonl s3://<curated>/experiments/elasticity-v1/in/10000/er/c/cluster-assignments.jsonl --dryrun`, then without `--dryrun`.
+ d. Verify: `aws s3 ls s3://<curated>/experiments/elasticity-v1/in/10000/ --recursive --summarize`, paste the object count and byte total, and compare with `find target/phase15-runs/dblp-10000/hadoop-export-b/hadoop -type f | wc -l` (plus 1 for the assignments file) and the local byte total. Compare the sha256 of one sample file against the local file (download that one object to a scratch directory, `shasum -a 256` both). Only this prefix (10000) is uploaded; no 50k input. The 10k export is about 7.9 MB but the assignments file is large (the er/c directory is about 150 MB; ASSUMED the file is most of it), so confirm its byte size before the upload.
+ Whether the exact S3 key layout matches what `AnalyticsMain` expects is ASSUMED from the spec; the smoke tests it.
+
+Step 5. TF_VAR set. Re-export every earlier non-default `TF_VAR_*` (otherwise the plan shows unrelated diffs), then one at a time: `export TF_VAR_enable_emr_spark=true`, `export TF_VAR_enable_emr_mapreduce=false`, `export TF_VAR_emr_core_instance_count=1`, `export TF_VAR_emr_managed_scaling_min=1`, `export TF_VAR_emr_managed_scaling_max=1`, optionally `export TF_VAR_emr_idle_timeout_seconds=600`. Check with `env | grep '^TF_VAR_' | sed 's/=.*//'` (names only, no values).
+
+Step 6. Plan, `scripts/plan.sh` (deploy-engineer or the human). `plan.sh` forces the image tag to HEAD. Review checklist (expected counts are reasoned from code, NOT observed; the plan has not been run):
+ - Adds about 8: 3 EMR security groups, the cluster, the managed scaling policy, the `elasticmapreduce` interface endpoint, 2 observability alarms.
+ - 1 in-place update: the dashboard.
+ - 2 in-place security updates from commit 3d8269c: the S3 endpoint policy and the EMR instance role policy.
+ - 0 destroy, 0 replace.
+ - SECURITY-CHANGE and HIGH-COST lines for the cluster and the endpoint.
+ STOP and ask the orchestrator on anything else (any destroy or replace, any resource not in this list, a count that differs, the Neptune or mapreduce resources, an image tag change that recreates services).
+
+Step 7. Apply by the human only, outside agent sessions. Record the apply time (UTC); the billing clock and the 1.44 h stop clock start here. Then `aws emr list-clusters --active` and `aws emr describe-cluster --cluster-id <id>` until WAITING. If the cluster is not WAITING within 30 minutes, go to failure class A and tear down.
+
+Step 8. Run the step (deploy-engineer under S15, or the human): `scripts/run-bounded-pipeline.sh --phase spark --pipeline-spec scripts/pipeline-specs/exp-b-spark-10000.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size 10000 --run-id <new uuid4> --i-acknowledge-the-usd-25-budget --timeout-seconds 2400`, with `TF_VAR_allowed_account_ids` and the profile set. The script builds and uploads the jar keyed by HEAD if absent (`sbt packageJobs`; one sbt at a time, check with `ps -axo pid,command | grep "[j]ava.*sbt"` first), starts a Step Functions execution and polls every 30 s. It never stops the step and never tears down the cluster; a timeout does not stop the step. The cluster is already WAITING (the script needs WAITING or RUNNING). Paste the exit code and the `target/pipeline-runs/<run id>-spark.json` path. Exit codes 1, 6, 7: stop, report; on 7 tell the human at once.
+
+Step 9. Evidence (read-only commands, run before teardown, paste unedited; experiment-engineer files them under `experiments/raw/scholarchain-exp-b-elasticity-v1/<run id>/` with sha256, never edited):
+ - `aws emr describe-cluster --cluster-id <id>` (Timeline, state, state-change reason)
+ - `aws emr list-steps --cluster-id <id>` and `aws emr describe-step --cluster-id <id> --step-id <step id>` (Timeline Creation, Start, End; failure details)
+ - `aws emr list-instance-groups --cluster-id <id>` and `aws emr list-instances --cluster-id <id>` (per-instance timelines; expect 1 primary, 1 core, and no change in core count)
+ - `aws stepfunctions describe-execution --execution-arn <arn>` (status, start and stop dates)
+ - `aws s3 ls s3://<curated>/experiments/elasticity-v1/out/10000/ --recursive --summarize` (one listing)
+ - the EMR logs prefix listing: `aws s3 ls s3://<logs bucket or prefix>/<cluster id>/ --recursive` (one listing; step stderr and stdout are under `steps/`, read only the failing step when needed)
+
+Step 10. Teardown (always, pass or fail, at the latest at the 1.44 h stop). `export TF_VAR_enable_emr_spark=false`, then `scripts/plan.sh`. Review that only the cluster, the managed scaling policy, the EMR instance role policy addition if tied to the flag, the 3 security groups, the interface endpoint and the 2 alarms go (reasoned from code, not observed; the human decides on anything else; the two in-place security updates from commit 3d8269c are not tied to the flag and are expected to stay). Apply by the human. Record the teardown time. Then check: `aws emr list-clusters --active` returns no cluster, and `aws ec2 describe-vpc-endpoints` (read-only) shows no EMR interface endpoint. If either remains, stay on the stop rule and report at once.
+
+Step 11. Computed cost. From the cluster timeline: node-hours x 0.24, plus 0.02 per hour of endpoint, plus EBS; label it computed. The next day read Cost Explorer by service and add a ledger row (human-owned file).
+
+### Pass and fail criteria
+
+The smoke passes only if all hold, each shown by pasted output:
+1. The cluster reached WAITING (describe-cluster Timeline).
+2. The EMR step is COMPLETED, and the Step Functions execution is SUCCEEDED (EMR names its state COMPLETED, and the script reports its own status; both are recorded).
+3. Outputs exist under `out/10000/run=<run id>/`, with the expected tables. The expected table set is the local 10k output's 259 datasets (F11); the human lists the prefix and compares the dataset count. The multiset comparison with the local run is NOT part of the smoke pass (it needs downloads); it is optional.
+4. `target/pipeline-runs/<run id>-spark.json` exists and the exit code is 0.
+5. Teardown verified (Step 10).
+A pass means only that the path works on one 10k step. It says nothing about elasticity, speed or cost at scale, and it does NOT by itself approve the full experiment: the manifest is approved separately by sha256 and cost, and the SCALED window and the 50k cells need their own human approval (law 6).
+
+Failure classes, each result kept and reported (no workaround, no change to production code, specs or policy, law 5):
+- A. Cluster creation refused, or no WAITING within 30 minutes (Organizations policy, quota, bootstrap hang, min = max scaling rejected, private-subnet or endpoint networking). Record `describe-cluster` state-change reason and Timeline. Tear down at once. If EMR rejects min = max, the route is an infra-engineer change (variable to disable the policy), not an edit by me. If EMR is denied, the experiment ends as a reported blocker.
+- B. Access denied on S3 (input read, output write, checkpoint, jar, logs, or the system-logs write). Record the error text from the step logs. The allow-list or role is infra-engineer's artifact; tear down and route to infra-engineer through the orchestrator.
+- C. Entry point failure (`AnalyticsMain` not run in cluster mode on `s3://`, argument parse error, class or jar not found, out-of-memory). Record the step stderr. Route to spark-engineer through the orchestrator. Tear down.
+- D. Timeout (the script's 2400 s wait ends and the step is still running). The step keeps running and billing. The human decides: wait until the 1.44 h stop at most, then tear down (teardown ends the cluster and the step). Record as timeout, not as failure of the code.
+- E. Step succeeded but outputs are missing or incomplete. Record the listing, call it a failure, route to spark-engineer.
+Any other failure: stop, tear down, report with the evidence.
+
+A retry needs a new human decision, a new run id, and stays inside the smoke ceiling (USD 1.00 includes at most the one cluster window; a second window needs a new approval).
 
 ### Hook events and disclosures (rule 4)
 

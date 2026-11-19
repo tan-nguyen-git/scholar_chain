@@ -51,24 +51,28 @@ input:
     status: not_done
     verification: human pastes object count, byte total and the sha256 of one sample file against the local file
   pipeline_specs:
-    status: authored_not_pinned
+    status: pinned_2026-11-19
+    pin_provenance: >-
+      The two sha256 values below were computed by the orchestrator with
+      shasum on 2026-11-19, after commit 3d8269c, with code= filled, and
+      relayed to me. I did not compute them (I cannot run commands). Any later
+      edit of either spec invalidates the pin: the manifest must be revised
+      and re-approved. I read the 10k spec with the Read tool on 2026-11-19
+      and OBSERVED code=a4d6099cecddd65354e55385475716c2ed3522b8 in it; I did
+      not re-read the 50k spec for this revision.
     owners: spark-engineer (spark arguments, fixed executor and partition settings, now present in the specs), infra-engineer (authored the spec files and S3 paths)
     files:
       - id: scale-10k
         path: scripts/pipeline-specs/exp-b-spark-10000.json
-        sha256: NOT_PINNED_PLACEHOLDER
+        sha256: 9369f8c0752707e1f4d4dd19aa51e530d129420094caec90c0cca59af57d57f8
       - id: scale-50k
         path: scripts/pipeline-specs/exp-b-spark-50000.json
-        sha256: NOT_PINNED_PLACEHOLDER
-    not_pinned_reason: >-
-      OBSERVED 2026-11-18 (read with the Read tool, both files): both files
-      still contain code=REPLACE_WITH_HEAD_GIT_SHA, and the placeholders
-      @SPARK_JAR@, @CURATED@ and @RUN_ID@ (the last three are filled by the
-      pipeline script, not by the human). The files now carry executor,
-      partition and dynamic-allocation settings, listed in
-      spark_settings_observed below. A hash taken while REPLACE_WITH_ remains
-      would be wrong after the human edit. The sha256 values are pinned only
-      after the gate spec_gate_before_approval is done.
+        sha256: 99c6ccf5e031c94a4a0d8c7d8e97fa7ed4a33d44c3feb873ecef68d72f06dbd9
+    placeholders_remaining: >-
+      code= is filled (a4d6099cecddd65354e55385475716c2ed3522b8, the commit
+      whose full check passed). The placeholders @SPARK_JAR@, @CURATED@ and
+      @RUN_ID@ remain by design and are filled by the pipeline script.
+      Superseded 2026-11-19: the 2026-11-18 not_pinned_reason (code=REPLACE_WITH_HEAD_GIT_SHA still present).
     spark_settings_observed: >-
       OBSERVED in both specs, identical except for cohort paths and export run
       id: --deploy-mode cluster; --driver-memory 2g; --driver-cores 1;
@@ -96,8 +100,8 @@ input:
       settings are used in the FIXED and SCALED windows, so only the cluster
       maximum varies.
     spec_gate_before_approval:
-      - Before approval the human replaces code=REPLACE_WITH_HEAD_GIT_SHA in BOTH specs with the 40-hex commit SHA that is the parent of the commit that contains the edited specs.
-      - Then both spec sha256 values are pinned in the files list above by a manifest revision.
+      - DONE 2026-11-19 (reported by the orchestrator, not done by me): code= in both specs is a4d6099cecddd65354e55385475716c2ed3522b8, the parent of commit 3d8269c, which contains the edited specs.
+      - DONE 2026-11-19: both spec sha256 values are pinned in the files list above by this manifest revision.
       - The run must not start while any REPLACE_WITH string remains in either spec.
       - "Human-run check, plain text, not run by experiment-engineer: grep -c REPLACE_WITH scripts/pipeline-specs/exp-b-spark-10000.json scripts/pipeline-specs/exp-b-spark-50000.json (expected output: both files report 0)."
     note: >-
@@ -123,23 +127,40 @@ variables:
     cold-start effects; this is a stated limitation.
 seed: not_recorded_see_pipeline_specs
 production_commit:
-  sha: PLACEHOLDER_COMMIT_NOT_CHOSEN
-  check_log: PLACEHOLDER_CHECK_LOG_NOT_RECORDED
+  sha: RECORDED_IN_THE_RUN_RECORD_AT_APPROVAL_TIME
+  rule: >-
+    A manifest cannot name the hash of the commit that contains it. The
+    production commit is the commit that contains this manifest, that is HEAD
+    at run time (the commit scripts/plan.sh pins as the image tag and
+    scripts/run-bounded-pipeline.sh keys the job jar by). The human commits the
+    approved manifest, reads that HEAD, and it is recorded in the run record at
+    approval time. It is not guessed here. The manifest is not runnable until
+    that record exists (law 2).
+  base_sha: a4d6099cecddd65354e55385475716c2ed3522b8
+  check_log: target/phase15-logs/check-13.log
+  scala_code_equivalence: >-
+    As relayed by the orchestrator, not re-verified by me: the Scala code at
+    HEAD is identical to a4d6099. Commit 3d8269c changes no Scala (it adds the
+    Terraform S3 allow-list change and sets code= in both specs), and the
+    manifest and plan commit changes only experiments/** and reports/**. The
+    full check on a4d6099 therefore covers the Scala code that runs. This is
+    an equivalence argument, not a check run on HEAD; the human may require
+    git diff a4d6099 HEAD to show no change under modules/ before approval.
   known_check_evidence: >-
     As relayed by the orchestrator, not re-read by me: the full check passed on
-    commit 0feb5ae (target/phase15-logs/check-12.log, EXIT=0 observed by the
-    orchestrator, 96 script tests, sbt gates, 4 canceled AWS-gated tests).
-    This is NOT recorded as the production commit: the human chooses the
-    commit, and any later commit (including the spec edit commit required by
-    spec_gate_before_approval) makes that check stale for the new HEAD, so a
-    check on the chosen commit is still needed. Cloud-run evidence record
-    (relayed, not read by me): target/phase15-logs/cloud-run-2026-11-18-evidence.md.
+    base commit a4d6099 (target/phase15-logs/check-13.log: check.sh OK exit=0,
+    3367 tests across nine suites, 0 failed, 4 canceled AWS-gated storage
+    tests, 96 script tests, marker rewritten 00:22). Earlier, on 0feb5ae,
+    target/phase15-logs/check-12.log passed; it is superseded. Independent
+    review of commit 3d8269c (Terraform only): APPROVE-WITH-NOTES, with
+    terraform fmt -check and validate observed passing (relayed). Cloud-run
+    evidence record (relayed, not read by me):
+    target/phase15-logs/cloud-run-2026-11-18-evidence.md.
   requirement: >-
-    The human has not chosen the production commit (decision 6, 2026-11-18).
-    This is an explicit placeholder, not a SHA. A manifest revision must replace
-    it with the commit under test and the log path of a passing scripts/check.sh
-    run on that commit. While the placeholder stands the manifest is not
-    runnable (experiment-engineer law 2) and the human must not approve it.
+    Before approval the human confirms that HEAD is the commit containing this
+    manifest, that the working tree is clean, and that nothing under modules/
+    differs from a4d6099. If any Scala changes, a new full check on that
+    commit is required and this block must be revised.
 commands:
   dry_validation: scripts/run-experiment.sh --manifest experiments/manifests/exp-b-elasticity-v1.yaml
   execution_note: >-
@@ -252,4 +273,4 @@ limitations:
   - Scale-out depends on the Spark job requesting more than one node's capacity; a missing scale-out is "none under this configuration", not a statement about managed scaling in general.
   - Computed cost uses unchecked list prices; billing lags.
   - Not covered here: the service, Neptune, ECS, the Hadoop stage on EMR, queue-based scaling.
-  - Blocked before any run, see the plan section 7 and the report of this work order: production commit and passing check, pipeline specs, pinned Spark inputs, upload, script registration state, SC_OPS_EMR_CORE_BASELINE, EMR approval by AWS.
+  - Blocked before any run, see the plan section 7 and 8 (revised 2026-11-19): production commit recorded at approval (rule in production_commit), pinned Spark inputs, upload, script registration state, SC_OPS_EMR_CORE_BASELINE, EMR approval by AWS. Specs are pinned and code= is filled. A Stage 0 smoke step (plan section 9) is proposed before the full experiment; its result does not approve the full experiment.
