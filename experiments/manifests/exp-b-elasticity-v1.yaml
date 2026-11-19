@@ -64,7 +64,7 @@ input:
     files:
       - id: scale-10k
         path: scripts/pipeline-specs/exp-b-spark-10000.json
-        sha256: 9369f8c0752707e1f4d4dd19aa51e530d129420094caec90c0cca59af57d57f8
+        sha256: eae134548e854b0a06052517806a003db838e36e541f792fa9429a2127433960
       - id: scale-50k
         path: scripts/pipeline-specs/exp-b-spark-50000.json
         sha256: 99c6ccf5e031c94a4a0d8c7d8e97fa7ed4a33d44c3feb873ecef68d72f06dbd9
@@ -106,6 +106,38 @@ input:
       - "Human-run check, plain text, not run by experiment-engineer: grep -c REPLACE_WITH scripts/pipeline-specs/exp-b-spark-10000.json scripts/pipeline-specs/exp-b-spark-50000.json (expected output: both files report 0)."
     note: >-
       Identical in both windows (OBSERVED, see spark_settings_observed).
+    revision_2026_11_19_scale_10k_memory: >-
+      Revision note, 2026-11-19. This is a change to the 10k spec only. The
+      50k spec entry and its sha256 are unchanged. No approval is claimed by
+      this note: the changed manifest and spec need a new human approval.
+      OBSERVED (reported to me by the orchestrator, I did not run these):
+      the first Stage 0 attempt failed with an application failure on a 2g
+      driver; a local reproduction ended in OutOfMemoryError at 2g, 3g and 4g
+      driver memory without disabling broadcast joins; 3g passed locally with
+      broadcast disabled. OBSERVED by me with shasum -a 256 on 2026-11-19: the
+      10k spec is now eae134548e854b0a06052517806a003db838e36e541f792fa9429a2127433960
+      (previous 9369f8c0752707e1f4d4dd19aa51e530d129420094caec90c0cca59af57d57f8).
+      Changes reported by infra-engineer in the 10k spec: driver memory 2g to
+      4g; spark.sql.autoBroadcastJoinThreshold=-1 added; dynamicAllocation
+      minExecutors and initialExecutors 2 to 1; maxExecutors 6 to 2. I did not
+      diff the spec contents myself beyond the checksum. The values in
+      spark_settings_observed above describe the earlier spec and still hold
+      for the 50k spec only; they are no longer true of the 10k spec.
+      INFERRED, not measured: cloud YARN fit arithmetic is driver 4g plus 512m
+      overhead = 4608 MiB, executor 3g plus 1g overhead = 4096 MiB, total
+      8704 MiB, against a node limit of about 12288 MiB that is UNVERIFIED. A
+      second executor cannot fit, hence min and initial 1 and max 2. The 10k
+      spec is the Stage 0 baseline only (10k, fixed 1 core); maxExecutors
+      must be revisited before any scaled window. Because the 10k and 50k
+      settings now differ, the earlier assumption "same settings in the FIXED
+      and SCALED windows" holds only within one scale, not across scales.
+    revision_2026_11_19_emr_log_bucket: >-
+      Revision note, 2026-11-19. OBSERVED: the first Stage 0 attempt left no
+      logs. Cluster step logs are now sent to a separate EMR log bucket named
+      scholarchain-course-emrlogs-<suffix>, with server access logging on
+      (per recent commits 9922cab and b12d8bd, reported by the orchestrator;
+      I did not inspect the Terraform). This is a diagnostic change only. It
+      does not change any decision rule, grid, scope or cost limit.
 variables:
   independent:
     - input size (10,000 and 50,000 publications)
@@ -271,6 +303,7 @@ limitations:
   - The cohorts stop at 50,000 publications; the 100,000 target is not covered.
   - EMR creation, the emr-spark-8.1.0 label as a usable release, min equal to max managed scaling, private-subnet networking and cluster-mode input reads from S3 are unproven; any of them can end the experiment.
   - Scale-out depends on the Spark job requesting more than one node's capacity; a missing scale-out is "none under this configuration", not a statement about managed scaling in general.
+  - The 10k spec was revised 2026-11-19 for memory (see revision_2026_11_19_scale_10k_memory). Its driver, broadcast, and executor bounds now differ from the 50k spec, and the 12288 MiB node limit behind the fit arithmetic is UNVERIFIED. Scope of the Stage 0 smoke: 10k, fixed 1 core.
   - Computed cost uses unchecked list prices; billing lags.
   - Not covered here: the service, Neptune, ECS, the Hadoop stage on EMR, queue-based scaling.
   - Blocked before any run, see the plan section 7 and 8 (revised 2026-11-19): production commit recorded at approval (rule in production_commit), pinned Spark inputs, upload, script registration state, SC_OPS_EMR_CORE_BASELINE, EMR approval by AWS. Specs are pinned and code= is filled. A Stage 0 smoke step (plan section 9) is proposed before the full experiment; its result does not approve the full experiment.
