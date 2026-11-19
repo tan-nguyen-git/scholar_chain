@@ -14,9 +14,19 @@
 # cannot be destroyed unless the human sets cleanup_mode. Objects are logs only
 # and expire after var.emr_log_bucket_expiration_days (14 days). Versioning is
 # never enabled, so no noncurrent-version rule is needed.
+#
+# Server access logging (human decision 2026-11-19, diagnosis): the bucket logs
+# to itself under _s3-access/ so a refused or odd EMR log push is visible.
+# S3 access log delivery supports only SSE-S3 target buckets, which is why the
+# KMS buckets cannot be the target. Delivery is best effort and can arrive
+# hours late. Self-logging adds one log object per batch of requests, including
+# the log writes themselves (a slow, bounded trickle; the 14-day expiry below
+# has no prefix filter and covers _s3-access/). Remove this logging once the
+# push is diagnosed.
+
+data "aws_caller_identity" "emr_logs" {}
 
 #tfsec:ignore:aws-s3-encryption-customer-key
-#tfsec:ignore:aws-s3-enable-bucket-logging
 resource "aws_s3_bucket" "emr_logs" {
   bucket        = var.emr_log_bucket_name
   force_destroy = var.force_destroy
@@ -66,6 +76,35 @@ data "aws_iam_policy_document" "emr_logs" {
       values   = ["false"]
     }
   }
+
+  statement {
+    sid    = "AllowS3ServerAccessLogDelivery"
+    effect = "Allow"
+    principals {
+      type        = "Service"
+      identifiers = ["logging.s3.amazonaws.com"]
+    }
+    actions   = ["s3:PutObject"]
+    resources = ["${aws_s3_bucket.emr_logs.arn}/_s3-access/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.emr_logs.account_id]
+    }
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values   = [aws_s3_bucket.emr_logs.arn]
+    }
+  }
+}
+
+resource "aws_s3_bucket_logging" "emr_logs" {
+  bucket        = aws_s3_bucket.emr_logs.id
+  target_bucket = aws_s3_bucket.emr_logs.id
+  target_prefix = "_s3-access/"
+
+  depends_on = [aws_s3_bucket_policy.emr_logs]
 }
 
 resource "aws_s3_bucket_policy" "emr_logs" {
