@@ -330,6 +330,52 @@ final class EmbeddingCrashRecoverySpec extends AnyFreeSpec with Matchers {
     rig.s3.getCalls.get - before2 shouldBe 2
   }
 
+  private def s3Status(status: Int, code: String): RuntimeException =
+    software.amazon.awssdk.services.s3.model.S3Exception.builder
+      .message("the fake failed")
+      .statusCode(status)
+      .awsErrorDetails(
+        software.amazon.awssdk.awscore.exception.AwsErrorDetails.builder
+          .errorCode(code)
+          .errorMessage("the fake failed")
+          .serviceName("s3")
+          .build
+      )
+      .build
+      .asInstanceOf[RuntimeException]
+
+  private def textBatch(docs: Vector[Doc]) =
+    Fixtures.ok(
+      scholarchain.core.model.EmbeddingBatchManifest
+        .create(model(), docs.map(_.item), "2026-11-10T09:00:00Z", Fixtures.embedProv)
+    )
+
+  "F6: the batch processor aborts on a classified 403 and on no other text-read failure" in {
+    val docs = docsOf(3)
+    val aborted = new Rig(identityInObjectStore = true)
+    aborted.register(docs)
+    docs.foreach(d => ok(aborted.texts.put(d.text, d.item.textPointer, provOf(Run1))))
+    aborted.s3.forbidGets = true
+    val denied = aborted.processorFor().process(textBatch(docs))
+    denied.isLeft shouldBe true
+    denied.left.exists(scholarchain.storage.AwsFailures.isAccessDenied) shouldBe true
+    aborted.embedder.calls.get shouldBe 0
+
+    Vector(
+      s3Status(400, "InvalidRequest"),
+      s3Status(404, "NotFound"),
+      s3Status(500, "InternalError"),
+      s3Status(503, "SlowDown")
+    ).foreach { failure =>
+      val rig = new Rig(identityInObjectStore = true)
+      rig.register(docs)
+      docs.foreach(d => ok(rig.texts.put(d.text, d.item.textPointer, provOf(Run1))))
+      rig.s3.missingGetFailure = Some(failure)
+      val outcome = rig.processorFor().process(textBatch(docs))
+      withClue(failure.toString)(outcome.isRight shouldBe true)
+    }
+  }
+
   "F9: S3 403 on a missing identity object aborts the batch with the ListBucket hint, before any embed call or write" in {
     val docs = docsOf(4)
     val rig = new Rig(identityInObjectStore = true)

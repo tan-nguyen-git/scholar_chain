@@ -11,8 +11,8 @@ import scholarchain.core.ports.{LlmCompletion, LlmError, LlmFinishReason, LlmPor
  * Configuration of the Anthropic Messages port (Phase 15).
  *
  * @param modelId
- *   REQUIRED, no default. The project docs name only "Claude Haiku 4.5"; the exact API model
- *   identifier is not recorded in the repository, so the human supplies it (service config).
+ *   REQUIRED, no default. The id is not pinned in code: any id matching the accepted pattern
+ *   (`[A-Za-z0-9][A-Za-z0-9._-]{0,63}`) is accepted, and the human supplies it (service config).
  * @param modelVersion
  *   the version label recorded in [[LlmModelRef]] and in audit records
  */
@@ -94,7 +94,7 @@ final class AnthropicLlmPort private (
 
   def complete(request: LlmRequest): Either[LlmError, LlmCompletion] = {
     val started = System.nanoTime()
-    // No sampling parameters (temperature, top_p, top_k): Haiku 5.5 rejects non-default values.
+    // No sampling parameters (temperature, top_p, top_k): some current models reject non-default values.
     val body = ujson.write(
       ujson.Obj(
         "model" -> config.modelId,
@@ -156,7 +156,7 @@ object AnthropicLlmPort {
       _ <- Either.cond(
         config.modelId != null && config.modelId.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,63}"),
         (),
-        "the Anthropic model id is required (an identifier such as the Haiku 4.5 API name)"
+        "the Anthropic model id is required (an API model identifier of 1 to 64 safe characters)"
       )
       _ <- Either.cond(
         config.modelVersion != null && config.modelVersion.matches(

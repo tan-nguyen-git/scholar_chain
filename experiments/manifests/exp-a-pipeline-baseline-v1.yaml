@@ -72,7 +72,7 @@ variables:
     - git revision of production code, recorded, with a passing sbt check on it
     - job jars built for that revision (sha256 recorded by run-bounded-pipeline.sh)
     - EMR releases emr-7.13.0 (mapreduce) and emr-spark-8.1.0 (spark), Terraform defaults
-    - 1 primary and 2 core m5.xlarge per cluster, no task group, no managed scaling
+    - 1 primary and 2 core m5.xlarge per cluster, no task group, no managed scaling (2 core is an explicit setting, not the Terraform default of 1; see resource_limits.emr_core_explicit_setting)
     - Region us-east-2
     - partitioning, serialization and algorithm configuration as committed
   run_order: >-
@@ -187,6 +187,18 @@ region: us-east-2
 resource_limits:
   emr_primary: 1 x m5.xlarge per cluster
   emr_core: 2 x m5.xlarge per cluster (SC_OPS_EMR_CORE_BASELINE 2)
+  emr_core_explicit_setting: >-
+    REQUIRED explicit setting (added 2026-11-18, the declared design of 2 core
+    nodes is unchanged): before each cluster window the human sets
+    TF_VAR_emr_core_instance_count=2 and the run environment sets
+    SC_OPS_EMR_CORE_BASELINE=2. Reason: the Terraform default
+    emr_core_instance_count is now 1 (as relayed by the orchestrator, not
+    re-read by me; the variable name is taken from the elasticity plan
+    section 5 step 9). Running this experiment with the default would silently
+    use 1 core node, differ from the declared design and from the cost basis
+    above (priced for 1 + 2 m5.xlarge), and make results not comparable with
+    this manifest. The applied plan must show 2 core nodes; if it shows 1,
+    stop.
   emr_task_groups: 0
   emr_scaling: none
   clusters: mapreduce and spark, each enabled only for its window

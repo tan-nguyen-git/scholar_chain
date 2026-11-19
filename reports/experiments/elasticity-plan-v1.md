@@ -42,14 +42,20 @@ Scope: the data-processing side only. One service of the experiment: the Spark a
 | Independent variable 1 | input size: pinned cohort 10k (`dblp-10000`) and 50k (`dblp-50000`); sha256 values in `scale-v1.yaml` |
 | Independent variable 2 | capacity policy: FIXED (min 1, max 1 core) vs SCALED (min 1, max 3 core) |
 | Cells | 4 (2 sizes x 2 policies) |
-| Repetitions | 2 per cell = 8 planned Spark steps. One documented retry per cell on failure (stopping rule of `scale-v1.yaml`), so at most 12 steps. Two repetitions give no confidence interval. Report both values and the range only. |
+| Repetitions | 2 per cell = 8 planned Spark steps. PROPOSED (needs the human's confirmation): one documented retry per window in total, so at most 10 steps (section 4 shows why one retry per cell would exceed the 8.0 ceiling). Two repetitions give no confidence interval. Report both values and the range only. |
 | Held fixed | git commit (recorded, check passed), EMR release label, m5.xlarge for every node, region us-east-2, EBS size, Spark job jar and arguments (executor memory and cores, dynamic allocation settings, `shufflePartitions`, checkpoint location pattern), input prefix content, output format, one cluster per policy, same day |
 | Run order | FIXED window first (10k, 10k, 50k, 50k), then SCALED window (same order). Order within a window is not randomized. This confounds policy with time of day and with warm S3 and cold start effects. Stated as a limitation, not removed. |
 | Seed | `seed=` argument of `AnalyticsMain` fixed and recorded. Source-order cohorts are deterministic. |
 
 Two separate cluster windows, not one cluster whose policy is changed between phases. Changing the policy in place would save one cluster start but needs a Terraform update on a live cluster whose plan I cannot predict. If the human prefers the in-place variant, the plan must show only an in-place update of the scaling policy, otherwise abort.
 
-Spark settings that decide whether scaling can happen (spark-engineer must set them in the pipeline spec before approval, identical in both windows): `--deploy-mode cluster`, dynamic allocation on, executor cores and memory so that one core node (4 vCPU, about 16 GiB, YARN share smaller) holds about 1-2 executors, and a `shufflePartitions` value large enough that pending tasks exceed one node. I do not know the right values (UNKNOWN). I will not pick them to produce a scale-out; if they are chosen so that scale-out is possible, the choice and its reason are recorded in the manifest before any run.
+Spark settings that decide whether scaling can happen. UPDATED 2026-11-18 (the earlier text said spark-engineer still had to set them). OBSERVED in both committed specs (`scripts/pipeline-specs/exp-b-spark-10000.json` and `-50000.json`, read with the Read tool), identical except for cohort paths and export run id: `--deploy-mode cluster`, `--driver-memory 2g`, `--driver-cores 1`, `--executor-memory 3g`, `--executor-cores 2`, driver memoryOverhead 512m, executor memoryOverhead 1g, dynamic allocation enabled with shuffleTracking, minExecutors 2, initialExecutors 2, maxExecutors 6, `spark.sql.adaptive.coalescePartitions.enabled=false`, `spark.yarn.maxAppAttempts=1`, `shufflePartitions=48`. `code=REPLACE_WITH_HEAD_GIT_SHA` is still unfilled in both. Reasons (spark-engineer's proposal as relayed; all ASSUMPTIONS, none measured, none chosen to force a scale-out): 2 initial and minimum executors is what one 4-vCPU core node holds with the driver; 6 maximum is what three nodes hold; 48 partitions gives even waves on 4 slots (1 node) and 12 (3 nodes) and is far below the default 200 for the many short iterative jobs; coalescing is off so that scale-out becomes possible, not forced (human decision 2026-11-18, recommended option); maxAppAttempts 1 because outputs use errorifexists; executor sizing assumes about 12 GB of YARN memory per m5.xlarge and unenforced vcores (UNVERIFIED); the same settings apply in the FIXED and SCALED windows, so only the cluster maximum varies. The full record is in the manifest (`spark_settings_observed`, `spark_settings_reasons`).
+
+Proposed decision rules (need the human's confirmation at approval; also in the manifest `decision_rules`). H1 is read from the actual core-node count over time (list-instances and list-instance-groups timeline), not from YARN pending containers, because the FIXED window also shows pending containers. Scale-out also depends on the job configuration, so a null result for H1 does not by itself falsify EMR managed scaling. H2: SCALED is faster at a size only if both SCALED repetitions beat both FIXED repetitions for that size, otherwise no difference is claimed; wall time is End minus Start of the EMR step Timeline. n is 2 per cell, so no confidence interval exists.
+
+Spec gate before approval (F5): the human replaces `code=REPLACE_WITH_HEAD_GIT_SHA` in both specs with the 40-hex parent commit of the spec commit, then both spec sha256 values are pinned in the manifest. The run must not start while any `REPLACE_WITH` string remains. Human-run check (text only, not run by me): `grep -c REPLACE_WITH scripts/pipeline-specs/exp-b-spark-10000.json scripts/pipeline-specs/exp-b-spark-50000.json` must report 0 for both files.
+
+Experiment A note (F6): `exp-a-pipeline-baseline-v1.yaml` declares 2 core nodes (`SC_OPS_EMR_CORE_BASELINE` 2). The Terraform default `emr_core_instance_count` is now 1 (relayed, not re-read by me). Running A with the default would silently use 1 core node. The A manifest now requires the explicit setting `TF_VAR_emr_core_instance_count=2`; A's design is unchanged.
 
 ## 3. Measurements and sources
 
@@ -82,8 +88,10 @@ Duration assumptions (not measured on EMR): start-up 0.25 h; Spark step on one c
 | Start-up 0.25 h + steps (2 x 15 + 2 x 60 min = 2.5 h) + idle 0.5 h = 3.25 h | 3.25 x 2 x 0.24 = 1.56 | 3.25 x 4 x 0.24 = 3.12 |
 | EMR interface endpoint 3.25 h x 0.02 | 0.07 | 0.07 |
 | EBS | 0.06 | 0.12 |
-| Allowed retry: one extra 50k step, 1 h | 1 x 2 x 0.24 = 0.48 | 1 x 4 x 0.24 = 0.96 |
+| Allowed retry: one extra 50k step, 1 h (one retry per window in total, see the retry rule below) | 1 x 2 x 0.24 = 0.48 | 1 x 4 x 0.24 = 0.96 |
 | Subtotal | 2.17 | 4.27 |
+
+Retry rule (PROPOSED, needs the human's confirmation at approval; F7). The table budgets one retry per window, and it is a 50k one. The earlier stop rule allowed one retry per cell, that is up to 4 retries. The two omitted 10k retries (15 min each) would cost fixed 0.25 x 2 x 0.24 = 0.12 plus scaled 0.25 x 4 x 0.24 = 0.24, total 0.36. Worst case under the per-cell rule: 7.94 + 0.36 = 8.30, above the 8.0 ceiling. Under the proposed rule, at most one retry per window in total (any cell, new run id), the worst case stays at the figure below (2.17 + 4.27 + 1.50 = 7.94, below 8.0), because a 50k retry is the most expensive single retry and is already in the table. The ceiling is not raised. Maximum steps become 10 (8 planned plus 2), not 12. All durations and prices are assumptions.
 
 Shared allowances: S3 storage of about 10 GB of outputs for under one day (under 0.05), S3 and KMS requests 0.50 (ASSUMPTION), output downloads for determinism about 10 GiB x 0.09 = 0.90 (upper bound), CloudWatch reads 0.05. Subtotal about 1.50.
 
@@ -201,7 +209,7 @@ Phase 4, close
 |---|---|---|
 | 1 | Manifest ceiling USD 8.0 worst case; human stop at USD 6 computed spend | `cost_limit_usd: 8.0` and stop rule in `experiments/manifests/exp-b-elasticity-v1.yaml` |
 | 2 | EMR usability | read-only checks passed (section 4); creation still unproven; abort if the cluster is not WAITING within 30 minutes |
-| 3 | Two repetitions per cell | 4 cells, 8 planned steps, at most 12 with one retry per cell |
+| 3 | Two repetitions per cell | 4 cells, 8 planned steps. Retry bound: at most 12 with one retry per cell was the earlier wording; PROPOSED replacement (needs confirmation): one retry per window, at most 10 steps (section 4) |
 | 4 | Two separate cluster windows, FIXED (min=max=1 core) first, then SCALED (1 to 3 core), same day | manifest run order |
 | 5 | The human uploads inputs with `aws s3 cp`, no script | B-UPLOAD is a human action; upload not yet done; Spark input checksums NOT_PINNED |
 | 6 | Production commit not yet chosen | manifest holds the placeholder `PLACEHOLDER_COMMIT_NOT_CHOSEN`; no SHA invented |
@@ -214,11 +222,11 @@ OBSERVED: `scripts/run-experiment.sh` reads `metrics.runs_per_size` (line 286, a
 
 ### Pipeline specs and remaining pre-approval items (recorded 2026-11-18)
 
-OBSERVED: infra-engineer authored `scripts/pipeline-specs/exp-b-spark-10000.json` and `scripts/pipeline-specs/exp-b-spark-50000.json` (728 bytes each; they differ only in cohort paths and export run id). The manifest now references these paths. Their sha256 fields are explicit placeholders (`NOT_PINNED_PLACEHOLDER`), because the specs still hold `code=REPLACE_WITH_HEAD_GIT_SHA` and no executor settings.
+OBSERVED: infra-engineer authored `scripts/pipeline-specs/exp-b-spark-10000.json` and `scripts/pipeline-specs/exp-b-spark-50000.json`. They differ only in cohort paths and export run id. UPDATED 2026-11-18: the earlier "728 bytes each" and "no executor settings" statements are stale (I did not measure the current size and do not state one); the specs now carry the executor, dynamic-allocation and partition settings listed in section 2. The manifest references these paths. Their sha256 fields remain explicit placeholders (`NOT_PINNED_PLACEHOLDER`), because both specs still hold `code=REPLACE_WITH_HEAD_GIT_SHA`.
 
 Remaining before the manifest can be approved:
 
-1. Executor, partition and dynamic-allocation settings, with the reason for each recorded: spark-engineer, in progress (section 2).
+1. Executor, partition and dynamic-allocation settings: DONE in the specs, reasons recorded in section 2 and in the manifest (all assumptions).
 2. The `code=` value: the human sets it, using the parent commit of the spec commit.
 3. EMR role access to the `experiments/elasticity-v1/` input and output prefixes (and the `scratch/spark-checkpoint/` checkpoint prefix): UNVERIFIED.
 4. Commit the final specs, run `scripts/check.sh` (test-engineer, S12) on that commit, record the SHA and log path in the manifest (replacing `PLACEHOLDER_COMMIT_NOT_CHOSEN` and `PLACEHOLDER_CHECK_LOG_NOT_RECORDED`), pin the spec sha256 values, then the human approves the manifest by its sha256.

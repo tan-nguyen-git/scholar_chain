@@ -92,14 +92,14 @@ output "compute" {
     task_definition_arn    = module.compute.task_definition_arn # repair 1, S6-01: what deploy.sh releases
     log_group              = module.compute.log_group_name
     sizing                 = module.compute.sizing
-    # Hard-coded literal (P8-17), not derived from any resource; accurate as
-    # built.
-    # Reasons (repair round 3): no load balancer, target group or ingress rule
-    # exists; services_container_command defaults to [] so a task exits 2; the
-    # image carries no export or configuration. The bind itself is now
-    # configurable (Main --bind-host with --allow-non-loopback-bind, Phase 13
-    # step a1) and is not the reason.
-    reachable = false # no ingress, no container command, no export in the image
+    # Phase 15 (2026-11-18): derived from configuration, not a literal. True only
+    # when at least one operator /32 is in services_ingress_cidrs AND at least one
+    # task is wanted. It states what the configuration allows, not that a task is
+    # healthy: it does not check the container command, the baked export or the
+    # secret records. There is no load balancer; HTTP is plain; every route but
+    # /healthz and /readyz needs the bearer token. Observed 2026-11-18: the service
+    # answered from one operator /32 with services_ingress_cidrs set and count 1.
+    reachable = length(var.services_ingress_cidrs) > 0 && var.services_desired_count > 0
   }
 }
 

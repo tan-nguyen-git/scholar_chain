@@ -186,8 +186,10 @@ plan sha256 is still checked.
   repair 1, N4). Neither group has an inbound rule; outbound is TCP 443 to
   anywhere and TCP 8182 to the Neptune group. The 8182 group-to-group rule stays
   inside the VPC and is within the accepted egress decision (human decision D6).
-- Trade-off: each such task has a public IPv4 address. With no inbound rule,
-  unsolicited connections are dropped by the security group, but the task can
+- Trade-off: each such task has a public IPv4 address. With no inbound rule
+  (true of the loader and embedding groups; the services group gets an inbound
+  rule only from `services_ingress_cidrs`, see the "Reachability (Phase 15
+  note ...)" item under the services task), unsolicited connections are dropped by the security group, but the task can
   open HTTPS to any host, so a compromised task could send data out over 443
   (security groups cannot filter by host name). There are no VPC flow logs, so
   there is no network-level record of that egress (N9; a cost trade-off). The
@@ -323,8 +325,20 @@ Decision: EMR runs in a PRIVATE application subnet with no public IP, and the
   so these S3, DynamoDB, vector and Neptune variables are set on the task but
   not consumed until Phase 13 (round 4, C-11; `docs/infrastructure.md` also
   says so).
-- **NOT REACHABLE AS BUILT.** No load balancer, target group or ingress rule
-  is created. Since Phase 13 step a1, `Main` can bind a literal non-loopback
+- **Reachability (Phase 15 note, 2026-11-18; this replaces the earlier
+  "NOT REACHABLE AS BUILT").** Configuration: the task is reachable only from
+  operator /32 addresses in `services_ingress_cidrs` (default empty; at most 3
+  entries; `0.0.0.0/32` and `0.0.0.0/0` are refused), only while
+  `services_desired_count` is above 0. There is no load balancer or target
+  group, the traffic is plain HTTP, and every route except `/healthz` and
+  `/readyz` needs the bearer token. The plan guard refuses
+  `services_desired_count > 0` with no ingress CIDR unless
+  `services_ack_unreachable` is true. The `compute.reachable` output now
+  computes this from those two variables; it states configuration, not task
+  health. Observed in the 2026-11-18 run: the service answered from one
+  operator /32 with `services_ingress_cidrs` set and a desired count of 1.
+  History (Phase 13): before ingress existed, nothing was reachable. Since
+  Phase 13 step a1, `Main` can bind a literal non-loopback
   address with `--bind-host <address> --allow-non-loopback-bind`. That opt-in
   serves plain HTTP, and the bearer token is NOT the only gate to reason
   about: `/healthz` and `/readyz` need no token, and repeated `/readyz` calls
@@ -438,7 +452,7 @@ Anthropic and Voyage. Only AWS is below. Every figure is an ESTIMATE.
 | Neptune Serverless | 1 to 2.5 NCU, off by default | load-and-query window | about USD 0.16 per NCU-hour | USD 0.16 to 0.40 / hour while enabled; it does NOT stop by itself |
 | Neptune storage and I/O | graph of the bounded subset, well under 10 GB | while enabled | about USD 0.10 per GB-month, I/O per million requests | cents (ASSUMED) |
 | Neptune final snapshot | one per window, graph-sized | taken when Neptune is turned off (default) | about USD 0.02 per GB-month | cents per month until the human deletes it |
-| Fargate services task | 0.5 vCPU, 1 GiB, ARM64, desired 0 | unreachable as built | about USD 0.032 per vCPU-hour, 0.0036 per GB-hour, public IPv4 0.005 per hour | USD 0.025 / hour per running task |
+| Fargate services task | 0.5 vCPU, 1 GiB, ARM64, desired 0 | reachable only from `services_ingress_cidrs` /32 entries when count > 0 (Phase 15 note) | about USD 0.032 per vCPU-hour, 0.0036 per GB-hour, public IPv4 0.005 per hour | USD 0.025 / hour per running task |
 | S3 Vectors | up to 10,000 vectors x 256 dimensions x 4 B, about 10 MB; a few hundred queries | approved scale | storage, PUT and query charges | under USD 0.10 per run (ASSUMED) |
 | DynamoDB requests | on-demand, ceiling 100 RU and 100 WU per second per table | bounded runaway | about USD 0.625 per million writes, 0.125 per million reads | runaway at both ceilings: about USD 0.27 / hour per table, about USD 2.43 / hour for all nine |
 
@@ -669,6 +683,18 @@ the services desired count still off by default.
 
 ## Accepted residuals (for human acceptance)
 
+- F8 (Phase 15 review): tfsec high AVD-AWS-0057 on the states policy,
+  statement `VendedLogDelivery` in `modules/identity/roles_workflow.tf`. The
+  wildcard resource is, in the reviewer's reading, a rule false positive for the
+  `logs:*LogDelivery*` actions, which take no resource-level permission (not
+  re-verified against the AWS documentation here; no network call was made:
+  UNVERIFIED). The same statement also grants `logs:PutResourcePolicy` on `*`,
+  which is a real, broader grant (it lets the role rewrite account-wide
+  CloudWatch Logs resource policies; see IAM-8 in the code comment). Accepted
+  as is because Step Functions logging needs it. The human may choose to split
+  the statement later, keeping the delivery actions on `*` and scoping
+  `PutResourcePolicy`. The policy is unchanged.
+
 - D1 (IAM-1): the optional deployment role can reach the runtime role's data
   access and the three injected secret values INDIRECTLY, by registering a task
   definition (any image) that uses the runtime and execution roles and updating
@@ -848,8 +874,9 @@ Recorded, not changed in this round (finding id in brackets):
 - [S6-14] `--sample-size` is declared and recorded, not passed to the execution:
   it is NOT an enforced bound.
 - [P8-14] The lock file is committed only with the phase commit.
-- [P8-17] `compute.reachable = false` is a hard-coded literal that Phase 13 must
-  change.
+- [P8-17] CLOSED in Phase 15 (2026-11-18): `compute.reachable` was a hard-coded
+  `false`; it is now `length(services_ingress_cidrs) > 0 && services_desired_count > 0`
+  (configuration, not health).
 - [F4] Hadoop `JobMain` is a local-runner CLI (see "EMR placement").
 - [S6-03] `deploy.sh --skip-build` accepts only an image whose
   `org.opencontainers.image.revision` label equals HEAD. Since Phase 13 step a2

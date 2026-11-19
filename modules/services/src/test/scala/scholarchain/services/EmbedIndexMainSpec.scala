@@ -414,13 +414,15 @@ final class EmbedIndexMainSpec extends AnyWordSpec with Matchers {
       w.totalVectors shouldBe 0
     }
 
-    "show the type and message of a Voyage 4xx error body, and never the key" in {
+    "show only the type of a Voyage 4xx error body, never its message and never the key" in {
       val body =
         s"""{"error":{"type":"invalid_request_error","message":"bad input echo $voyageKey"}}"""
       val w = new World(status = Some(400), errorBody = Some(body))
       val (code, out) = w.run(indexArgs("--max-attempts", "1", "--abort-after-errors", "50"))
       code shouldBe 1
-      out should include("HTTP 400 (invalid_request_error: bad input echo")
+      out should include("HTTP 400 (invalid_request_error)")
+      out should not include "invalid_request_error:"
+      out should not include "bad input echo"
       out should not include voyageKey
       w.totalVectors shouldBe 0
     }

@@ -47,10 +47,11 @@ import scholarchain.rag.runtime.{
  * reply text is passed to the diagnosis and nowhere else.
  *
  * FAILED COMPLETION. Only `LlmError.detail` is printed. The adapter builds it from a fixed status
- * phrase and, for a 4xx reply, the provider's own `error.type` and `error.message`; the key is
- * removed first, control characters are stripped and the text is capped at 200 characters (see
- * `RetryingCaller` and `Redactor` in rag). It holds no reply content of a successful call. As a
- * second guard this main also removes the key and the question from the detail before printing.
+ * phrase and, for a 4xx reply, the provider's own short `error.type` only (the provider
+ * `error.message` is never copied); the key is removed first, control characters are stripped and
+ * the text is capped at 200 characters (see `RetryingCaller` and `Redactor` in rag). It holds no
+ * reply content of a successful call. As a second guard this main also removes the key and the
+ * question from the detail before printing.
  */
 object PlannerDiagMain {
 

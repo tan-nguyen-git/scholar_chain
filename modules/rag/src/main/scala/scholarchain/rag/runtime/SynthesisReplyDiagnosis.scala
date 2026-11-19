@@ -35,9 +35,11 @@ final case class ClaimShape(
 /**
  * A value-free diagnosis of one raw synthesis reply (schema `answer-draft` 1.0.0). It holds key
  * names (identifier-checked and bounded), JSON types, counts and lengths, the production decision
- * code and scrubbed error codes and paths. It never holds a value or a substring of the reply. The
- * content rules (claim count and length of this deployment, and every claim check of the verifier)
- * are not run, so ACCEPTED_BY_SCHEMA is not production acceptance.
+ * code and scrubbed error codes and paths. It never holds a JSON value of the reply. The only reply
+ * text it can hold is key names (a name outside the identifier pattern is replaced by a marker; an
+ * accepted name is bounded to 40 characters). The content rules (claim count and length of this
+ * deployment, and every claim check of the verifier) are not run, so ACCEPTED_BY_SCHEMA is not
+ * production acceptance.
  */
 final case class SynthesisReplyDiagnosis(
     decision: String,

@@ -24,9 +24,12 @@ import scholarchain.rag.hosted.{HttpTransport, JdkHttpTransport}
  *
  * STDOUT carries only: per call the outcome (HTTP class or error text from the adapter, which is
  * redacted and holds no body), the model id, provider-reported token counts, the embedding
- * dimension and the Anthropic reply length and stop reason, plus the cost from list prices. It
- * never prints a key, a header, a request or response body, the vector or the reply text. Refusals
- * go to stdout as one line that names variables and flags only.
+ * dimension and the Anthropic reply length and stop reason, plus a cost ESTIMATE. The two per-token
+ * prices below are UNVERIFIED PLACEHOLDERS with no source: they are not list prices and must be
+ * checked against the provider's price page before the figure is used for budget tracking. The
+ * printed line is labelled `ESTIMATE, unverified price assumption`. It never prints a key, a
+ * header, a request or response body, the vector or the reply text. Refusals go to stdout as one
+ * line that names variables and flags only.
  *
  * LIMITS the adapters impose (not changed here, rag owns them): the exact HTTP status of a success
  * and the model field of the response are not surfaced. A success is printed as `http=2xx`, and the
@@ -35,6 +38,7 @@ import scholarchain.rag.hosted.{HttpTransport, JdkHttpTransport}
 object SmokeMain {
 
   val EmbedText = "smoke test"
+  val CostLabel = "ESTIMATE, unverified price assumption"
   val ClaudePricePerMTokInputUsd = 0.10
   val ClaudePricePerMTokOutputUsd = 0.50
   val MaxOutputTokens = 1024
@@ -150,7 +154,7 @@ object SmokeMain {
   private def anthropicLine(requestedModel: String, c: LlmCompletion): String = {
     def n(v: Option[Long]) = v.fold("n/a")(_.toString)
     val cost = (c.inputTokens, c.outputTokens) match {
-      case (Some(i), Some(o)) => f"${costUsd(i, o)}%.6f USD"
+      case (Some(i), Some(o)) => f"$CostLabel: ${costUsd(i, o)}%.6f USD"
       case _ => "not computed (provider reported no token count)"
     }
     val stop = c.finishReason match {

@@ -205,18 +205,18 @@ The README says this leaves about USD 12.0 of the USD 25 ceiling for a rerun and
 
 From the instructor approval that the human pasted on 2026-11-12, recorded in [STATE.md](agent-runs/phase-12/STATE.md) ("Instructor approval of non-AWS model APIs") and [carried-constraints.md](agent-runs/phase-12/carried-constraints.md) section 3. **This is the human's pasted input, not a verified source.** No agent checked the quotas, the model identifiers or the prices.
 
-- Synthesis: Anthropic API, Claude Haiku 4.5.
+- Synthesis: Anthropic API, Claude Haiku 4.5. *(Phase 12 history, the human's pasted input. Observed in the container log of the 2026-11-18 run: `llm claude-haiku-5-5`, see [cloud-run-2026-11-18.md](cloud-run-2026-11-18.md).)*
 - Embeddings: Voyage AI `voyage-4-lite`, 256 dimensions. The S3 Vectors default `vector_dimension = 256` matches it (section 4).
 - Bedrock: behind a switch. The Terraform IAM for Bedrock is optional behind `enable_bedrock`, default `false` (variables.tf lines 122 to 134). The reason given: Bedrock quotas are 0 on the human's account (as pasted).
 - Region: `us-east-2` (human decision after the provider message, [carried-constraints.md](agent-runs/phase-12/carried-constraints.md) section 5).
 - Egress for the external providers: a public-subnet Fargate task with a public IP, no inbound rule, outbound HTTPS. The exposure trade-off is in the Terraform README lines 157 to 171.
 
-*Phase 12 text:* no provider client exists in the repository yet, and the secret variable names `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY` are ASSUMED until Phase 13 (README lines 277 to 280, IAM-6). *Phase 15 (2026-11-18):* the commit `8326c05` is titled "real-data local pipeline, hosted provider adapters, graph read templates" (Observed: `git log`), and the Terraform variable `services_providers` defaults to `hosted` with `services_anthropic_model` defaulting to `claude-haiku-5-5` (Observed: `variables.tf`). This section's "Claude Haiku 4.5" is the Phase 12 pasted text. The two model names differ and which one the 2026-11-18 run used was not recorded here: UNVERIFIED.
+*Phase 12 text:* no provider client exists in the repository yet, and the secret variable names `ANTHROPIC_API_KEY` and `VOYAGE_API_KEY` are ASSUMED until Phase 13 (README lines 277 to 280, IAM-6). *Phase 15 (2026-11-18):* the commit `8326c05` is titled "real-data local pipeline, hosted provider adapters, graph read templates" (Observed: `git log`), and the Terraform variable `services_providers` defaults to `hosted` with `services_anthropic_model` defaulting to `claude-haiku-5-5` (Observed: `variables.tf`). This section's "Claude Haiku 4.5" is the Phase 12 pasted text. The two model names differ. Observed in the container log of the 2026-11-18 run (reported by the orchestrator, [cloud-run-2026-11-18.md](cloud-run-2026-11-18.md)): `hosted providers active (llm claude-haiku-5-5, embedder voyage-4-lite.v1-d256)`. So the run used `claude-haiku-5-5`, and "Claude Haiku 4.5" above is Phase 12 history.
 
 
 ### 9.1 Cloud run of 2026-11-18 (Phase 15, route a)
 
-Source for everything in this subsection: the orchestrator's session on 2026-11-18, passed to documentation-engineer in the S19 work order. The author did not repeat any of it and has not seen the raw logs. Environment `course`, Region `us-east-2`, commit `222e17a`, ephemeral.
+Source for everything in this subsection: the orchestrator's session on 2026-11-18, reported from terminal output and passed to documentation-engineer in the S19 work order. A tracked, redacted evidence record, with its limits (outputs cut at fixed lengths, no `/readyz` or 401 check this cycle, answer correctness not checked against DBLP, teardown confirmed by apply output and `list-tasks` with no security-group listing saved), is [cloud-run-2026-11-18.md](cloud-run-2026-11-18.md). The author did not repeat any of it and has not seen the raw logs. Environment `course`, Region `us-east-2`, commit `222e17a`, ephemeral.
 
 Observed (orchestrator):
 

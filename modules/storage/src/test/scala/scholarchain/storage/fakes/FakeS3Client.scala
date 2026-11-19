@@ -79,6 +79,9 @@ final class FakeS3Client extends S3Client {
   /** A get of a MISSING key answers 403 AccessDenied, as S3 does without s3:ListBucket. */
   @volatile var forbidGets: Boolean = false
 
+  /** When set, a get of a MISSING key throws this failure (for example a 500 or a throttle). */
+  @volatile var missingGetFailure: Option[RuntimeException] = None
+
   override def putObject(request: PutObjectRequest, body: RequestBody): PutObjectResponse = {
     putCalls.incrementAndGet()
     if (remainingPutFailures.getAndDecrement() > 0) throw throttled("putObject")
@@ -117,6 +120,7 @@ final class FakeS3Client extends S3Client {
   ): ReturnT = {
     getCalls.incrementAndGet()
     if (forbidGets && !objects.contains(request.bucket -> request.key)) throw accessDenied
+    if (!objects.contains(request.bucket -> request.key)) missingGetFailure.foreach(t => throw t)
     objects.get(request.bucket -> request.key) match {
       case None => throw NoSuchKeyException.builder.message("the fake holds no such key").build
       case Some(stored) =>

@@ -90,6 +90,46 @@ final class StorageSupportSpec extends AnyFreeSpec with Matchers {
       .kind shouldBe StorageErrorKind.Underlying
   }
 
+  private def s3Failure(status: Int, code: String): Throwable =
+    software.amazon.awssdk.services.s3.model.S3Exception.builder
+      .message("the fake failed")
+      .statusCode(status)
+      .awsErrorDetails(
+        software.amazon.awssdk.awscore.exception.AwsErrorDetails.builder
+          .errorCode(code)
+          .errorMessage("the fake failed")
+          .serviceName("s3")
+          .build
+      )
+      .build
+
+  "isAccessDenied recognises the real classify output of a 403 and of an AccessDenied code, and no other" in {
+    val denied = Vector(
+      AwsFailures.classify("bucket", "getObject", fakes.FakeS3Client.accessDenied),
+      AwsFailures.classify("bucket", "getObject", s3Failure(403, "Forbidden")),
+      AwsFailures.classify("bucket", "getObject", s3Failure(400, "AccessDeniedException"))
+    )
+    denied.foreach { e =>
+      e.detail should include(AwsFailures.AccessDeniedMarker)
+      AwsFailures.isAccessDenied(e) shouldBe true
+    }
+    val others = Vector(
+      AwsFailures.classify("bucket", "getObject", s3Failure(400, "InvalidRequest")),
+      AwsFailures.classify(
+        "bucket",
+        "getObject",
+        software.amazon.awssdk.services.s3.model.NoSuchKeyException.builder.message("gone").build
+      ),
+      AwsFailures.classify("bucket", "getObject", s3Failure(404, "NotFound")),
+      AwsFailures.classify("bucket", "getObject", s3Failure(500, "InternalError")),
+      AwsFailures.classify("bucket", "getObject", fakes.FakeS3Client.throttled("getObject")),
+      AwsFailures.classify("bucket", "getObject", new java.io.IOException("disk"))
+    )
+    others.foreach { e =>
+      withClue(e.render)(AwsFailures.isAccessDenied(e) shouldBe false)
+    }
+  }
+
   "no classified failure carries an endpoint, a host and port, an ARN or access material" in {
     val leaky = new RuntimeException(
       "failed calling https://example-endpoint.invalid:8182/openCypher with " +

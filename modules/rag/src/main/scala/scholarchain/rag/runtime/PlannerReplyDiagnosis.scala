@@ -12,8 +12,8 @@ final case class ReplyKeyShape(name: String, jsonType: String, arrayLength: Opti
 /**
  * A value-free diagnosis of one raw planner reply. It holds only: the production decision code,
  * whether the text is one JSON object, key names with JSON types, missing and unexpected key names,
- * and scrubbed error paths and codes. No value, no substring of the reply and no validator message
- * is ever copied into it.
+ * and scrubbed error paths and codes. No JSON value and no validator message is ever copied into
+ * it. The only reply text it can hold is key names, each bounded to 40 characters.
  *
  * @param decision
  *   "ACCEPTED_BY_SCHEMA" or the production rejection wire code (for example SCHEMA_VIOLATION)

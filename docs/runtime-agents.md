@@ -564,7 +564,7 @@ LOG `target/phase9-logs/check.log` (AUTHOR re-read the lines named here with a r
 | 3132 | `Tests: succeeded 598, failed 0, canceled 0, ignored 0, pending 0` | crossModuleTests (inferred) |
 | 3184 | `Tests: succeeded 43, failed 0, canceled 0, ignored 0, pending 0` | datasetValidation (inferred) |
 
-- **Observed:** the eight lines above; line 3186 `[info] markTestRun: wrote /Users/roserobot456/Projects/scholar_chain/.claude/.last-test-run`; line 3187 `[success] Total time: 1433 s (0:23:53.0), completed Nov 11, 2026, 1:09:47 PM`; final line `EXIT=0`.
+- **Observed:** the eight lines above; line 3186 `[info] markTestRun: wrote <REPO>/.claude/.last-test-run` (the absolute repository path in the quoted log line was redacted to `<REPO>` on 2026-11-18); line 3187 `[success] Total time: 1433 s (0:23:53.0), completed Nov 11, 2026, 1:09:47 PM`; final line `EXIT=0`.
 - **Inferred, not printed in those lines:** the project names. The `Tests:` lines carry no project name. The mapping follows log order and matches the counts of the earlier single-project logs (core 1151, storage 278 with 4 canceled, rag 237, crossModuleTests 598) and the Phase 8 check counts for hadoop, entityResolution, sparkAnalytics and datasetValidation (STATE, "Observed facts"). It is UNVERIFIED as a label.
 - **Agent-reported (STATE, orchestrator read):** no `[error]` lines; the scalafmt step was incremental (2 sources checked); no sbt JVM was left running; the marker is dated Nov 11 13:09.
 - **Limits:** the check runs on fakes and local stores. Nothing was exercised against real AWS or Neptune (STATE). The 4 canceled storage tests are the disabled AWS integration tests, so the Neptune statement text stays UNVERIFIED (section 11, item 2).
@@ -583,7 +583,7 @@ LOG `target/phase9-logs/check-followup.log`, run after the human flipped the two
 | 3135 | `Tests: succeeded 598, failed 0, canceled 0, ignored 0, pending 0` | crossModuleTests (inferred) |
 | 3187 | `Tests: succeeded 43, failed 0, canceled 0, ignored 0, pending 0` | datasetValidation (inferred) |
 
-- Line 3189: `[info] markTestRun: wrote /Users/roserobot456/Projects/scholar_chain/.claude/.last-test-run`
+- Line 3189: `[info] markTestRun: wrote <REPO>/.claude/.last-test-run` (path redacted to `<REPO>` on 2026-11-18)
 - Line 3190: `[success] Total time: 1391 s (0:23:11.0), completed Nov 11, 2026, 1:50:17 PM`
 - Line 3191: `EXIT=0`
 - The project mapping stays inferred, because the log carries no project names. The marker time 13:50 is agent-reported (STATE).

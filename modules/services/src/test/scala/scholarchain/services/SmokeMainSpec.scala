@@ -124,7 +124,7 @@ final class SmokeMainSpec extends AnyWordSpec with Matchers {
       text should include("reply_chars=10")
       text should include(s"model=$model")
       // 100 * 0.10 / 1e6 + 20 * 0.50 / 1e6 = 0.000020
-      text should include("cost=0.000020 USD")
+      text should include("cost=ESTIMATE, unverified price assumption: 0.000020 USD")
     }
 
     "print no key, header, body, vector or reply text" in {
@@ -155,7 +155,7 @@ final class SmokeMainSpec extends AnyWordSpec with Matchers {
       text should not include "BODY-SECRET-TEXT"
     }
 
-    "price Haiku at the list prices" in {
+    "compute the estimate from the unverified placeholder prices" in {
       SmokeMain.costUsd(1000000L, 1000000L) shouldBe (0.60 +- 1e-9)
     }
   }

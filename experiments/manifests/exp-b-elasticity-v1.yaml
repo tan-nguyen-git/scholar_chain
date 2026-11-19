@@ -52,7 +52,7 @@ input:
     verification: human pastes object count, byte total and the sha256 of one sample file against the local file
   pipeline_specs:
     status: authored_not_pinned
-    owners: spark-engineer (spark arguments, fixed executor and partition settings, in progress), infra-engineer (authored the spec files and S3 paths)
+    owners: spark-engineer (spark arguments, fixed executor and partition settings, now present in the specs), infra-engineer (authored the spec files and S3 paths)
     files:
       - id: scale-10k
         path: scripts/pipeline-specs/exp-b-spark-10000.json
@@ -61,15 +61,47 @@ input:
         path: scripts/pipeline-specs/exp-b-spark-50000.json
         sha256: NOT_PINNED_PLACEHOLDER
     not_pinned_reason: >-
-      OBSERVED 2026-11-18: both files still contain code=REPLACE_WITH_HEAD_GIT_SHA
-      and the placeholders @SPARK_JAR@, @CURATED@ and @RUN_ID@, and carry no
-      executor, partition or dynamic-allocation settings (only --deploy-mode
-      cluster). A hash taken now would be wrong after those edits. A manifest
-      revision pins the sha256 values after they are final and committed.
+      OBSERVED 2026-11-18 (read with the Read tool, both files): both files
+      still contain code=REPLACE_WITH_HEAD_GIT_SHA, and the placeholders
+      @SPARK_JAR@, @CURATED@ and @RUN_ID@ (the last three are filled by the
+      pipeline script, not by the human). The files now carry executor,
+      partition and dynamic-allocation settings, listed in
+      spark_settings_observed below. A hash taken while REPLACE_WITH_ remains
+      would be wrong after the human edit. The sha256 values are pinned only
+      after the gate spec_gate_before_approval is done.
+    spark_settings_observed: >-
+      OBSERVED in both specs, identical except for cohort paths and export run
+      id: --deploy-mode cluster; --driver-memory 2g; --driver-cores 1;
+      --executor-memory 3g; --executor-cores 2; spark.driver.memoryOverhead=512m;
+      spark.executor.memoryOverhead=1g; spark.dynamicAllocation.enabled=true;
+      spark.dynamicAllocation.shuffleTracking.enabled=true;
+      minExecutors=2; initialExecutors=2; maxExecutors=6;
+      spark.sql.adaptive.coalescePartitions.enabled=false;
+      spark.yarn.maxAppAttempts=1; shufflePartitions=48. Not stated in the
+      specs: the seed argument (the seed key above stays not_recorded).
+    spark_settings_reasons: >-
+      Source: spark-engineer's reasoned proposal, relayed by the orchestrator.
+      Every reason is an ASSUMPTION, none is a measurement, and none was
+      chosen to produce a scale-out (law 5). (1) minExecutors and
+      initialExecutors 2: what one 4-vCPU core node holds together with the
+      driver. (2) maxExecutors 6: what three core nodes hold. (3)
+      shufflePartitions 48: even waves on 4 task slots (1 node) and on 12 (3
+      nodes), and far below the Spark default of 200 for the many short
+      iterative jobs. (4) coalescePartitions off (human decision 2026-11-18,
+      recommended option chosen): so that scale-out becomes possible, not
+      forced. (5) spark.yarn.maxAppAttempts=1: outputs use errorifexists, so
+      an automatic second attempt would fail on existing output. (6) Executor
+      sizing (3g plus 1g overhead, 2 cores) assumes YARN memory of about 12 GB
+      per m5.xlarge and vcores not enforced; both UNVERIFIED. (7) The same
+      settings are used in the FIXED and SCALED windows, so only the cluster
+      maximum varies.
+    spec_gate_before_approval:
+      - Before approval the human replaces code=REPLACE_WITH_HEAD_GIT_SHA in BOTH specs with the 40-hex commit SHA that is the parent of the commit that contains the edited specs.
+      - Then both spec sha256 values are pinned in the files list above by a manifest revision.
+      - The run must not start while any REPLACE_WITH string remains in either spec.
+      - "Human-run check, plain text, not run by experiment-engineer: grep -c REPLACE_WITH scripts/pipeline-specs/exp-b-spark-10000.json scripts/pipeline-specs/exp-b-spark-50000.json (expected output: both files report 0)."
     note: >-
-      Identical in both windows. The reason for each setting that governs
-      whether scale-out is possible is recorded in the revision that pins it,
-      before any run.
+      Identical in both windows (OBSERVED, see spark_settings_observed).
 variables:
   independent:
     - input size (10,000 and 50,000 publications)
@@ -93,6 +125,15 @@ seed: not_recorded_see_pipeline_specs
 production_commit:
   sha: PLACEHOLDER_COMMIT_NOT_CHOSEN
   check_log: PLACEHOLDER_CHECK_LOG_NOT_RECORDED
+  known_check_evidence: >-
+    As relayed by the orchestrator, not re-read by me: the full check passed on
+    commit 0feb5ae (target/phase15-logs/check-12.log, EXIT=0 observed by the
+    orchestrator, 96 script tests, sbt gates, 4 canceled AWS-gated tests).
+    This is NOT recorded as the production commit: the human chooses the
+    commit, and any later commit (including the spec edit commit required by
+    spec_gate_before_approval) makes that check stale for the new HEAD, so a
+    check on the chosen commit is still needed. Cloud-run evidence record
+    (relayed, not read by me): target/phase15-logs/cloud-run-2026-11-18-evidence.md.
   requirement: >-
     The human has not chosen the production commit (decision 6, 2026-11-18).
     This is an explicit placeholder, not a SHA. A manifest revision must replace
@@ -108,6 +149,10 @@ commands:
     agent sessions, per the plan section 5. Not run by experiment-engineer.
   per_run_spark: scripts/run-bounded-pipeline.sh --phase spark --pipeline-spec scripts/pipeline-specs/exp-b-spark-<10000 or 50000>.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size <10000 or 50000> --run-id <new run id> --i-acknowledge-the-usd-25-budget
   scaled_window_env: SC_OPS_EMR_CORE_BASELINE=3 (human decision needed; the script refuses a core count above its baseline default of 2)
+  fixed_window_env: >-
+    Terraform default emr_core_instance_count is 1 (as relayed by the
+    orchestrator, not re-read by me); this experiment uses 1 core node at
+    start in both windows, so no baseline override is needed for FIXED.
 metrics:
   required_counts:
     - input_records
@@ -139,6 +184,24 @@ metrics:
     human runs them and pastes the output; experiment-engineer files it
     unedited with a sha256. Anything not collected is reported as not measured.
   checksum_rule: every raw file gets a sha256 at collection; raw files are never edited
+decision_rules:
+  status: PROPOSED, needs the human's confirmation at approval (not yet confirmed)
+  H1: >-
+    Read from the actual core-node count over time (EMR list-instances and
+    list-instance-groups timeline), NOT from YARN pending containers (the FIXED
+    window also shows pending containers). H1 is supported only if the SCALED
+    window shows more than one core node at some time and a return to 1 after
+    the step, with AWS timestamps. Scale-out also depends on the job
+    configuration, so a null result for H1 does not by itself falsify EMR
+    managed scaling; it is reported as "no scale-out under this job
+    configuration".
+  H2: >-
+    SCALED is faster at a size only if both SCALED repetitions beat both FIXED
+    repetitions for that size (all four SCALED-versus-FIXED pairs favour
+    SCALED); otherwise no difference is claimed. Wall time is End minus Start
+    of the EMR step Timeline (describe-step). n is 2 per cell, so no confidence
+    interval is given.
+  H3: as stated in the hypothesis (multiset comparison per dataset).
 expected_result_form: >-
   One row per Spark step: cell, repetition, run id, final status, wall seconds,
   core node count timeline, counts. One row per cell with both values and the
@@ -152,7 +215,7 @@ stopping_rule:
   - Stop if the forecast total project charges (AWS plus Anthropic plus Voyage) would reach USD 25.
   - Stop before a window starts if the combined ledger total re-read from the billing pages reaches USD 15.
   - Abort and tear down a window if the cluster does not reach WAITING within 30 minutes (EMR creation is unproven in this account).
-  - Stop after 2 completed runs per cell; at most one documented retry per cell on failure, with a new run id, so at most 12 steps.
+  - Stop after 2 completed runs per cell. PROPOSED rule (needs the human's confirmation at approval, replaces the earlier "one retry per cell"): at most ONE documented retry per window in total, with a new run id, so at most 10 steps (8 planned plus 2). Reason: the cost ceiling budgets one 50k retry per window (plan section 4); one retry per cell would allow 4 retries and a worst case of about 8.30, above 8.0. The ceiling is not raised.
   - Stop on any refusal, exit code 1, 6 or 7 from run-bounded-pipeline.sh and report it; a retry needs a new human decision and a new run id; on exit 7 tell the human at once.
   - After the last step of each window the human sets enable_emr_spark back to false and verifies no active cluster.
 failure_handling: >-

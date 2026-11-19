@@ -140,7 +140,13 @@ object AwsFailures {
     "RequestTimeoutException"
   )
 
-  /** The words [[classify]] puts in the detail of a 403 or AccessDenied failure, with its hint. */
+  /**
+   * The words [[classify]] puts in the detail of a 403 or AccessDenied failure, with its hint. This
+   * is the ONE constant shared by the producer ([[classify]]) and the consumer
+   * ([[isAccessDenied]]), so editing it changes both. StorageError is a core contract with no kind
+   * for a permission failure, so the match stays on the detail; StorageSupportSpec feeds real
+   * classify output to [[isAccessDenied]] to keep the two tied.
+   */
   val AccessDeniedMarker: String = "access was denied (HTTP 403)"
 
   /**

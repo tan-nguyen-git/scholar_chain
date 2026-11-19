@@ -297,7 +297,7 @@ class HostedProvidersSpec extends AnyFunSuite with Matchers {
     Vector("temperature", "top_p", "top_k").foreach(k => j.obj.contains(k) shouldBe false)
   }
 
-  test("a 4xx reply adds only error.type and error.message, redacted and capped") {
+  test("a 4xx reply adds only the error.type identifier, never error.message") {
     val long = s"bad $Key at https://h.example/x " + ("m" * 400)
     val body = ujson.write(
       ujson.Obj(
@@ -313,9 +313,10 @@ class HostedProvidersSpec extends AnyFunSuite with Matchers {
     f.calls.size shouldBe 1
     err.detail should include("HTTP 400")
     err.detail should include("invalid_request_error")
-    err.detail.length should be <= 203
-    Vector(Key, "https://", "req_SECRETISH_123", "OTHER_BODY_TEXT", "x-api-key").foreach { s =>
-      err.render should not include s
+    err.detail shouldBe "anthropic returned HTTP 400 (invalid_request_error)"
+    Vector(Key, "https://", "req_SECRETISH_123", "OTHER_BODY_TEXT", "x-api-key", "bad").foreach {
+      s =>
+        err.render should not include s
     }
   }
 
@@ -350,7 +351,7 @@ class HostedProvidersSpec extends AnyFunSuite with Matchers {
       }
   }
 
-  test("a Voyage 4xx with an error.type and error.message body is redacted, capped and final") {
+  test("a Voyage 4xx with an error.type and error.message body keeps the type only and is final") {
     val long = s"bad $Key at https://h.example/x " + ("m" * 400)
     val body = ujson.write(
       ujson.Obj(
@@ -372,6 +373,44 @@ class HostedProvidersSpec extends AnyFunSuite with Matchers {
     val e2 = embedder(g).embed(Vector("a")).left.toOption.get
     g.calls.size shouldBe 1
     keyFragments(Key).foreach(s => e2.render should not include s)
+  }
+
+  test("F1: prompt and question text quoted in error.message never reaches the detail") {
+    val quoted = "your prompt said: PROMPT_TEXT_Q and retrieved: RETRIEVED_TEXT_R"
+    val f = new Fake(Vector(Right(HttpReply(400, errBody(quoted), None))))
+    val err = llm(f).complete(request()).left.toOption.get
+    err.detail shouldBe "anthropic returned HTTP 400 (invalid_request_error)"
+    Vector("PROMPT_TEXT_Q", "RETRIEVED_TEXT_R", "prompt said").foreach(s =>
+      err.render should not include s
+    )
+    val g = new Fake(Vector(Right(HttpReply(422, errBody(quoted), None))))
+    val e2 = embedder(g).embed(Vector("a")).left.toOption.get
+    e2.detail should not include "PROMPT_TEXT_Q"
+  }
+
+  test("F1: an error.type that is not a short identifier is dropped, not sanitized") {
+    Vector(
+      "Invalid Request: PROMPT_TEXT_Q",
+      "x" * 41,
+      "UPPER_CASE",
+      "has-dash",
+      "with\nnewline",
+      ""
+    ).foreach { t =>
+      val b = ujson.write(ujson.Obj("error" -> ujson.Obj("type" -> t, "message" -> "m")))
+      val f = new Fake(Vector(Right(HttpReply(400, b, None))))
+      llm(f).complete(request()).left.toOption.get.detail shouldBe "anthropic returned HTTP 400"
+    }
+    val nonString = ujson.write(ujson.Obj("error" -> ujson.Obj("type" -> 7, "message" -> "m")))
+    val g = new Fake(Vector(Right(HttpReply(400, nonString, None))))
+    llm(g).complete(request()).left.toOption.get.detail shouldBe "anthropic returned HTTP 400"
+  }
+
+  test("F1: Redactor.snippet still removes a key straddling the cap") {
+    (120 to 175).foreach { pad =>
+      val out = Redactor.snippet(("a" * pad) + Key + " tail", Seq(Key))
+      keyFragments(Key).foreach(s => out should not include s)
+    }
   }
 
   test("a 4xx reply without error.type and error.message adds no body text") {

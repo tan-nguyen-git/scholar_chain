@@ -200,22 +200,23 @@ final class RetryingCaller(
   }
 
   /**
-   * For a 4xx reply only: " (type: message)" from the JSON `error.type` and `error.message`, and
-   * nothing else of the body. The values are returned raw (control characters stripped) and the
-   * whole detail passes through [[Redactor]] once, in `run`: key removed, then sanitized, then
-   * capped at 200 characters. Empty when the body has no such two string values.
+   * For a 4xx reply only: " (type)" from the JSON `error.type`, and nothing else of the body. The
+   * provider `error.message` is NOT copied: it can quote part of the prompt, the question or
+   * retrieved text. The type is kept only when it is a short identifier (`[a-z][a-z0-9_]{0,39}`,
+   * such as `invalid_request_error`); any other value, or a body without a string `error.type`,
+   * adds nothing. The whole detail still passes through [[Redactor]] once, in `run`.
    */
   private def errorDetail(body: String): String =
     try {
-      val err = ujson.read(body)("error")
-      val t = err("type").str
-      val m = err("message").str
-      // Neither rewritten nor capped here: SafeText could alter part of the key, and a cut could
-      // split it. Only control characters go (the key has none, `run` refuses such a key). `run`
-      // removes the exact key FIRST, then sanitizes, then caps.
-      def plain(s: String) = s.filterNot(c => c.isControl && c != ' ')
-      s" (${plain(t)}: ${plain(m)})"
+      val t = ujson.read(body)("error")("type").str
+      if (RetryingCaller.ErrorTypePattern.matches(t)) s" ($t)" else ""
     } catch { case NonFatal(_) => "" }
+}
+
+object RetryingCaller {
+
+  /** The only provider error.type shape that may reach an error detail. */
+  private[hosted] val ErrorTypePattern = "[a-z][a-z0-9_]{0,39}".r
 }
 
 /** URL rule: the key travels in a header, so the URL must be https, or plain http on loopback. */
