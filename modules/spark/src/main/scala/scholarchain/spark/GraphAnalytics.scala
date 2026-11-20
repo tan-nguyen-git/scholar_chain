@@ -74,6 +74,11 @@ object ConnectedComponents {
       maxIterations: Int,
       track: DataFrame => DataFrame = identity
   ): IterativeResult = {
+    // Note: when `edges` already has exactly these columns and is itself persisted (AnalyticsRun
+    // passes the cut, persisted `edgesN`), Spark treats this projection as the same cached plan:
+    // observed in a local probe, `unpersist` of the projection set the storage level of the
+    // persisted base to none. So the `e.unpersist` below drops the cache of `edgesN`; later users
+    // re-read it from the checkpoint files, which costs time but not correctness.
     val e = track(edges.select("windowId", "a", "b").persist(StorageLevel.MEMORY_AND_DISK))
     val active = e
       .select(col("windowId"), col("a").as("researcherId"))

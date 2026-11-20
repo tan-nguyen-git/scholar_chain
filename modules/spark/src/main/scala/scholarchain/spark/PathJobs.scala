@@ -47,9 +47,14 @@ final case class BfsResult(visited: DataFrame, rounds: Int, truncated: Boolean)
  *     sources only, so memory grows with (number of sources) x (nodes reached within the bound),
  *     not with the square of the graph. The edge table is joined, never broadcast. Only the
  *     `limit(20)` example rows of an invariant failure reach the driver.
- *   - Lineage: the visited set and the new frontier are cut every round with `Lineage.cut` (an
- *     eager `Dataset.checkpoint`, then the frame is rebuilt from the checkpointed RDD so that
- *     optimizer size statistics do not compound).
+ *   - Lineage: the sources, the targets, the new nodes of every round (`fresh`) and the visited set
+ *     are cut with `Lineage.cut` (an eager `Dataset.checkpoint`, then the frame is rebuilt from the
+ *     checkpointed RDD so that optimizer size statistics do not compound); the frontier is a
+ *     projection of the cut `fresh`, so no plan of any round contains a plan of an earlier round.
+ *     The directed edge table is NOT cut here: the caller passes a table whose plan is small (one
+ *     cut, shared by every BFS of the run). The visited set is coalesced to the shuffle partition
+ *     count before it is cut, so its partition count (and the number of checkpoint files per round)
+ *     does not grow with the rounds.
  *   - Stops at `maxHops`, when no frontier remains, or, with `targets`, per key when its target is
  *     reached (that key leaves the frontier; the other keys continue).
  *   - Tie-break: a node's parent is the smallest researcher id (unsigned UTF-8, which is Spark's
@@ -60,7 +65,7 @@ object Bfs {
 
   /**
    * @param dir
-   *   directed edges `(windowId, u, v)`
+   *   directed edges `(windowId, u, v)`; its plan must be small (cut by the caller)
    * @param sources
    *   `(key, windowId, node)`
    * @param targets
@@ -72,8 +77,16 @@ object Bfs {
       targets: Option[DataFrame],
       maxHops: Int
   ): BfsResult = {
+    // The sources and targets are cut before any round: their plans (cached frames of the pair
+    // selection, each nesting the plans of the frames it was built from) are otherwise part of every
+    // plan of every round, and the explain string of an adaptive plan prints the current and the
+    // initial plan at each nesting level (observed in the EMR run: 227 MB plan strings and a driver
+    // heap exhaustion).
     val adj = dir.select(col("windowId"), col("u").as("node"), col("v").as("nbr"))
-    var visited = sources
+    val src = sources.select("key", "windowId", "node").cutLineage()
+    val tgt = targets.map(_.select("key", "target").cutLineage())
+    val parts = dir.sparkSession.conf.get("spark.sql.shuffle.partitions").toInt
+    var visited = src
       .select(
         col("key"),
         col("windowId"),
@@ -82,7 +95,7 @@ object Bfs {
         lit(null).cast(StringType).as("parent")
       )
       .cutLineage()
-    var frontier = sources.select("key", "windowId", "node")
+    var frontier = src
     var round = 0
     var more = frontier.limit(1).count() > 0
     while (more && round < maxHops) {
@@ -100,8 +113,8 @@ object Bfs {
         .withColumn("dist", lit(round))
         .select("key", "windowId", "node", "dist", "parent")
         .cutLineage()
-      visited = visited.unionByName(fresh).cutLineage()
-      frontier = targets match {
+      visited = visited.unionByName(fresh).coalesce(parts).cutLineage()
+      frontier = tgt match {
         case Some(t) =>
           val reached = fresh
             .join(t, fresh("key") === t("key") && fresh("node") === t("target"))
@@ -290,15 +303,25 @@ object PathJobs {
   ): PathResult = {
     val cfg = ctx.config
     val seeded = cfg.pathPairsFile.isEmpty
-    val dir = edges
+    // The edge table and the labels are cut by the caller (AnalyticsRun cuts every upstream frame
+    // once, where it is created); here the edge table is persisted once and shared by the directed
+    // table of every BFS and the hop evidence.
+    val edgesCut = edges
+      .select(col("windowId"), col("a"), col("b"), col("edgeId"), col("joint"), col("works"))
+      .persist(StorageLevel.MEMORY_AND_DISK)
+      .pipe(ctx.track)
+    val dir = edgesCut
       .select(col("windowId"), col("a").as("u"), col("b").as("v"))
-      .union(edges.select(col("windowId"), col("b").as("u"), col("a").as("v")))
+      .union(edgesCut.select(col("windowId"), col("b").as("u"), col("a").as("v")))
       .persist(StorageLevel.MEMORY_AND_DISK)
       .pipe(ctx.track)
 
     // ---- pairs ---------------------------------------------------------------------------
     val requested =
-      requestedPairs(spark, cfg, labels).persist(StorageLevel.MEMORY_AND_DISK).pipe(ctx.track)
+      requestedPairs(spark, cfg, labels)
+        .cutLineage()
+        .persist(StorageLevel.MEMORY_AND_DISK)
+        .pipe(ctx.track)
     val la = labels.select(
       col("windowId"),
       col("researcherId").as("a"),
@@ -316,6 +339,7 @@ object PathJobs {
       .filter(col("la").isNotNull && col("lb").isNotNull && col("a") =!= col("b"))
       .withColumn("key", concat_ws("|", col("windowId"), col("a"), col("b")))
       .join(broadcast(windows), "windowId")
+      .cutLineage()
       .persist(StorageLevel.MEMORY_AND_DISK)
       .pipe(ctx.track)
     val rejected = joined.filter(col("la").isNull || col("lb").isNull || col("a") === col("b"))
@@ -388,7 +412,7 @@ object PathJobs {
     )
     val lower =
       pathNodes.select(col("key").as("k2"), col("step").as("s0"), col("node").as("fromNode"))
-    val edgeKeys = edges.select(
+    val edgeKeys = edgesCut.select(
       col("windowId").as("ew"),
       col("a").as("lo"),
       col("b").as("hi"),
@@ -523,6 +547,7 @@ object PathJobs {
       )
       .filter(col("rn") <= cfg.pathEstimateSources)
       .withColumn("key", concat_ws("|", col("windowId"), col("researcherId")))
+      .cutLineage()
       .persist(StorageLevel.MEMORY_AND_DISK)
       .pipe(ctx.track)
     val est = Bfs.run(

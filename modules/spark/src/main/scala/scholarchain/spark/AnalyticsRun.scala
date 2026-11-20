@@ -5,6 +5,11 @@ import java.nio.charset.StandardCharsets
 import org.apache.hadoop.fs.Path
 import org.apache.spark.sql.{DataFrame, SparkSession}
 import org.apache.spark.sql.functions.*
+import org.apache.spark.storage.StorageLevel
+
+import scala.util.chaining.*
+
+import scholarchain.spark.Lineage.cutLineage
 
 import scholarchain.core.ids.StableIds
 import scholarchain.core.json.Json
@@ -78,6 +83,12 @@ final case class RunResult(
  *     in the run's `finally`, including when a later job fails. A failure inside a builder before
  *     it returns is handled by that builder's own cleanup. The jobs also unpersist their own
  *     intermediate frames on the success path.
+ *   - Run-level cuts: the node table (`nodes`), the edge table of jobs 4 and 8 (`edgesN`) and the
+ *     wide edge table of jobs 6, 7 and 5 (`edgeFull`) are projections of persisted frames of jobs 1
+ *     to 3. Each is cut ONCE with `Lineage.cut` (an eager checkpoint, rebuilt from the checkpointed
+ *     RDD), then persisted and registered with the run context, so that no plan of a later job
+ *     nests the lineage of the graph builder (the explain strings of the record builds were up to
+ *     84 MB on the 10k cohort without it). The cuts keep the partition count of their source.
  *   - Driver memory: counters, up to 20 example ids per invariant, one row per window for the
  *     per-window counters, the manifests, and up to `auditSampleSize` rows per table for the audit.
  *     No table is collected, so the driver memory need does not grow with the graph.
@@ -208,12 +219,25 @@ object AnalyticsRun {
       // ---- job 3 (base) ----------------------------------------------------------------------
       val metricsBase = CollaborationMetrics.compute(ctx, canon.flat, graph.edges, windows)
       ctx.onRelease(() => metricsBase.release())
-      val nodes = metricsBase.base.select("windowId", "researcherId")
-      val edgesN = graph.edges.select(
-        col("_w").as("windowId"),
-        col("researcherA").as("a"),
-        col("researcherB").as("b")
-      )
+      // The node and edge tables of jobs 4 to 8 are cut ONCE, here: they are projections of
+      // persisted frames, and a persisted frame nests the plan of everything it was built from, so
+      // without the cut the plan of every later job (components, k-core, communities, bridges,
+      // paths and their record builds) carries the whole lineage of the graph builder (observed in
+      // the 10k cohort: explain strings of 84 MB).
+      val nodes = metricsBase.base
+        .select("windowId", "researcherId")
+        .cutLineage()
+        .persist(StorageLevel.MEMORY_AND_DISK)
+        .pipe(ctx.track)
+      val edgesN = graph.edges
+        .select(
+          col("_w").as("windowId"),
+          col("researcherA").as("a"),
+          col("researcherB").as("b")
+        )
+        .cutLineage()
+        .persist(StorageLevel.MEMORY_AND_DISK)
+        .pipe(ctx.track)
       // ---- job 4 -----------------------------------------------------------------------------
       val cc = ConnectedComponents.labels(nodes, edgesN, cfg.maxIterations, ctx.track)
       val _ = ctx.track(cc.result)
@@ -291,15 +315,19 @@ object AnalyticsRun {
         .join(componentIds, Seq("windowId", "label"))
         .select("windowId", "researcherId", "componentId")
       // ---- jobs 6, 7 and 5 -------------------------------------------------------------------
-      val edgeFull = graph.edges.select(
-        col("_w").as("windowId"),
-        col("researcherA").as("a"),
-        col("researcherB").as("b"),
-        col("jointPublicationCount").as("wt"),
-        col("jointPublicationCount").as("joint"),
-        col("edgeId"),
-        col("representativeWorkIds").as("works")
-      )
+      val edgeFull = graph.edges
+        .select(
+          col("_w").as("windowId"),
+          col("researcherA").as("a"),
+          col("researcherB").as("b"),
+          col("jointPublicationCount").as("wt"),
+          col("jointPublicationCount").as("joint"),
+          col("edgeId"),
+          col("representativeWorkIds").as("works")
+        )
+        .cutLineage()
+        .persist(StorageLevel.MEMORY_AND_DISK)
+        .pipe(ctx.track)
       val lpa = Communities.labels(nodes, edgeFull, cfg.seed, cfg.maxIterations, ctx.track)
       val _ = ctx.track(lpa.result)
       ctx.count("COMMUNITY_ITERATIONS", lpa.iterations.toLong)

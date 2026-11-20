@@ -64,7 +64,7 @@ input:
     files:
       - id: scale-10k
         path: scripts/pipeline-specs/exp-b-spark-10000.json
-        sha256: eae134548e854b0a06052517806a003db838e36e541f792fa9429a2127433960
+        sha256: a4338896d5c0b1481378308406d5002fb33c1c6f87b0cfa937933e1b580731c1
       - id: scale-50k
         path: scripts/pipeline-specs/exp-b-spark-50000.json
         sha256: 99c6ccf5e031c94a4a0d8c7d8e97fa7ed4a33d44c3feb873ecef68d72f06dbd9
@@ -131,6 +131,52 @@ input:
       must be revisited before any scaled window. Because the 10k and 50k
       settings now differ, the earlier assumption "same settings in the FIXED
       and SCALED windows" holds only within one scale, not across scales.
+    revision_2026_11_19_scale_10k_spec_rev3: >-
+      Revision note, 2026-11-19 (10k spec revision 3). The 50k spec entry and
+      its sha256 are unchanged. No approval is claimed by this note: the
+      changed manifest and spec need a new human approval. OBSERVED by me with
+      shasum -a 256 on 2026-11-19: the 10k spec is now
+      a4338896d5c0b1481378308406d5002fb33c1c6f87b0cfa937933e1b580731c1
+      (previous pin eae134548e854b0a06052517806a003db838e36e541f792fa9429a2127433960).
+      The facts below were reported to me by the orchestrator; I did not run
+      or verify them myself. REPORTED AS OBSERVED: the second Stage 0 attempt
+      (cluster j-04685881TJKWBI79ZAX0, 2026-11-19 about 20:58Z to 21:12Z)
+      FAILED. The YARN AM container (the driver, in cluster mode) exited 137.
+      Cause seen in the logs: java.lang.OutOfMemoryError in the driver (JVM
+      self-kill via OnOutOfMemoryError kill -9). The driver log was 5 GB, from
+      slow-listener lines for SQL plan events of about 227 MB each (about 1.16
+      million lines); jstack showed AdaptiveSparkPlanExec.generateTreeString
+      nested. Step and container logs reached the new EMR log bucket (the log
+      fix is confirmed); the first attempt left no logs. Local reproduction:
+      plan events of up to 83,889,417 characters even locally at -Xmx4g with
+      event logging on. Two code changes in modules/spark (lineage cuts in
+      PathJobs/Bfs, and in AnalyticsRun for the persisted nodes, edgesN and
+      edgeFull frames) reduced, locally, the largest plan event to 1,136,368
+      characters (events over 10 MB: 75 to 0), total plan text from 2,469 MB
+      to 124 MB, and wall time from 604 s to 563 s. Output was multiset-equal
+      on 259 of 259 datasets versus earlier outputs. Tests: sbt
+      sparkAnalytics/test 76 passed, 0 failed. The full sbt check was still
+      pending at the time of writing, so law 2 (check passed on the recorded
+      commit) is not yet met for the code the cloud run would use.
+      INFERRED, NOT PROVEN: all of the above is local evidence. EMR runs
+      Amazon's Spark build 4.1.1-amzn-0, with plans about 2.7 times larger
+      than local, so the effect of the code changes in the cloud is NOT
+      proven. Spec revision 3 settings reported: driver 4g with
+      memoryOverhead 768m (container 4864 MiB); executor 3g plus 1g overhead
+      (4096 MiB); total 8960 MiB against the OBSERVED NodeManager limit of
+      12288 MiB (NM log line 'Setting the resources allocated to containers to
+      <memory:12288, vCores:4>'); spark.eventLog.enabled=false;
+      spark.ui.enabled=false; spark.sql.ui.retainedExecutions=10;
+      spark.ui.retainedJobs=50; spark.ui.retainedStages=50;
+      spark.scheduler.listenerbus.logSlowEvent=false;
+      spark.sql.autoBroadcastJoinThreshold=-1; dynamic allocation min and
+      initial 1, max 2. This supersedes the "UNVERIFIED" status of the
+      12288 MiB node limit in the earlier revision note (it is now reported as
+      observed in the NodeManager log). Code pin: the code=a4d6099... value
+      inside the spec args is a label for the original code commit. The cloud
+      run will use the jar built at the HEAD commit at run time, which
+      includes the two modules/spark changes above. This does not change any
+      decision rule, grid, scope or cost limit.
     revision_2026_11_19_emr_log_bucket: >-
       Revision note, 2026-11-19. OBSERVED: the first Stage 0 attempt left no
       logs. Cluster step logs are now sent to a separate EMR log bucket named
@@ -303,7 +349,7 @@ limitations:
   - The cohorts stop at 50,000 publications; the 100,000 target is not covered.
   - EMR creation, the emr-spark-8.1.0 label as a usable release, min equal to max managed scaling, private-subnet networking and cluster-mode input reads from S3 are unproven; any of them can end the experiment.
   - Scale-out depends on the Spark job requesting more than one node's capacity; a missing scale-out is "none under this configuration", not a statement about managed scaling in general.
-  - The 10k spec was revised 2026-11-19 for memory (see revision_2026_11_19_scale_10k_memory). Its driver, broadcast, and executor bounds now differ from the 50k spec, and the 12288 MiB node limit behind the fit arithmetic is UNVERIFIED. Scope of the Stage 0 smoke: 10k, fixed 1 core.
+  - The 10k spec is at revision 3 (2026-11-19, see revision_2026_11_19_scale_10k_memory and revision_2026_11_19_scale_10k_spec_rev3). Its driver, broadcast, UI, event-log and executor bounds now differ from the 50k spec. The 12288 MiB node limit is reported as observed in the NodeManager log, but the cloud effect of the lineage-cut code changes is NOT proven (local evidence only). Scope of the Stage 0 smoke: 10k, fixed 1 core, still the baseline spec. maxExecutors 2 must be revisited for any scaled window.
   - Computed cost uses unchecked list prices; billing lags.
   - Not covered here: the service, Neptune, ECS, the Hadoop stage on EMR, queue-based scaling.
   - Blocked before any run, see the plan section 7 and 8 (revised 2026-11-19): production commit recorded at approval (rule in production_commit), pinned Spark inputs, upload, script registration state, SC_OPS_EMR_CORE_BASELINE, EMR approval by AWS. Specs are pinned and code= is filled. A Stage 0 smoke step (plan section 9) is proposed before the full experiment; its result does not approve the full experiment.
