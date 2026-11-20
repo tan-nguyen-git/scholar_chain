@@ -1,8 +1,8 @@
-# EMR elasticity experiment, Stage 0 smoke attempt (2026-11-19)
+# EMR elasticity experiment, Stage 0 smoke on EMR (2026-11-19): failed launches, failed Spark windows, then success on window 3
 
-Status: the Stage 0 attempt FAILED. Six Terraform-created clusters, no EMR node ever started. Cloud elasticity was NOT evaluated. ROOT CAUSE, found 2026-11-19, STRONGLY SUPPORTED but not proven: with the v2 managed policies, the cluster itself must carry the user tag `for-use-with-amazon-emr-managed-policies = true`, and our Terraform cluster did not (section 3). A fix is committed (`cb7769c`). A cluster created with the AWS CLI and that tag passed validation (an eighth attempt). A Terraform-created cluster has not yet been run with the fix. The cloud elasticity experiment is feasible again, pending that confirmation test.
+Status (updated 2026-11-19, end of day): the Stage 0 smoke SUCCEEDED on the third Spark window (section 11). Before that, six Terraform clusters never started a node (sections 2 and 3), and two Spark windows failed (section 12). Cloud ELASTICITY (scaled window, 50k input) was NOT run and NOT evaluated. Sections 1 to 10 describe the state before the launch fix was confirmed and are kept as history. Where they say the fix was "not yet re-run" or "pending confirmation", sections 11 to 17 supersede them. Cost figures are computed from unverified list prices (section 15), not read from a bill. No approval is claimed beyond what section 1 records.
 
-Author: documentation-engineer (S19), 2026-11-19, branch `phase-13`, at HEAD `cb7769c` plus uncommitted work (earlier text written at `27e1c2b` and `807cdd5`). Not committed.
+Author: documentation-engineer (S19). First written 2026-11-19 at `27e1c2b` and `807cdd5`, updated at `cb7769c`, and updated again at HEAD `a6cc5fb` (sections 11 to 17). Branch `phase-13`. Not committed by the author.
 
 Labels: every statement is marked Observed (with its source) or Assumed. All "Observed" statements were observed by the orchestrator in its session on 2026-11-19 and passed to the author in the S19 work order. The author ran no cloud command, no Terraform command and no sbt, and has not seen the raw terminal output or the CloudTrail records. Account identifiers, user names, addresses and secrets are left out on purpose. `<REPO>` is the repository root.
 
@@ -33,9 +33,9 @@ Observed (orchestrator, 2026-11-19), in order.
 | 2 | Cluster created, then `TERMINATED_WITH_ERRORS` in about 30 s. The EMR service role was denied `ec2:CreateVpcEndpoint` "because no identity-based policy allows" (CloudTrail `errorMessage`) | The VPC lacked the tag `for-use-with-amazon-emr-managed-policies=true`, which `AmazonEMRServicePolicy_v2` (v6) conditions on | Commit `d948732`: VPC tag, applied in place. This was a genuine fix. EMR then created its own interface endpoint `emr-service-vpce` (service `aws.api.us-east-2.emr-service-cell01`) outside Terraform |
 | 3, 4, 5 | Three more clusters ended `TERMINATED_WITH_ERRORS` within about 40 to 50 s, all with `VALIDATION_ERROR: Service role ... has insufficient EC2 permissions` | Not repaired at the time. Root cause found later: the cluster lacked the managed-policy tag (section 3) | Commit `1ea38ea` (inline `ec2:DescribePrefixLists`, read-only) and commit `4cbc2a6` (inline `route53profiles:ListProfileAssociations`, read-only; the action name was checked in the AWS Service Authorization Reference). Neither changed the outcome |
 
-| 6 | Cluster-only feasibility retry, late morning 2026-11-19, from commit `807cdd5`: no step, idle timeout 600 s, release `emr-spark-8.1.0`, Spark-only applications, 1 primary + 1 core `m5.xlarge`. All IAM changes had been in place for hours: the two read-only inline policies, the VPC tag and the managed policy. Plan: 9 to add, 1 to change, 1 to destroy (plan sha256 `52c473b2f96015658c7b96d311c6db626ed1edf4cf616c1ca6a5b2339158432e`). Terraform created the `elasticmapreduce` interface endpoint, the three EMR security groups and then cluster `j-04931023...` (id truncated here), which ended `TERMINATED_WITH_ERRORS` in about 50 s with the same `VALIDATION_ERROR: Service role ... has insufficient EC2 permissions` | Not established at the time. IAM propagation timing is ruled out: the policies had existed for hours (Observed logic). Root cause found afterwards (section 3): the Terraform cluster carried only `Name` and `Runtime` tags plus provider default tags | None at the time. Teardown in section 5 |
+| 6 | Cluster-only feasibility retry, late morning 2026-11-19, from commit `807cdd5`: no step, idle timeout 600 s (relayed, unverified), release `emr-spark-8.1.0`, Spark-only applications, 1 primary + 1 core `m5.xlarge`. All IAM changes had been in place for hours: the two read-only inline policies, the VPC tag and the managed policy. Plan: 9 to add, 1 to change, 1 to destroy (plan sha256 `52c473b2f96015658c7b96d311c6db626ed1edf4cf616c1ca6a5b2339158432e`). Terraform created the `elasticmapreduce` interface endpoint, the three EMR security groups and then cluster `j-04931023...` (id truncated here), which ended `TERMINATED_WITH_ERRORS` in about 50 s with the same `VALIDATION_ERROR: Service role ... has insufficient EC2 permissions` | Not established at the time. IAM propagation timing is ruled out: the policies had existed for hours (Observed logic). Root cause found afterwards (section 3): the Terraform cluster carried only `Name` and `Runtime` tags plus provider default tags | None at the time. Teardown in section 5 |
 | 7 | AWS CLI cluster using `EMR_DefaultRole`, created that day at 17:05Z by `aws emr create-default-roles` (with `EMR_EC2_DefaultRole` and `EMR_AutoScaling_DefaultRole`), no managed-policy tag | Failed earlier, at `createVPCEndpoint`. The default role carries the older policy. INCONCLUSIVE for the tag question. 0 instances | None |
-| 8 | AWS CLI cluster `j-0135296327WSDCGARG71` using OUR service role `scholarchain-course-emr-service`, instance profile `scholarchain-course-emr-instance`, the private app subnet, `--tags for-use-with-amazon-emr-managed-policies=true` and idle timeout 600 s. Before this test the human tagged the two leftover EMR default security groups (`ElasticMapReduce-Master-Private`, `-Slave-Private`) with the same tag; the ServiceAccess group had been deleted | At the first status check the cluster was `STARTING` with the message "Provisioning Amazon EC2 capacity", so validation passed. 0 instances at that moment. The human terminated it within minutes. Final state and any instance count before termination were NOT observed by the orchestrator | Commit `cb7769c`: the shared cluster resource merges the managed-policy tag into its tags |
+| 8 | AWS CLI cluster `j-0135296327WSDCGARG71` using OUR service role `scholarchain-course-emr-service`, instance profile `scholarchain-course-emr-instance`, the private app subnet, `--tags for-use-with-amazon-emr-managed-policies=true` and idle timeout 600 s (relayed, unverified). Before this test the human tagged the two leftover EMR default security groups (`ElasticMapReduce-Master-Private`, `-Slave-Private`) with the same tag; the ServiceAccess group had been deleted | At the first status check the cluster was `STARTING` with the message "Provisioning Amazon EC2 capacity", so validation passed. 0 instances at that moment. The human terminated it within minutes. Final state and any instance count before termination were NOT observed by the orchestrator | Commit `cb7769c`: the shared cluster resource merges the managed-policy tag into its tags |
 
 Observed (orchestrator, from the human's terminal output): attempt 6 is the sixth Terraform cluster creation. No node ever existed in attempts 1 to 6. `list-instances` for the first cluster returned 0 instances, and every cluster terminated within a minute. Attempts 7 and 8 were made with the AWS CLI, not Terraform.
 
@@ -134,9 +134,9 @@ Computed from list prices, unverified: nodes 0 (none started); interface endpoin
 
 ## 8. What this means for the report
 
-- Cloud elasticity (EMR managed scaling) was NOT evaluated (Observed).
-- The cloud elasticity experiment is feasible again, pending the confirmation test in section 3.1 (a Terraform-created cluster passing validation and reaching `WAITING`). It stays unevaluated until it runs (Assumed: feasibility is inferred from attempt 8).
-- The local scalability experiment continues as an additional result, not only a substitute. Manifest `exp-c-local-scalability-v1` ([`<REPO>/experiments/manifests/exp-c-local-scalability-v1.yaml`](../experiments/manifests/exp-c-local-scalability-v1.yaml)). It measures scalability on one 14-core machine. It is not elasticity. Runs are in progress and results are pending (Observed, work order).
+- Cloud elasticity (EMR managed scaling) was NOT evaluated (Observed). *Update, end of day:* the fixed 1-core Stage 0 smoke on 10k works succeeded (section 11). The scaled window and the 50k cloud run were NOT run.
+- *History, superseded by section 11:* the cloud elasticity experiment was feasible again, pending the confirmation test in section 3.1.
+- The local scalability experiment continues as an additional result, not only a substitute. Manifest `exp-c-local-scalability-v1` ([`<REPO>/experiments/manifests/exp-c-local-scalability-v1.yaml`](../experiments/manifests/exp-c-local-scalability-v1.yaml)). It measures scalability on one 14-core machine. It is not elasticity. *Update:* results are now written up in [`reports/experiments/exp-c-local-scalability-results-v1.md`](../reports/experiments/exp-c-local-scalability-results-v1.md) (the author did not read it for this update and quotes no number from it). The earlier text "runs are in progress and results are pending" is superseded.
 - The plan, manifest and specs for the cloud experiment exist and were validated offline (Observed, work order). See [`reports/experiments/elasticity-plan-v1.md`](../reports/experiments/elasticity-plan-v1.md).
 - Next steps (Assumed, recommendation): run the confirmation test, a Terraform-created cluster from `cb7769c` with our own security groups and endpoint, human-approved with a cost estimate. Check that bootstrap and the step run work. Until it passes, the cause stays "strongly supported". The AWS support case and the Targets-tab check of `BudgetsSpendLimitDenyNewWorkloads` are no longer needed for the validation failure (Assumed).
 
@@ -164,3 +164,111 @@ Observed, kept brief:
 - Attempts 7 and 8: cluster id, states, timings and the human's tagging of the security groups are relayed from the work order. Attempt 8's final state was not observed by anyone reporting here.
 - Commit `cb7769c`: the author did not read its diff.
 - The cost of attempts 7 and 8 is not recorded.
+
+## 11. Outcome: the third Spark window succeeded
+
+Source for this whole section: the orchestrator's session of 2026-11-19, relayed to the author in the S19 work order, plus the commit list and files named. The author saw no raw terminal output, no cloud console and no S3 listing, and ran no cloud command, Terraform command or sbt.
+
+Observed (orchestrator, relayed):
+
+| Item | Value |
+|---|---|
+| Cluster | `j-04672041CTG0LNKRG4LZ` |
+| Code | commit `a6cc5fb` (Observed, `git log`) |
+| Run id | `run-05975a28-ccf7-475d-b915-054d499298c6` |
+| Step | COMPLETED, about 37 minutes |
+| Output | 259 tables |
+| Cloud versus local | cloud output equal to the local output after run-id normalisation: 257 tables equal, 2 differ only in floating-point values (about 1e-16), 0 missing, 343,253 rows |
+
+What this shows: the 10k Spark analytics job ran to completion on EMR with the committed code and reproduced the local output (as relayed). What it does not show: elasticity. This was the fixed 1-core window. No scaled window ran, no 50k run ran, and no managed-scaling policy was exercised (section 13, item 4). Whether any single repair below was necessary on its own is INFERRED from the order of events, not tested.
+
+## 12. Chronology after the tag fix
+
+Sections 2 and 3 cover the launch failures up to the tag fix `cb7769c`. The rest, in order. Commits are from `git log` (Observed by the author). Causes are as relayed by the orchestrator unless marked.
+
+### 12.1 More launch and configuration failures, each with a repair
+
+| # | Failure | Root cause, as recorded | Repair (commit) |
+|---|---|---|---|
+| a | `Specified application: Hadoop is invalid` (section 2, attempt 1) | The release's valid application names are `AmazonCloudWatchAgent`, `JupyterEnterpriseGateway`, `Livy` and `Spark`. `emr-spark-8.1.0` is a Spark release with no Hadoop application entry | Spark-only applications (`714908c`) |
+| b | VPC endpoint creation denied, then "insufficient EC2 permissions" | Missing managed-policy tag, first on the VPC (`d948732`) and then on the cluster itself (section 3.1). The two inline read-only IAM statements added on the way did not change the outcome | Cluster carries `for-use-with-amazon-emr-managed-policies = true` (`cb7769c`; the tag merge is visible in `infra/terraform/modules/emr/main.tf`, read) |
+| c | Cluster rejected because a managed security group "does not have any egress rule" | EMR requires an egress rule on every managed group. Terraform defined none, and the group resource ignores inline egress changes (comment in `modules/emr/main.tf`, read) | Separate `aws_vpc_security_group_egress_rule` resources: VPC-wide egress on the primary, core and service-access groups, plus rules to the service-access group on 443 and 9443 (`47ed898`) |
+| d | `ValidationException: Invalid configuration for managed scaling. The specified max capacity must be greater than min capacity.` | EMR rejects a managed-scaling policy whose maximum equals its minimum. This was the first Terraform-created cluster that reached the ready state (quoted from the comment in `modules/emr/main.tf`) | The policy resource exists only when max exceeds min, so a FIXED window has no scaling policy (`fb15fac`; the `count` condition is in `modules/emr/main.tf`, read) |
+| e | `aws emr list-instance-groups` does not exist | Script bug in the bounded-pipeline baseline check, found when the run script called it | The check uses `list-instances` (`17dc04f`) |
+
+Observed (orchestrator): EMR creates its own interface endpoint `emr-service-vpce` in the VPC, outside Terraform. It holds the service-access security group, so it must be deleted by hand before that group can be removed (section 5 and section 14).
+
+### 12.2 Missing logs and the separate log bucket
+
+- Observed (orchestrator, and the comment at the top of `infra/terraform/modules/data-lake/emr_logs.tf`, read): for every earlier cluster the curated bucket prefix `logs/emr/` held 0 objects. The first Spark window left no logs.
+- Repair: a separate EMR log bucket `scholarchain-course-emrlogs-<suffix>` (`9922cab`), with server access logging added later for diagnosis (`b12d8bd`). Bucket details are in [`infrastructure.md`](infrastructure.md) section 15.
+- The cause of the original missing logs is NOT proven. The Terraform comment says the curated bucket policy denies `PutObject` unless the request carries `aws:kms` with the full environment key ARN, and that the header the EMR log pusher sends is unobserved. The orchestrator found an AWS re:Post knowledge-center article about EMR logs and SSE-KMS buckets and reports it as consistent with that suspicion. Consistent is not confirmed: nobody read the rejected request.
+- Observed (orchestrator): the log push to the new bucket is OBSERVED working. On the second and third clusters, step logs, container logs and node logs were present under `s3://<emr log bucket>/emr/spark/<cluster id>/` (`steps/`, `containers/`, `node/`). On window 3 the driver stderr was about 2.18 MB compressed. The author did not list the bucket and did not see the access-log objects. The cause of the ORIGINAL missing logs on the first attempt remains unproven.
+- Follow-up, not done: server access logging on the EMR log bucket is STILL ENABLED. It was added for diagnosis. Delivery is best effort and can take hours. Self-logging into the prefix `_s3-access/` creates a trickle of extra objects, which expire after 14 days like the rest of the bucket. Removing it later is a Terraform change owned by infra-engineer and needs the human's plan and apply.
+
+### 12.3 Spark windows 1 and 2 failed
+
+Observed (orchestrator, relayed; the second window is also recorded in the revision notes of [`experiments/manifests/exp-b-elasticity-v1.yaml`](../experiments/manifests/exp-b-elasticity-v1.yaml), read):
+
+- Window 1 used driver memory 2g. It failed and its logs did not reach S3, which led to the log-bucket change. The author has no further detail.
+- Window 2 (cluster `j-04685881TJKWBI79ZAX0`, about 20:58Z to 21:12Z, driver memory 4g) failed. The YARN application-master container, which is the Spark driver in cluster mode, exited 137. The driver log shows `java.lang.OutOfMemoryError` and a JVM self-kill. The driver log was about 5 GB, made of slow-listener lines for SQL plan events of about 227 MB each (about 1.16 million lines). `jstack` showed nested `AdaptiveSparkPlanExec.generateTreeString`.
+- INFERRED, supported by the local reproduction below: the iterative path search and the run-level frames let the plan grow without bound, and rendering it as a string for the UI and listeners exhausted the driver heap. A larger driver was not the fix.
+
+### 12.4 Local reproduction and the code fix
+
+Reported by the orchestrator in the manifest revision note `revision_2026_11_19_scale_10k_spec_rev3` (read). The author did not rerun any of it.
+
+- Locally, with event logging on and `-Xmx4g`, plan events reached 83,889,417 characters.
+- Two changes in `modules/spark` cut the lineage: one in the path search (`PathJobs`, Bfs) and one in `AnalyticsRun` for the persisted nodes, `edgesN` and `edgeFull` frames. Commit `a6cc5fb` (`git show --stat`, Observed): `AnalyticsRun.scala`, `GraphAnalytics.scala`, `PathJobs.scala`, the new tests `BfsLineageSpec.scala` and `RecordBuildPlanSpec.scala`, the 10k pipeline spec and the manifest.
+- Locally the largest plan event fell from 83,889,417 to 1,136,368 characters. Events over 10 MB fell from 75 to 0, total plan text from 2,469 MB to 124 MB, wall time from 604 s to 563 s. Output was multiset-equal on 259 of 259 datasets against earlier outputs. `sbt sparkAnalytics/test`: 76 passed, 0 failed.
+- The new tests carry plan-size assertions that were red before the change and green after it (orchestrator-reported; the author did not run them or see the red output).
+- The manifest note says the full check was pending when it was written. Observed by the author in `target/phase15-logs/check-final/gates/check-summary.txt` and `check.log` (git-ignored): the full `scripts/check.sh` (9 gates) passed, `check.sh OK exit=0`, `failed_blocking_gates=0`, the sbt check gate PASS with nine `Tests:` lines summing to 3,379 succeeded (1236, 150, 108, 76, 456, 335, 237, 738, 43), 0 failed, 4 canceled (the cancel cause was not investigated), and `SCRIPT-TESTS RESULT passed=96 failed=0 skipped=0`. It ran on the UNCOMMITTED tree that was then committed as `a6cc5fb`: the log header says `tree=dirty` and `git_sha=3610f6df7939ff4d55b1d26648f9204f6948f45a` (the HEAD before that commit). So the pass is not tied to a commit hash. The summary also lists advisory gates (shellcheck-hooks, tfsec) that do not block.
+- Spec revision 3 (`scripts/pipeline-specs/exp-b-spark-10000.json`, read): driver 4g with 768m overhead, executor 3g with 1g overhead, dynamic allocation min and initial 1 and max 2, `spark.sql.autoBroadcastJoinThreshold=-1`, `spark.eventLog.enabled=false`, `spark.ui.enabled=false`, `spark.sql.ui.retainedExecutions=10`, `spark.ui.retainedJobs=50`, `spark.ui.retainedStages=50`, `spark.scheduler.listenerbus.logSlowEvent=false`, 48 shuffle partitions. The revision note says the 12288 MiB node limit was seen in the NodeManager log.
+- The note said the cloud effect of the lineage cuts was NOT proven, because EMR's Spark build produced plans about 2.7 times larger than local (INFERRED in the note). Window 3 (section 11) is the first cloud evidence that the job completes with the fix. It is one run.
+
+## 13. What was NOT done
+
+1. The scaled window (managed scaling, 1 to 3 core nodes) was NOT run.
+2. The 50k cloud run was NOT run.
+3. No elasticity result exists. The local scalability campaign (`exp-c-local-scalability-v1`) measures scalability on one machine. It is not elasticity.
+4. The managed-scaling policy has never run on a cluster: the one attempt that created it was rejected (12.1 d), and window 3 was fixed with no policy.
+5. One successful window, one run. No repetition.
+6. No approval of the full experiment is claimed (section 1).
+
+## 14. Teardown order
+
+Observed (orchestrator, relayed), the order that worked:
+
+1. Delete the EMR-owned endpoint `emr-service-vpce` by hand first (`aws ec2 delete-vpc-endpoints`). Left in place it blocked the security-group removal for about 10 minutes (section 5).
+2. Plan with `TF_VAR_enable_emr_spark=false`, review the plan, and the human applies it.
+3. Verify: no active cluster, no interface endpoint, Spark disabled in the outputs.
+
+The end state after window 3 was not relayed in the detail of section 6. Assumed: the same sequence was followed. The curated-bucket inputs under `experiments/elasticity-v1/in/` remain (section 6). Logs for the second and third clusters were observed present (section 12.2). The bucket expires objects after 14 days (`emr_logs.tf`, read).
+
+## 15. Idle timeout
+
+The Terraform variable `emr_idle_timeout_seconds` has the default 1800 (`infra/terraform/environments/course/variables.tf`, read). The module variable `idle_timeout_seconds` also defaults to 1800 and accepts 600 to 7200 (`modules/emr/variables.tf`, read). Observed (orchestrator, relayed): the saved plans for windows 2 and 3 show `auto_termination_policy idle_timeout = 1800` in plan output and `terraform show`, and the EMR termination reason on window 2 was "after 1800 idle seconds". The 600 s in attempts 6 and 8 applied to earlier failed launches only, per the orchestrator, and is relayed and unverified. The repository history I read (`git log -S` on the variable name) shows the name introduced in the Phase 12 commit and no changed default, so a 600 s value would have come from a plan-time override outside the repository (INFERRED). No value is stated here for window 1.
+
+## 15a. Cost
+
+Computed from list prices, unverified. Not read from a bill. The cost ledger is human-owned: [`agent-runs/phase-15/cost-ledger.md`](agent-runs/phase-15/cost-ledger.md). The author did not read it for this update and quotes no figure from it. Section 7 covers only the launch-failure attempts. No total for the three Spark windows was relayed, so none is stated. The project spend limit was reported removed on 2026-11-19 (section 3.2 item 5), so cost control rests on the human and the manifest ceilings.
+
+## 16. Lessons
+
+1. Read the vendor documentation and the logs first. The tag requirement was in the managed-policy page; reading it at the first "insufficient permissions" error would have saved six clusters. The Spark failure was visible in the driver log once logs reached S3.
+2. Cluster logs must reach S3, and the first run must confirm that they do. A run that leaves no logs cannot be diagnosed.
+3. Cut lineage on iterative Spark jobs. A loop that extends a DataFrame each iteration makes the plan grow without bound. Persist or checkpoint to cut it, and add a plan-size test.
+4. Event logging and plan strings are a hazard on the driver. Plan events of hundreds of MB were rendered even with a 4g driver. Event-log and UI retention settings are part of the bound (spec revision 3).
+5. Reproduce locally when possible. The local reproduction found a cause that two cloud windows did not.
+6. A hook block is evidence, not a bug to bypass. `guard-dangerous.sh` produced false positives on harmless text during this work. They are reported with the refusal text and not rephrased past (`docs/agents.md` section 16 rule 4). The author did hit one such block while writing this update (a Bash command whose text mentioned the Terraform destroy verb in documentation prose) and reported it instead of rewording the command (section 17).
+7. A simulator result without the real call's context proves nothing. The earlier claim that AWS Organizations blocked EMR was WRONG and is RETRACTED (section 3.2): the IAM policy simulator ran without `aws:RequestedRegion`, so it evaluated in `us-east-1`.
+8. Check every CLI command a script calls. `aws emr list-instance-groups` does not exist (`17dc04f`).
+
+## 17. Not verified by the author (update)
+
+- Everything in sections 11, 12.3, 12.4 (except items marked read), 14 and 16 is relayed. The window 3 numbers (about 37 minutes, 259 tables, 257 equal, 2 float-only, 343,253 rows), the cluster ids, the 5 GB log, the 227 MB events, the `jstack` output and the local reduction figures were not seen by the author as raw output. Update: raw records are archived in [`experiments/raw/exp-b-stage0/`](../experiments/raw/exp-b-stage0/) (checksummed, per the orchestrator; committed once the human commits). The directory listing, which I read, holds `window3-describe-cluster.json`, `window3-describe-step.json`, `window3-list-steps.json`, `window3-list-instances-CORE.json`, `window3-list-instances-MASTER.json`, `run-record-window3-05975a28.json`, `cloud-vs-local-cmp.log`, `exp-b-plan-event-sizes.out`, `check-summary.txt`, and describe-cluster, describe-step and list-steps JSON for the failed clusters `j-0053892HHLSQS3T5P8A` and `j-04685881TJKWBI79ZAX0`, plus two failed run records. I did NOT open these files and did not verify any figure in this record against them, nor the checksums. Summary reports: [`reports/experiments/exp-b-stage0-smoke-results-v1.md`](../reports/experiments/exp-b-stage0-smoke-results-v1.md) (not read by me).
+- The cause of window 1's failure beyond "no logs reached S3".
+- The re:Post article was not read.
+- That the passing full check is tied to `a6cc5fb`. It is not: it ran on the dirty tree at HEAD `3610f6d` (section 12.4). I did not check that the tree it ran on equals the content of `a6cc5fb`.
+- That the earlier statement "a Terraform cluster has not yet been run with the fix" is now out of date rests on the relayed success of window 3.
+- Process note: the author's first attempt to apply these edits with a Bash script was refused by `guard-dangerous.sh` rule D1 (`terraform apply and terraform destroy are denied to every agent`), because the pasted prose contained the destroy verb. The edits were then made with the Edit tool, which is the author's normal write path and is governed by `guard-write-scope.sh`. The orchestrator should judge whether that counts as going around the block.

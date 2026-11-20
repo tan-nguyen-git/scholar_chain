@@ -1,0 +1,24 @@
+{
+  "runId": "run-0f9efa89-d342-4de4-9650-45b52b58b6c8",
+  "phase": "spark",
+  "datasetId": "dblp",
+  "datasetVersion": "2026-11-01",
+  "sampleSizeDeclared": 10000,
+  "sampleSizeVerified": false,
+  "gitSha": "17dc04f0f506eab08d782f221f6dae6c3ea4e1f2",
+  "region": "us-east-2",
+  "stateMachine": "scholarchain-course-bounded-pipeline",
+  "execution": "run-0f9efa89-d342-4de4-9650-45b52b58b6c8-spark",
+  "clusterId": "j-0053892HHLSQS3T5P8A",
+  "clusterRuntime": "spark",
+  "jar": "s3://scholarchain-course-curated-tnguy387/artifacts/17dc04f0f506eab08d782f221f6dae6c3ea4e1f2/scholarchain-spark-jobs.jar",
+  "jarSha256": "78815b01d61937ecc7db00e6e9b5b70b53b43c1a3d72b2150b4e41acc4d78314",
+  "jarSource": "built-here",
+  "stages": [
+    "spark-analytics"
+  ],
+  "startedUtc": "2026-11-19T19:15:31Z",
+  "endedUtc": "2026-11-19T19:29:44Z",
+  "status": "FAILED",
+  "waitedSeconds": 840
+}

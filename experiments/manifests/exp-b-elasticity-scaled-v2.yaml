@@ -1,0 +1,452 @@
+manifest_version: 1
+experiment_id: scholarchain-exp-b-elasticity-scaled-v2
+spec_experiment: B (Spark burst and elasticity, spec Phase 15), design A of the v2 plan, one scaled window, 10k cohort only
+status: authored_pending_human_approval_not_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: cloud
+data_class: real_data
+plan: reports/experiments/elasticity-scaled-window-plan-v2.md (design A; decision rules of its section 4)
+supersedes: scope of experiments/manifests/exp-b-elasticity-v1.yaml for the elasticity window only. That manifest and its pins are untouched and stay valid for Stage 0.
+labels: >-
+  OBSERVED = read from a repository file or raw record in this session, source
+  named. RELAYED = reported to me by the human or the orchestrator, not read
+  from a source file by me. ASSUMED = reasoned or remembered, not observed. UNVERIFIED = not
+  checked and able to change the result. HUMAN DECISION = stated by the human
+  in chat on 2026-11-20 (recorded in target/phase15-logs/smoke-approval-2026-11-19.md
+  Update 5, as relayed by the orchestrator; I did not read that file for this
+  manifest).
+approval:
+  status: PENDING_HUMAN_APPROVAL
+  statement: >-
+    NO APPROVAL IS CLAIMED. The decisions listed under human_decisions_recorded
+    are recorded choices of design, limits and rules. They are not approval of
+    the window. The window (capacity change above 1 core node, law 6, and the
+    spend) starts only after the human approves every item in
+    approval_items_to_approve, in chat, naming the sha256 values.
+  human_decisions_recorded:
+    date: 2026-11-20
+    source: chat, relayed by the orchestrator
+    items:
+      - Design A (one scaled window, one 10k step). A+ (second step) is NOT approved and not part of this manifest.
+      - Cost ceiling USD 2.00 and human stop USD 1.70, counted from the window's apply, endpoints included.
+      - Idle timeout 1200 s.
+      - The plan's pre-registered decision rules (section 4 of the plan) are ACCEPTED, as copied in decision_rules below.
+      - Baseline raw data is archived under experiments/raw/ (checksum file experiments/raw/checksums.sha256).
+  approval_items_to_approve:
+    - id: AP1
+      what: this manifest file, by sha256
+      sha256: RECORDED_IN_THE_AGENT_REPORT_AND_RE_MEASURED_BY_THE_HUMAN_AFTER_ANY_EDIT_OR_COMMIT
+      note: >-
+        A file cannot contain its own sha256. The value is measured with
+        shasum -a 256 experiments/manifests/exp-b-elasticity-scaled-v2.yaml
+        and the human pastes the value they approve. Any later edit invalidates it.
+    - id: AP2
+      what: the scaled spec, by sha256
+      path: scripts/pipeline-specs/exp-b-spark-10000-scaled.json
+      sha256: c1a43ac429d8a66e68f8c31daf36594239d8c5141a930c86681a3d87f174e10f
+    - id: AP3
+      what: the production commit (the HEAD commit at run time, rule in production_commit) with an empty Scala diff against a6cc5fb and a clean tree
+    - id: AP4
+      what: cost ceiling USD 2.00 and human stop USD 1.70, computed, from the apply, endpoints included. The computed upper bound (1.71 to 1.78, see cost_limit_basis) is compared with the human stop 1.70 and is at or above it, and the human must confirm whether to keep 1.70.
+    - id: AP5
+      what: capacity change (law 6), core nodes 1 to 3 in one window, with the cost estimate in cost_limit_basis (its computed upper bound is compared with the human stop 1.70 and the human must confirm)
+    - id: AP6
+      what: the environment settings and the run command in commands
+    - id: AP7
+      what: that the 10k inputs in S3 were re-listed by the human before the apply (open item, see report)
+hypothesis: >-
+  H1 (elasticity observed, tested on 10k, not 50k): during the Spark
+  graph-analytics step (S06) on the 10,000-publication cohort, on an EMR
+  cluster that starts with one core node and has managed scaling of core nodes
+  1 to 3, EMR adds at least one core node (scale-out) and later removes at
+  least one (scale-in), with AWS timestamps. H2 (speed, 10k half only): the
+  scaled step is not distinguishably faster than the one Stage 0 baseline step
+  (2247 s, fixed 1 core), judged against a plus or minus 30 percent noise band.
+  The 50k half of the earlier H2 is NOT tested. H3 (determinism): the scaled
+  output equals the local reference per dataset by multiset, float last-digit
+  differences reported as their own class. These are predictions, not assumed
+  true. A failed hypothesis, a failed run or a refused creation is a result, is
+  kept and is reported. This is an existence-and-timing test of managed
+  scaling, NOT a speedup claim. The word elasticity is used only for what is
+  observed. An elasticity result needs the scaled run itself. Nothing in the
+  local campaign (exp-c) or in Stage 0 is an elasticity result. No production
+  job setting, policy or evaluation set is changed to obtain scale-out (law 5).
+input:
+  dataset_id: dblp
+  dataset_version: 2026-11-01
+  selection_rule: >-
+    The nested source-order 10,000 cohort of the pinned official 2026-11-01 DBLP
+    release (datasets/scale-cohorts/dblp-2026-11-01/README.md). Only 10k is used.
+  cohorts:
+    - id: scale-10k
+      path: datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz
+      sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
+      declared_sample_size: 10000
+  spark_input:
+    status: PRESENT_IN_S3_PER_RELAYED_FACT_NOT_RE_LISTED
+    location: the curated bucket, prefix experiments/elasticity-v1/in/10000 (30 export objects, 7,881,359 bytes, and the assignments file, 20,679,470 bytes)
+    label: >-
+      ASSUMED from the relayed Stage 0 record (plan F12). The Stage 0 step
+      read these inputs and finished, which is OBSERVED in
+      experiments/raw/exp-b-stage0/window3-describe-step.json only as far as
+      the step status goes. The human re-lists the prefix before the apply
+      (no upload is planned) and pastes count and bytes.
+  pipeline_specs:
+    status: pinned_2026-11-20
+    files:
+      - id: scaled-10k
+        path: scripts/pipeline-specs/exp-b-spark-10000-scaled.json
+        sha256: c1a43ac429d8a66e68f8c31daf36594239d8c5141a930c86681a3d87f174e10f
+    baseline_spec_for_reference:
+      - id: baseline-10k-rev3
+        path: scripts/pipeline-specs/exp-b-spark-10000.json
+        sha256: a4338896d5c0b1481378308406d5002fb33c1c6f87b0cfa937933e1b580731c1
+    diff_against_rev3: >-
+      OBSERVED on 2026-11-20 by me with a read-only local diff of the two spec
+      files split at commas: exactly one token differs,
+      spark.dynamicAllocation.maxExecutors=2 in rev 3 and
+      spark.dynamicAllocation.maxExecutors=6 in the scaled spec. Everything
+      else is identical (driver 4g plus 768m overhead, executor 3g plus 1g
+      overhead, executor cores 2, dynamic allocation min 1 and initial 1,
+      shuffle tracking on, 48 shuffle partitions, event log and UI off, broadcast
+      joins off). The scaled spec is the rev 3 spec with that one value.
+    why_maxexecutors_6: >-
+      ASSUMED arithmetic (plan section 2.1): per core node 12288 MiB (RELAYED:
+      reported as seen in the NodeManager log; I did not read that log), driver 4864 MiB, executor 4096 MiB,
+      so one core node holds the driver plus one executor, two nodes hold 3 to
+      4 executors, three nodes 5 to 7. A maximum of 2 executors can never need
+      more than 2 nodes, so 6 is the smallest round value above the capacity
+      of 2 nodes in both resource models. It is the pre-registered treatment
+      (cluster capacity can become available), fixed before the run, not a
+      tuning of production code or of an evaluation set. It is not changed
+      after seeing a result.
+    code_label: >-
+      The code=a4d6099... value inside the spec args is a label for an earlier
+      commit (as in manifest v1). The jar the run uses is the one built at the
+      HEAD commit at run time (the pipeline script keys the jar by HEAD).
+  baseline:
+    run_id: run-05975a28-ccf7-475d-b915-054d499298c6
+    description: Stage 0 window 3, 10k, 1 primary and 1 core m5.xlarge, no managed scaling policy, spec rev 3 (maxExecutors 2), Spark step succeeded, 259 tables
+    step_wall_seconds_observed: 2246.7 (about 2247). OBSERVED in experiments/raw/exp-b-stage0/window3-describe-step.json, Timeline StartDateTime 2026-11-19T19:29:01.522-06:00 (01:29:01.522Z on 11-20) and EndDateTime 2026-11-19T20:06:28.224-06:00 (02:06:28.224Z). End minus Start = 37 min 26.702 s = 2246.702 s, which rounds to the 2247 s used in the plan.
+    raw_files_directory: experiments/raw/exp-b-stage0/
+    checksum_file: experiments/raw/checksums.sha256
+    files_observed_to_exist:
+      - experiments/raw/exp-b-stage0/window3-describe-step.json
+      - experiments/raw/exp-b-stage0/window3-describe-cluster.json
+      - experiments/raw/exp-b-stage0/window3-list-steps.json
+      - experiments/raw/exp-b-stage0/window3-list-instances-CORE.json
+      - experiments/raw/exp-b-stage0/window3-list-instances-MASTER.json
+      - experiments/raw/exp-b-stage0/run-record-window3-05975a28.json
+      - experiments/raw/exp-b-stage0/cloud-vs-local-cmp.log
+    note: >-
+      OBSERVED by listing experiments/raw/ on 2026-11-20: the files above exist
+      and checksums.sha256 lists them. I OBSERVED in window3-describe-step.json
+      that the step args are the rev 3 settings with maxExecutors=2 and the jar
+      under the commit a6cc5fb. I recomputed the baseline step time from the
+      filed Timeline on 2026-11-20 (see step_wall_seconds_observed). The baseline cluster has no managed scaling
+      policy, so its timeline cannot show a scaling event. The summary cites
+      the value computed from the filed describe-step Timeline.
+      The directory is another instance's work in the working tree and is
+      untracked; the human commits it before the window so the baseline is
+      pinned.
+variables:
+  independent:
+    - cluster capacity policy: managed scaling min 1, max 3 core nodes, one scaled run (the one varied factor; the baseline has no policy)
+    - spark.dynamicAllocation.maxExecutors 6 in this run against 2 in the baseline (part of the treatment, see why_maxexecutors_6)
+  cells: 1
+  repetitions_per_cell: 1
+  comparison: one scaled run against the one Stage 0 baseline run
+  fixed:
+    - DBLP snapshot 2026-11-01 and the 10k cohort
+    - git revision of production code, recorded, Scala identical to a6cc5fb
+    - job jar for that revision (sha256 recorded by the pipeline script)
+    - EMR release label, Terraform default (emr-spark-8.1.0 per manifest v1, not re-read now)
+    - m5.xlarge for primary and core nodes, 1 primary, no task group, no Spot
+    - Region us-east-2
+    - Spark arguments as pinned in the scaled spec
+seed: not_recorded_see_pipeline_specs
+production_commit:
+  sha: RECORDED_IN_THE_RUN_RECORD_AT_APPROVAL_TIME
+  rule: >-
+    The window runs at the HEAD commit at run time. A manifest cannot name the
+    hash of the commit that contains it. The human commits the approved
+    manifest and spec, reads HEAD, and records it at approval time. This is
+    law 2 (commit recorded). The manifest is not runnable until then.
+  base_sha: a6cc5fb4446ae1c1e9adb594a2edacb9940f5355
+  check_evidence: >-
+    RELAYED (S13 review and orchestrator, I did not re-read the check log
+    for this manifest): scripts/check.sh passed (exit 0, 9 gates, 3,379 tests
+    passed, 0 failed, 4 canceled AWS-gated) on the working tree that became
+    commit a6cc5fb. It ran on the uncommitted tree (tree=dirty, HEAD was
+    3610f6d at that time). Equality of that tree with a6cc5fb was NOT verified
+    by hash. This is the strongest check evidence available, not a check run
+    on the committed a6cc5fb. OBSERVED by me on 2026-11-20: HEAD is
+    a6cc5fb4446ae1c1e9adb594a2edacb9940f5355 and
+    git diff --name-only a6cc5fb HEAD -- modules project build.sbt prompts
+    printed nothing (trivially, HEAD equals a6cc5fb now).
+  scala_diff_rule: >-
+    Before the apply the human (or deploy-engineer) runs
+    git diff --name-only a6cc5fb HEAD -- modules project build.sbt prompts scripts infra
+    The ONLY expected output line is
+    scripts/pipeline-specs/exp-b-spark-10000-scaled.json
+    (the scaled spec, added by the commit). The manifest, the plan, the reports
+    and experiments/raw live under experiments/ and reports/, outside the
+    listed paths, so they do not appear. Any other path printed means the
+    production tree changed: a new scripts/check.sh run on that commit is
+    required first (and for a Terraform path under infra, a new plan review),
+    and this block is revised. The tree must be clean (git status shows
+    nothing to commit).
+commands:
+  dry_validation_note: >-
+    NOT run by me, on instruction. scripts/run-experiment.sh refuses every
+    --execute (gate G5, no paid execution path). A dry validation would
+    check M1 to M7 only and says nothing about approval. Whether the reader
+    accepts this key set is UNVERIFIED. It is run later by whoever the
+    orchestrator names.
+  terraform_settings_to_export:
+    - TF_VAR_enable_emr_spark=true
+    - TF_VAR_enable_emr_mapreduce=false
+    - TF_VAR_emr_core_instance_count=1
+    - TF_VAR_emr_managed_scaling_min=1
+    - TF_VAR_emr_managed_scaling_max=3
+    - TF_VAR_emr_idle_timeout_seconds=1200
+    - the earlier non-default TF_VAR values of the project, exported again (otherwise the plan shows unrelated diffs); names only, never values, in any paste
+  script_environment: >-
+    SC_OPS_EMR_CORE_BASELINE=3. The script's capacity check compares the CORE
+    count at start only (per the work order; plan F9 says whether it also
+    checks while polling is UNVERIFIED). Baseline 3 lets the run start even if
+    scaling has already acted.
+  run_command: ./scripts/run-bounded-pipeline.sh --phase spark --pipeline-spec scripts/pipeline-specs/exp-b-spark-10000-scaled.json --dataset-id dblp --dataset-version 2026-11-01 --sample-size 10000 --run-id run-<new lowercase version-4 uuid> --i-acknowledge-the-usd-25-budget --timeout-seconds 3600
+  run_command_owner: deploy-engineer under S15, or the human. Not experiment-engineer.
+  run_id_note: >-
+    The script requires the form run-<lowercase version-4 UUID> (OBSERVED in
+    scripts/run-bounded-pipeline.sh: the sc_is_run_id check, grammar
+    ^run-[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$).
+  timeout_note: >-
+    OBSERVED in scripts/run-bounded-pipeline.sh: --timeout-seconds accepts
+    60 to 14400 (default and maximum 14400). 3600 is used so the wait covers
+    the 60-minute step rule. The script waits at most that long and does not
+    stop the EMR step; only the human's stop and teardown stop the billing.
+    Exit 7 (execution still RUNNING when the wait ended) means the WAIT timed
+    out. It does NOT mean the step failed. The step state must be read from
+    EMR (describe-step) before any teardown decision.
+  apply_owner: the human, outside agent sessions (terraform apply is denied to every agent).
+metrics:
+  required_counts:
+    - output_tables_present (expected 259)
+    - output_rows_total (the baseline had 343,253 rows, relayed)
+    - failed_and_retried_tasks_if_measured
+  elasticity:
+    - core_node_count_over_time (aws emr list-instances, all instance states, per-instance Status.Timeline Creation, Ready, End)
+    - scale_out_and_scale_in_event_timestamps (instance timelines are primary evidence)
+    - CoreNodesRunning, CoreNodesPending, TotalNodesRunning, YARNMemoryAvailablePercentage, ContainerPending, ContainerAllocated (CloudWatch namespace AWS/ElasticMapReduce, dimension JobFlowId, aws cloudwatch get-metric-statistics; metric names and resolution UNVERIFIED)
+    - managed scaling policy and instance group state (aws emr describe-cluster; aws emr get-managed-scaling-policy, CLI name UNVERIFIED, check help)
+    - cluster state-change reason and times, to tell scale-in from idle auto-termination or the human's teardown
+  performance:
+    - step_wall_seconds (describe-step Timeline, End minus Start), compared with the baseline computed from the filed baseline record
+    - cluster_start_to_waiting_seconds
+    - node_hours (sum of instance Ready to End)
+    - computed_cost_usd (node-hours x assumed price, endpoint hours x assumed price; labelled computed)
+    - measured_cost_usd_from_billing_console_next_day (labelled measured, pending)
+  determinism: >-
+    multiset comparison per dataset of the cloud output against the local
+    reference, with run-id normalisation, scratch tool CmpNorm, same method as
+    Stage 0 (259 tables; 257 equal and 2 float-only in Stage 0, relayed). The
+    tool is untracked scratch and is labelled so; its sha256 is recorded with
+    the result. The CmpNorm hash is archived in
+    experiments/raw/exp-b-stage0/cmp-tool-sha256.txt (the file
+    experiments/raw/exp-c/cmp-tool-sha256.txt belongs to CmpParquet, a
+    different tool).
+  timestamps: synchronized_utc_from_aws
+  runs_per_cell: 1
+  runs_per_size: 1
+  summary: >-
+    report the one scaled run and the one baseline run, both values, no
+    confidence interval and no mean (n is 1 versus 1). Failed, refused and
+    stopped runs are reported.
+  raw_result_location: >-
+    experiments/raw/scholarchain-exp-b-elasticity-scaled-v2/<run id>/ (written
+    once, sha256 per file, entries appended to a checksum file in that
+    directory before any summary is written). The pipeline run record under
+    target/pipeline-runs is copied there too. The existing layout
+    experiments/raw/exp-b-stage0/ and experiments/raw/checksums.sha256 belong
+    to the baseline and are not modified.
+  collection: >-
+    Read-only aws calls (emr describe-cluster, list-steps, describe-step,
+    list-instances for CORE and MASTER with all states, get-managed-scaling-policy,
+    cloudwatch get-metric-statistics, stepfunctions describe-execution, one
+    s3 ls --summarize of the output prefix) are not in the script registry.
+    The human, or deploy-engineer after the window, runs them and captures the
+    raw output to a file, one command per capture, with the command line and
+    UTC time logged (the same pattern as experiments/raw/CAPTURE-COMMANDS.txt).
+    Raw files are captured BEFORE the teardown apply where the cluster still
+    exists (cluster-bound reads), and before any summary. experiment-engineer
+    then files them with sha256 and never edits them. Anything redacted (account
+    ids, profile values) is logged with the original sha256, as in
+    experiments/raw/REDACTION-LOG.txt. Anything not collected is reported as
+    not measured. During the window the human may poll list-instances every
+    2 to 3 minutes for decisions only; that live paste is not the filed evidence.
+  checksum_rule: every raw file gets a sha256 at collection; raw files are never edited; a failed capture is kept and reported
+decision_rules:
+  status: ACCEPTED by the human on 2026-11-20 (chat, relayed). Copied from plan v2 section 4. Not to be changed after the run.
+  primary_P1_elasticity:
+    SUCCESS: >-
+      From the instance timelines, at least one additional core instance beyond
+      the first reaches a Ready time while the step is RUNNING (the step
+      Timeline Start to End), AND at least one core instance later gets an End
+      time, dated before the cluster's own termination and not caused by the
+      human's teardown or by idle auto-termination (cluster state-change
+      reason and times prove which). CloudWatch CoreNodesRunning, when
+      available, is consistent with the timelines. Timestamps of scale-out
+      request, ready and scale-in are listed. Matches the human's wording:
+      managed scaling adds a core node (scale-out) and later removes it
+      (scale-in) with timestamps observed.
+    PARTIAL: >-
+      Extra core nodes appeared but none was released before the cluster
+      terminated or the human stopped the window. Reported as scale-out
+      observed, scale-in not observed within the tail of N minutes. The Phase
+      15 gate (scale-out and scale-in with synchronised timestamps) is not met.
+    FAILURE: >-
+      ContainerPending greater than 0 for at least 10 consecutive minutes while
+      the step ran, and CoreNodesRunning stayed 1. Reported as no scale-out
+      under this job configuration. It is not repaired and does not falsify
+      managed scaling in general.
+    NO_SCALE_OUT_DEMAND_BELOW_THRESHOLD: >-
+      CoreNodesRunning stayed 1 for the whole step and ContainerPending was
+      greater than 0 for less than 10 consecutive minutes (including never).
+      Not a failure of managed scaling and not a success. Reported as
+      inconclusive-for-scaling, with the ContainerPending and
+      YARNMemoryAvailablePercentage evidence for the whole step.
+    SCALE_IN_INTERRUPTED_STEP: >-
+      The step FAILED (or was lost) and the evidence shows the failure was
+      caused by a scale-in: all of (a) the EMR step state (describe-step) is
+      FAILED or INTERRUPTED, (b) the step or container logs show
+      ApplicationMaster or executor loss lines (node lost, container released
+      on a removed node), and (c) a core instance End time falls shortly before
+      those lines, with the cluster state-change reason and instance timelines
+      showing a managed scaling removal, not the human's teardown or idle
+      termination. A named outcome of its own: reported as scale-out observed
+      (if so) and scale-in interrupted the step. It is a result about managed
+      scaling under this configuration. A step failure without all three pieces
+      of evidence is INCONCLUSIVE, not this outcome.
+    INCONCLUSIVE: >-
+      The cluster did not reach WAITING in 30 minutes; the step FAILED or timed
+      out; the instance timelines or metrics are missing; or the human stopped
+      the window before 25 minutes of the step. Reported with the failure
+      class.
+  outcomes_classification: success, partial, failure, no-scale-out-demand-below-threshold (inconclusive-for-scaling) and inconclusive as above. PARTIAL and the demand-below-threshold outcome are named outcomes of their own.
+  secondary_P2_speed:
+    baseline_seconds: 2247 (OBSERVED, 2246.702 s computed from the filed describe-step Timeline of window 3; the noise band below uses 2247)
+    noise_band_note: The band is deliberately wide (conservative). It makes FASTER hard to reach, and NO_DIFFERENCE_DISTINGUISHABLE is the expected outcome.
+    noise_band: plus or minus 30 percent of the baseline, 1573 s to 2921 s (26.2 to 48.7 min). ASSUMED, from the 31 percent spread of identical local runs; no cloud repetition exists, so the cloud spread is UNVERIFIED.
+    FASTER: scaled step time below 1573 s AND P1 is SUCCESS or PARTIAL. Stated as faster than the single baseline run by more than the assumed noise band, n=1 versus n=1.
+    SLOWER: above 2921 s, stated the same way.
+    NO_DIFFERENCE_DISTINGUISHABLE: between the two bounds. This is the expected outcome (plan section 3 point 3, an expectation, not a measurement).
+    ci_rule: no confidence interval for any n below 3. Both values are reported. Cost per run is reported beside the time and node-hours are stated (a scaled run that is not faster costs more node-hours than the baseline).
+  equality_P3:
+    SUCCESS: 259 tables present, none missing, every table multiset-equal to the local reference except tables that differ only in float last-digit values, reported by count.
+    FAILURE: a missing table, a row-count difference, or a difference that is not float last-digit. Routed to spark-engineer, not repaired in the experiment.
+  wording_rule: >-
+    H1 and H2 wording follows the plan. A result is stated as
+    existence and timing under this one configuration. The summary never says
+    the cluster is elastic, or that scaling gives a speedup, beyond what P1
+    and P2 above allow.
+expected_result_form: >-
+  One row for the scaled step: run id, final status, wall seconds, core node
+  timeline (each instance: created, ready, end), scale-out and scale-in
+  timestamps or the statement that none occurred, counts, computed cost. One
+  comparison row with the baseline step. P1, P2 and P3 outcomes by name.
+stopping_rule:
+  - Do not start until the human approves this manifest by its sha256, the scaled spec by its sha256, the production commit and the cost ceiling (approval block above), with a recorded real commit SHA.
+  - Capacity change (law 6): the window raises core nodes above 1 (up to 3) and starts only after the human's approval of the cost estimate in cost_limit_basis.
+  - Human stop at USD 1.70 computed spend (node-hours x price, endpoint hours x price), counted from the window's apply, endpoints included. At that point the human tears down even if the step is unfinished. The step is then INCONCLUSIVE and is reported.
+  - Ceiling USD 2.00 (cost_limit_usd). These are human stop rules, not AWS-enforced caps; the project spend limit was reported removed on 2026-11-19 (relayed).
+  - Abort and tear down if the cluster does not reach WAITING within 30 minutes.
+  - If the step is not COMPLETED 60 minutes after its start, tear down. The pipeline script timeout (3600 s) does not stop the EMR step.
+  - After the step ends, wait for scale-in at most 20 minutes (the idle timeout is 1200 s, so the cluster can terminate itself at about that time, UNVERIFIED how EMR counts idle time; the earlier plan's extra 5 minutes was unreachable and is removed), then tear down regardless. The cluster state-change reason and times are mandatory evidence to tell scale-in from idle auto-termination or the human's teardown; without them a node End time is not counted as scale-in.
+  - Stop on any refusal or exit code 1 or 6 of run-bounded-pipeline.sh and report it. Exit 7 means the wait timed out, not that the step failed: tell the human at once, and read the step state from EMR (describe-step) before any teardown decision. A retry needs a new human decision, a new run id, and a new approval of any spend above the ceiling.
+  - Stop if the forecast total project charges (AWS plus Anthropic plus Voyage) would reach USD 25.
+  - Stop before the window if the combined ledger total re-read from the billing pages reaches USD 15 (rule carried from manifest v1).
+  - One scaled run only. The second step (A+) is not approved and is not run under this manifest.
+teardown_sequence:
+  note: the human runs these, outside agent sessions, one command at a time. The raw evidence reads (collection) are done first, before step 1.
+  steps:
+    - 1. Delete EMR's own interface endpoint emr-service-vpce first (id read with aws ec2 describe-vpc-endpoints). Left in place it blocks the security-group removal (about 10 minutes, observed in Stage 0).
+    - 2. export TF_VAR_enable_emr_spark=false, run scripts/plan.sh, review it (only the cluster, the managed scaling policy, the security groups and egress rules, the interface endpoint and the alarms go; stop on anything else), then the human applies.
+    - 3. Verify that aws emr list-clusters --active returns nothing, that only gateway endpoints remain (aws ec2 describe-vpc-endpoints), and that the Terraform outputs show emr.spark.enabled false and cluster_id null. Record the teardown time in UTC.
+    - 4. Next day, read the billing console by service, before credits, and fill the human's cost tally.
+failure_handling: >-
+  A failed, refused, timed-out, stopped or other-status run is a result. Its
+  record is kept, counted and reported. A cluster that EMR refuses to create,
+  or a managed scaling policy that EMR rejects, ends the window as a reported
+  blocker; nothing is worked around and no production setting is changed. A
+  scale-in that kills the step is reported as such. A hung step bills until
+  the human acts.
+cost_limit_usd: 2.0
+cost_limit_basis: >-
+  Human decision of 2026-11-20 (ceiling USD 2.00, human stop USD 1.70, from the
+  apply, endpoints included). Plan v2 section 2.2 estimate for design A with
+  ASSUMED list prices (m5.xlarge 0.24 per node-hour with EMR uplift, EBS about
+  0.01 per node-hour, two interface endpoints about 0.04 per hour, allowance
+  0.05 to 0.15). The human approved the ceiling USD 2.00 and the human stop
+  USD 1.70 on the OLD estimate: low 0.71, central about 0.95, upper bound 1.64
+  (4 nodes for the whole window, step 60 min, 20 min tail).
+  RE-CHECK 2026-11-20, COMPUTED from ASSUMED prices, using the archived window 3
+  timelines (experiments/raw/exp-b-stage0/): node-hours 1.876 for the whole
+  cluster life (2 nodes x 56.3 min), 1.247 for the step alone (2 nodes x 37.4
+  min). The plan assumed 5 minutes from cluster creation to step start; 13
+  minutes were observed. CORRECTED after the second review: the derivation is
+  per scenario. The 8 extra minutes are priced at 2 nodes (1 primary + 1 core)
+  for low and central, because managed scaling adds nodes only once the step
+  creates demand; each extra 8 minutes at 2 nodes costs about 0.07 (0.267
+  node-hours x 0.24 = 0.064, plus EBS 0.003 and endpoints 0.005). For the
+  upper bound the plan's own definition is 4 nodes for the whole window, so
+  the 8 minutes are priced at 4 nodes (about 0.14); priced at 2 nodes they cost
+  about 0.07. COMPUTED figures: low 0.78, central 1.02, upper bound 1.78 under
+  the plan's definition (1.71 if the extra minutes ran at 2 nodes; with node
+  cost only, 0.77, 1.01 and 1.70). Each is within 10 percent of the old
+  estimate. The upper bound is at or above the 1.70 human stop in every
+  version, so in the worst case the stop rule ends the window before the step
+  finishes. The human must confirm whether to keep 1.70. The numbers (ceiling 2.00, stop 1.70) are NOT changed
+  by this manifest. Every price is UNVERIFIED. The
+  prices, the AZ count and the endpoint count are re-checked by the human on
+  the AWS pricing page before approval. Spend so far in the project is not
+  restated here; the human's ledger is the source. This is a ceiling, not an
+  AWS-enforced cap.
+region: us-east-2
+resource_limits:
+  emr_primary: 1 x m5.xlarge
+  emr_core: start 1, managed scaling min 1, max 3 (Terraform hard maximum 4, not used)
+  emr_task_groups: 0
+  clusters: one spark cluster, one window; mapreduce cluster off
+  neptune: not used
+  fargate: not used
+fixture_versus_real: Real data only (pinned authentic DBLP 10k cohort). No fixture result is reported under this experiment id.
+limitations:
+  - >-
+    Instructor scope note (RELAYED: the professor's reply of 2026-11-20 as
+    relayed by the human; I did not read the reply). The instructor approved
+    scale cuts to about 10,500 and 50,000 works, asks for a comparison at two
+    dataset sizes with execution times and resource utilization, and for the
+    elasticity experiment "a smaller, carefully designed experiment ... that
+    demonstrates meaningful changes in workload and resource utilization".
+    Design A holds the workload constant (one 10k step) and changes resources
+    through managed scaling, so whether it satisfies that wording is an OPEN
+    QUESTION being put to the instructor. The 50k Spark stage exists locally
+    only (exp-c); the cloud has 10k only.
+  - One run per configuration (one scaled run against one baseline run). No statistical claim, no confidence interval, no mean.
+  - The baseline is one run with unknown cloud variance; the plus or minus 30 percent band is ASSUMED from local runs.
+  - The baseline used maxExecutors 2 and the scaled run uses 6. The argument that the two configurations behave alike until capacity arrives (one executor fits on one node) is reasoning, not proof.
+  - Prices are ASSUMED list prices; computed cost is not billed cost; billing lags.
+  - Managed scaling has never run on a cluster in this account (the policy was rejected once, and Stage 0 window 3 had none). Its reaction time, its demand formula and its scale-in delay are UNVERIFIED. Whether EMR scales in the node holding the driver or an executor with shuffle data is UNVERIFIED, and a scale-in could fail the step.
+  - Scale-out may arrive late or after demand has fallen; then the result is no benefit, not a failed experiment.
+  - A missing scale-out means none under this job configuration, not a statement about managed scaling in general.
+  - This is an existence-and-timing test of managed scaling, NOT a speedup claim. The label elasticity is used only for what is observed in this run.
+  - 10k only. 50k is NOT included, was not run in the cloud, and its inputs are not known to be uploaded. The 50k half of the earlier H2 is not tested. The instructor target of 100,000 works is not covered.
+  - CloudWatch metric names, resolution and retention, the CLI name get-managed-scaling-policy, the resource calculator, exact fit of three executors on 12288 MiB, and whether the driver log carries executor request lines are UNVERIFIED.
+  - The equality tool CmpNorm is an untracked scratch tool; its result is labelled so.
+  - The script checks the core count against SC_OPS_EMR_CORE_BASELINE at start only per the work order; whether it checks again while polling is UNVERIFIED, and a refusal mid-run would be a failed run, kept.
+  - EMR creation has failed before (six creations failed on a tag requirement, two Spark windows failed, window 3 succeeded). Creation can fail again. EMR is usable in this account (OBSERVED: clusters were created and ran steps on 2026-11-19/20, and cluster j-04672041CTG0LNKRG4LZ ran its step to COMPLETED, experiments/raw/exp-b-stage0/). The 2026-11-15 observation that an Organizations policy denied EMR is RETRACTED and superseded (the policy simulation had been run without the aws:RequestedRegion=us-east-2 context). An account-plan or service-control restriction on EMR is not observed since 2026-11-19; that is an observation up to that date, not a guarantee.
+  - Not covered here: the service, Neptune, ECS, the Hadoop stage on EMR, queue-based scaling, and the local campaign (exp-c, scalability on one machine, which is not elasticity).
+  - The window is blocked until approval items AP1 to AP7 are confirmed; this manifest authorizes nothing.

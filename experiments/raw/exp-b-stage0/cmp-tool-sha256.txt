@@ -1,0 +1,4 @@
+CmpNorm.java sha256 36724e389fd87ac1a2e7ec1706660003ca2f97fd3c870990d7d126eb4b98f2ee (source: target/phase15-logs/exp-b-cloud-diag/cmp/CmpNorm.java, measured with shasum -a 256 on 2026-11-20 by experiment-engineer)
+run-cmp.sh sha256 1f38f0c29e4da577f993dcf3c99a2818f355fe2096f7f47949c6519b62179396 (source: target/phase15-logs/exp-b-cloud-diag/cmp/run-cmp.sh, same measurement)
+Both are untracked scratch files outside the repository tree that git tracks. The sha256 of CmpNorm.java equals the value quoted in reports/experiments/exp-b-stage0-smoke-results-v1.md section 5.
+Note: experiments/raw/exp-c/cmp-tool-sha256.txt belongs to a different tool (CmpParquet.java) and is not the Stage 0 comparison tool.

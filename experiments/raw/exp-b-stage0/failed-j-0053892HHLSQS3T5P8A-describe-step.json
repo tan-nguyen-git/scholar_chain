@@ -1,0 +1,78 @@
+{
+    "Step": {
+        "Id": "s-09573161G4OY6UZPMC6W",
+        "Name": "spark-analytics",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "spark-submit",
+                "--deploy-mode",
+                "cluster",
+                "--class",
+                "scholarchain.spark.AnalyticsMain",
+                "--driver-memory",
+                "2g",
+                "--driver-cores",
+                "1",
+                "--executor-memory",
+                "3g",
+                "--executor-cores",
+                "2",
+                "--conf",
+                "spark.driver.memoryOverhead=512m",
+                "--conf",
+                "spark.executor.memoryOverhead=1g",
+                "--conf",
+                "spark.dynamicAllocation.enabled=true",
+                "--conf",
+                "spark.dynamicAllocation.shuffleTracking.enabled=true",
+                "--conf",
+                "spark.dynamicAllocation.minExecutors=2",
+                "--conf",
+                "spark.dynamicAllocation.initialExecutors=2",
+                "--conf",
+                "spark.dynamicAllocation.maxExecutors=6",
+                "--conf",
+                "spark.sql.adaptive.coalescePartitions.enabled=false",
+                "--conf",
+                "spark.yarn.maxAppAttempts=1",
+                "s3://scholarchain-course-curated-tnguy387/artifacts/17dc04f0f506eab08d782f221f6dae6c3ea4e1f2/scholarchain-spark-jobs.jar",
+                "exportRoot=s3://scholarchain-course-curated-tnguy387/experiments/elasticity-v1/in/10000/hadoop/v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0310-4000-8000-000000000310",
+                "dataset=dblp",
+                "version=2026-11-01",
+                "exportRun=run-f15a0000-0310-4000-8000-000000000310",
+                "assignments=s3://scholarchain-course-curated-tnguy387/experiments/elasticity-v1/in/10000/er/c/cluster-assignments.jsonl",
+                "out=s3://scholarchain-course-curated-tnguy387/experiments/elasticity-v1/out/10000/run=run-0f9efa89-d342-4de4-9650-45b52b58b6c8",
+                "identityPolicy=er-researcher-v1",
+                "yearlyFrom=2010",
+                "yearlyTo=2025",
+                "since=2015",
+                "code=a4d6099cecddd65354e55385475716c2ed3522b8",
+                "run=run-0f9efa89-d342-4de4-9650-45b52b58b6c8",
+                "checkpoint=s3://scholarchain-course-curated-tnguy387/scratch/spark-checkpoint/run=run-0f9efa89-d342-4de4-9650-45b52b58b6c8",
+                "shufflePartitions=48"
+            ]
+        },
+        "ActionOnFailure": "CONTINUE",
+        "Status": {
+            "State": "FAILED",
+            "StateChangeReason": {},
+            "FailureDetails": {
+                "Message": "Exception in thread \"main\" org.apache.spark.SparkException: Application application_1795115462314_0001 finished with failed status",
+                "LogFile": "s3://scholarchain-course-curated-tnguy387/logs/emr/spark/j-0053892HHLSQS3T5P8A/steps/s-09573161G4OY6UZPMC6W/stderr.gz"
+            },
+            "Timeline": {
+                "CreationDateTime": "2026-11-19T13:15:31.658000-06:00",
+                "StartDateTime": "2026-11-19T13:15:32.273000-06:00",
+                "EndDateTime": "2026-11-19T13:26:58.763000-06:00"
+            }
+        },
+        "AdditionalInfo": {
+            "ResourceManagerApplicationIds": [
+                "application_1795115462314_0001"
+            ],
+            "ResourceManager": "YARN"
+        }
+    }
+}

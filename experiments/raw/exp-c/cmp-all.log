@@ -1,0 +1,13 @@
+scale-10k N1-r1 vs N14-r1 rc=0
+scale-10k N1-r2 vs N14-r1 rc=0
+scale-10k N2-r1 vs N14-r1 rc=0
+scale-10k N2-r2 vs N14-r1 rc=0
+scale-10k N4-r1 vs N14-r1 rc=0
+scale-10k N4-r2 vs N14-r1 rc=0
+scale-10k N8-r1b vs N14-r1 rc=0
+scale-10k N8-r2 vs N14-r1 rc=0
+scale-10k N14-r2 vs N14-r1 rc=0
+scale-50k N4-r1 vs N14-r1 rc=0
+scale-50k N8-r1 vs N14-r1 rc=0
+end 2026-11-19T19:23:01Z
+CMP_EXIT=0

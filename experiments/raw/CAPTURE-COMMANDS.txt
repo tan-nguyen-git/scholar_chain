@@ -1,0 +1,22 @@
+2026-11-20T03:15:22Z rc=0 aws emr describe-step --cluster-id j-04672041CTG0LNKRG4LZ --step-id s-06139932DXT336JLP62U --region us-east-2 --output json -> experiments/raw/exp-b-stage0/window3-describe-step.json
+2026-11-20T03:15:22Z rc=0 aws emr list-steps --cluster-id j-04672041CTG0LNKRG4LZ --region us-east-2 --output json -> experiments/raw/exp-b-stage0/window3-list-steps.json
+2026-11-20T03:15:23Z rc=0 aws emr describe-cluster --cluster-id j-04672041CTG0LNKRG4LZ --region us-east-2 --output json -> experiments/raw/exp-b-stage0/window3-describe-cluster.json
+2026-11-20T03:15:24Z rc=0 aws emr list-instances --cluster-id j-04672041CTG0LNKRG4LZ --instance-group-types CORE --region us-east-2 --output json -> experiments/raw/exp-b-stage0/window3-list-instances-CORE.json
+2026-11-20T03:15:24Z rc=0 aws emr list-instances --cluster-id j-04672041CTG0LNKRG4LZ --instance-group-types MASTER --region us-east-2 --output json -> experiments/raw/exp-b-stage0/window3-list-instances-MASTER.json
+2026-11-20T03:15:24Z rc=0 aws emr describe-cluster --cluster-id j-04685881TJKWBI79ZAX0 --region us-east-2 --output json -> experiments/raw/exp-b-stage0/failed-j-04685881TJKWBI79ZAX0-describe-cluster.json
+2026-11-20T03:15:25Z rc=0 aws emr list-steps --cluster-id j-04685881TJKWBI79ZAX0 --region us-east-2 --output json -> experiments/raw/exp-b-stage0/failed-j-04685881TJKWBI79ZAX0-list-steps.json
+2026-11-20T03:15:26Z rc=0 aws emr describe-cluster --cluster-id j-0053892HHLSQS3T5P8A --region us-east-2 --output json -> experiments/raw/exp-b-stage0/failed-j-0053892HHLSQS3T5P8A-describe-cluster.json
+2026-11-20T03:15:26Z rc=0 aws emr list-steps --cluster-id j-0053892HHLSQS3T5P8A --region us-east-2 --output json -> experiments/raw/exp-b-stage0/failed-j-0053892HHLSQS3T5P8A-list-steps.json
+2026-11-20T03:15:51Z rc=0 aws emr describe-step --cluster-id j-0053892HHLSQS3T5P8A --step-id s-09573161G4OY6UZPMC6W --region us-east-2 --output json -> experiments/raw/exp-b-stage0/failed-j-0053892HHLSQS3T5P8A-describe-step.json
+2026-11-20T03:15:52Z rc=0 aws emr describe-step --cluster-id j-04685881TJKWBI79ZAX0 --step-id s-06466922H4JUW1BLZUO2 --region us-east-2 --output json -> experiments/raw/exp-b-stage0/failed-j-04685881TJKWBI79ZAX0-describe-step.json
+2026-11-20T03:15:52Z cp target/pipeline-runs/run-05975a28-ccf7-475d-b915-054d499298c6-spark.json -> experiments/raw/exp-b-stage0/run-record-window3-05975a28.json
+2026-11-20T03:15:52Z cp target/pipeline-runs/run-0f9efa89-d342-4de4-9650-45b52b58b6c8-spark.json -> experiments/raw/exp-b-stage0/run-record-failed-0f9efa89.json
+2026-11-20T03:15:52Z cp target/pipeline-runs/run-3eebc980-3ca8-420b-a67a-d1d085d6072f-spark.json -> experiments/raw/exp-b-stage0/run-record-failed-3eebc980.json
+2026-11-20T03:15:52Z cp target/phase15-logs/exp-b-cloud-diag/cmp/cmp.log -> experiments/raw/exp-b-stage0/cloud-vs-local-cmp.log
+2026-11-20T03:15:52Z cp experiments/analysis/exp-b-plan-event-sizes.out -> experiments/raw/exp-b-stage0/exp-b-plan-event-sizes.out
+2026-11-20T03:15:52Z cp target/phase15-logs/check-final/gates/check-summary.txt -> experiments/raw/exp-b-stage0/check-summary.txt
+2026-11-20T03:15:52Z cp target/phase15-logs/exp-c/run-records.jsonl -> experiments/raw/exp-c/run-records.jsonl
+2026-11-20T03:15:52Z cp target/phase15-logs/exp-c/campaign-records.jsonl -> experiments/raw/exp-c/campaign-records.jsonl
+2026-11-20T03:15:52Z cp target/phase15-logs/exp-c/cmp-all.log -> experiments/raw/exp-c/cmp-all.log
+2026-11-20T03:15:52Z cp target/phase15-logs/exp-c/cmp-tool-sha256.txt -> experiments/raw/exp-c/cmp-tool-sha256.txt
+2026-11-20 (S13 finding F8) file written by experiment-engineer, no aws call: experiments/raw/exp-b-stage0/cmp-tool-sha256.txt (sha256 of CmpNorm.java and run-cmp.sh, measured with shasum -a 256)

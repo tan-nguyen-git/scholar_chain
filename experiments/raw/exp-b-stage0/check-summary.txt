@@ -1,0 +1,26 @@
+check.sh summary
+utc=2026-11-20T01:07:51Z
+git_sha=3610f6df7939ff4d55b1d26648f9204f6948f45a
+tree=dirty
+failed_blocking_gates=0
+preflight PASS git_sha=3610f6df7939ff4d55b1d26648f9204f6948f45a tree=dirty
+constitution-json PASS log=2-constitution-json.log
+shell-syntax PASS log=3-shell-syntax.log
+shellcheck-hooks ADVISORY exit=1 findings=13 error_or_warning=2
+shellcheck-scripts PASS log=4-shellcheck.log
+terraform-fmt PASS log=5-terraform-fmt.log
+terraform-validate PASS log=6-terraform-validate.log
+tree-after-terraform-validate INFO dirty (before: dirty)
+tfsec-compute ADVISORY results=1 critical=0 high=0 medium=0 low=1
+tfsec-data-lake ADVISORY results=10 critical=0 high=1 medium=9 low=0
+tfsec-dynamodb ADVISORY results=6 critical=0 high=0 medium=6 low=0
+tfsec-emr ADVISORY results=0 critical=0 high=0 medium=0 low=0
+tfsec-foundation ADVISORY results=0 critical=0 high=0 medium=0 low=0
+tfsec-identity ADVISORY results=2 critical=0 high=2 medium=0 low=0
+tfsec-neptune ADVISORY results=0 critical=0 high=0 medium=0 low=0
+tfsec-network ADVISORY results=1 critical=0 high=0 medium=1 low=0
+tfsec-observability ADVISORY results=0 critical=0 high=0 medium=0 low=0
+tfsec-vectors ADVISORY results=0 critical=0 high=0 medium=0 low=0
+tfsec-workflow ADVISORY results=0 critical=0 high=0 medium=0 low=0
+sbt-check PASS log=8-sbt-check.log
+script-tests PASS log=9-script-tests.log

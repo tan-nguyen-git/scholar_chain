@@ -1,0 +1,3 @@
+tool_sha256 ad449b38fa4009d44bcc0869ef2b6beeb8edf49addb71a8fd3c33dd87599492e  /Users/roserobot456/Projects/scholar_chain/target/phase15-logs/cmp/CmpParquet.java
+class_sha256 96fbe13bdcbbdb18c5980104b0b06c00a1dbf0426881ac05b0dd0f3e739c9602  /Users/roserobot456/Projects/scholar_chain/target/phase15-logs/cmp/classes/CmpParquet.class
+start 2026-11-19T19:06:17Z

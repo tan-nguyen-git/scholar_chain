@@ -1,0 +1,33 @@
+valid runs 13 aborted records 1
+wall_seconds scale-10k baseline N=1
+ N= 1 runs=[661, 660] mean=660.5 S=1.000 E=1.000 S_range=[0.998, 1.002]
+ N= 2 runs=[481, 496] mean=488.5 S=1.352 E=0.676 S_range=[1.331, 1.374]
+ N= 4 runs=[406, 435] mean=420.5 S=1.571 E=0.393 S_range=[1.517, 1.628]
+ N= 8 runs=[495, 375] mean=435.0 S=1.518 E=0.190 S_range=[1.333, 1.763]
+ N=14 runs=[526, 421] mean=473.5 S=1.395 E=0.100 S_range=[1.255, 1.570]
+wall_seconds scale-50k baseline N=4
+ N= 4 runs=[1621] mean=1621.0 S=1.000 E=1.000 S_range=[1.000, 1.000]
+ N= 8 runs=[1501] mean=1501.0 S=1.080 E=0.540 S_range=[1.080, 1.080]
+ N=14 runs=[1667] mean=1667.0 S=0.972 E=0.278 S_range=[0.972, 0.972]
+spark_context_uptime_ms scale-10k baseline N=1
+ N= 1 runs=[642965, 653037] mean=648001.0 S=1.000 E=1.000 S_range=[0.985, 1.016]
+ N= 2 runs=[468295, 482106] mean=475200.5 S=1.364 E=0.682 S_range=[1.334, 1.394]
+ N= 4 runs=[390768, 417028] mean=403898.0 S=1.604 E=0.401 S_range=[1.542, 1.671]
+ N= 8 runs=[482228, 367403] mean=424815.5 S=1.525 E=0.191 S_range=[1.333, 1.777]
+ N=14 runs=[514548, 404459] mean=459503.5 S=1.410 E=0.101 S_range=[1.250, 1.615]
+spark_context_uptime_ms scale-50k baseline N=4
+ N= 4 runs=[1602011] mean=1602011.0 S=1.000 E=1.000 S_range=[1.000, 1.000]
+ N= 8 runs=[1488844] mean=1488844.0 S=1.076 E=0.538 S_range=[1.076, 1.076]
+ N=14 runs=[1651287] mean=1651287.0 S=0.970 E=0.277 S_range=[0.970, 0.970]
+cmp-scale-10k-N1-r1-vs-N14-r1.log mismatch_rows 12 max_rel_float_diff 6.54e-16
+cmp-scale-10k-N1-r2-vs-N14-r1.log mismatch_rows 12 max_rel_float_diff 6.54e-16
+cmp-scale-10k-N14-r2-vs-N14-r1.log mismatch_rows 6 max_rel_float_diff 4.66e-16
+cmp-scale-10k-N2-r1-vs-N14-r1.log mismatch_rows 8 max_rel_float_diff 8.69e-16
+cmp-scale-10k-N2-r2-vs-N14-r1.log mismatch_rows 8 max_rel_float_diff 8.69e-16
+cmp-scale-10k-N4-r1-vs-N14-r1.log mismatch_rows 10 max_rel_float_diff 4.66e-16
+cmp-scale-10k-N4-r2-vs-N14-r1.log mismatch_rows 10 max_rel_float_diff 6.52e-16
+cmp-scale-10k-N8-r1b-vs-N14-r1.log mismatch_rows 10 max_rel_float_diff 6.52e-16
+cmp-scale-10k-N8-r2-vs-N14-r1.log mismatch_rows 0 max_rel_float_diff 0
+cmp-scale-50k-N4-r1-vs-N14-r1.log mismatch_rows 15 max_rel_float_diff 7.34e-15
+cmp-scale-50k-N8-r1-vs-N14-r1.log mismatch_rows 15 max_rel_float_diff 4.27e-15
+total mismatch rows 106 with non-float difference 0 max_rel_float_diff 7.34e-15
