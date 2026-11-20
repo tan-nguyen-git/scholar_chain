@@ -1,0 +1,285 @@
+{
+    "Label": "ContainerAllocated",
+    "Datapoints": [
+        {
+            "Timestamp": "2026-11-19T21:53:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:11:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:54:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:12:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:55:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:13:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:56:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:14:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:57:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:15:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:24:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:49:00-06:00",
+            "Average": 1.8461538461538463,
+            "Minimum": 0.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:07:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:25:00-06:00",
+            "Average": 0.3333333333333333,
+            "Minimum": 0.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:50:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:08:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:51:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:09:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:52:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:10:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:02:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:20:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:03:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:21:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:46:00-06:00",
+            "Average": 0.0,
+            "Minimum": 0.0,
+            "Maximum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:04:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:22:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:47:00-06:00",
+            "Average": 0.0,
+            "Minimum": 0.0,
+            "Maximum": 0.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:05:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:23:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:48:00-06:00",
+            "Average": 1.25,
+            "Minimum": 0.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:06:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:58:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:16:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T21:59:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:17:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:00:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:18:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:01:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        },
+        {
+            "Timestamp": "2026-11-19T22:19:00-06:00",
+            "Average": 2.0,
+            "Minimum": 2.0,
+            "Maximum": 2.0,
+            "Unit": "Count"
+        }
+    ]
+}

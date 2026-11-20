@@ -1,0 +1,63 @@
+ANALYSIS NOTE, exp-b-scaled window (cluster j-0076602SSP60ST42WDB, run run-ab9f209b-09f7-4383-abf9-47d4af360146)
+Written by experiment-engineer from the raw files in this directory only. Raw files are not edited. Every number below
+is labelled COMPUTED (derived by jq or by hand from the named raw file) or OBSERVED (read directly). The classification
+is a PROPOSAL for the human, who decides. n = 1 scaled run, n = 1 baseline run, no confidence interval (manifest ci_rule).
+
+Time note: the AWS CLI returns timestamps in the local offset -06:00. UTC = local + 6 h. Example: 21:47:19.859-06:00 is 03:47:19.859Z.
+
+OBSERVED (describe-cluster.json, describe-step.json, list-steps.json, managed-scaling-policy.json)
+- Cluster state at capture: WAITING, "Cluster ready after last step completed." Created 03:41:16.639Z, Ready 03:46:06.392Z.
+- Release label emr-spark-8.1.0, instance-group cluster, no auto-termination policy object in describe-cluster (null).
+- Only one step in list-steps: s-05641602MHCQESVTQB30, spark-analytics, state COMPLETED.
+  Timeline: Created 03:47:19.412Z, Start 03:47:19.859Z, End 04:24:28.225Z.
+- Managed scaling policy: UnitType Instances, Min 1, Max 3, MaxOnDemand 3, MaxCoreCapacityUnits 3.
+
+COMPUTED step wall time (describe-step.json, End minus Start)
+- 04:24:28.225 minus 03:47:19.859 = 37 min 08.366 s = 2228.4 s.
+- Baseline (window 3, one fixed core): 2246.7 s. Difference -18.3 s (-0.8 percent).
+- Pre-registered band 1573 to 2921 s: 2228.4 s is inside the band. P2 label by the rule: NO_DIFFERENCE_DISTINGUISHABLE (n=1 vs n=1,
+  band ASSUMED, cloud spread UNVERIFIED). FASTER would also have required P1 SUCCESS or PARTIAL, which did not occur.
+
+COMPUTED instances (list-instances-ALL-no-filter.json, -RUNNING, -TERMINATED, -PROVISIONING, -BOOTSTRAPPING,
+-AWAITING_FULFILLMENT, -CORE, -MASTER, -TASK)
+- Instances ever returned by the unfiltered list: 2 (one MASTER, one CORE), both m5.xlarge ON_DEMAND, both state RUNNING.
+  MASTER created 03:41:30.359Z, ready 03:45:18.899Z. CORE created 03:41:30.342Z, ready 03:45:58.387Z.
+- TERMINATED, PROVISIONING, BOOTSTRAPPING, AWAITING_FULFILLMENT lists: empty (0 instances). TASK list: empty.
+- CORE instances ever created: 1. Nodes other than the one core and the primary: none appeared. No instance has an End time.
+- Scale-out request, scale-out ready, scale-in: none exist (no timestamps to list).
+
+COMPUTED CloudWatch (AWS/ElasticMapReduce, JobFlowId=j-0076602SSP60ST42WDB, 60 s period, window requested 03:35Z to 04:35Z;
+datapoints exist only from 03:44Z to 04:26Z; statistics Maximum, Average, Minimum kept in each cw-*.json)
+- CoreNodesRunning: 0 for 03:44 to 03:46Z, then 1 for every minute 03:47Z to 04:25Z (42 datapoints, maximum 1). Never above 1.
+- CoreNodesRequested: maximum 1 and minimum 1 in all 43 datapoints. Managed scaling never requested a second core node.
+- CoreNodesPending: 8 datapoints, all 0. TotalNodesRunning max 1, TotalNodesRequested max 1 and min 1 (these appear to count
+  the core group only, ASSUMED from equality with the core metrics). TaskNodesRunning and TaskNodesRequested: 0 in every datapoint.
+- ContainerPending: maximum of the 60 s maxima = 10 (03:58Z to 04:04Z), 40 datapoints 03:46Z to 04:25Z.
+  Minutes with Maximum above 0 and Average above 0: 03:49Z to 04:09Z inclusive = 21 consecutive minute datapoints (longest run);
+  then 04:13Z to 04:14Z (2 datapoints), then 04:16Z to 04:24Z (9 datapoints). 04:10Z to 04:12Z and 04:15Z were 0.
+  The step ran 03:47:19Z to 04:24:28Z, so the 21 minute run lies inside the step. Pre-registered threshold: at least 10 consecutive minutes.
+  Resolution caveat: a minute datapoint with Maximum above 0 does not prove pending for the whole minute. The Average in each of the 21 minutes
+  was also above 0 (smallest 0.38), which supports the run being sustained but is not proof per second.
+- ContainerPendingRatio: maximum 5.0.
+- YARNMemoryAvailablePercentage: minimum 27.083 percent, from 03:48Z on, at every minute through 04:25Z (min 27.083, max 100.0). Never low.
+  MemoryAvailableMB min 3328, max 12288 (MemoryTotalMB 12288 in its 8 datapoints). So pending containers coexisted with 27 percent YARN
+  memory free. Why managed scaling did not act is NOT shown by these data (not determined).
+- ContainerAllocated max 2, AppsRunning max 1, AppsPending 0 throughout, AppsFailed 0, MRLostNodes 0, MRActiveNodes 1 throughout.
+- IsIdle: 0 and 1 values both present (idle before and after the step), per-minute detail in cw-IsIdle.json.
+- Missing or sparse: CoreNodesPending, MemoryTotalMB, MRLostNodes, AppsFailed have only 8 datapoints (CloudWatch emitted them at about
+  5 minute spacing); this does not affect the conclusions below. No metric needed by the decision rules is missing.
+- Not captured: step or container logs (SCALE_IN_INTERRUPTED_STEP evidence), not needed because the step COMPLETED and no scale-in happened.
+
+PROPOSAL (for the human to decide): classification by manifest decision_rules.primary_P1_elasticity
+- Supported outcome: FAILURE ("ContainerPending greater than 0 for at least 10 consecutive minutes while the step ran, and CoreNodesRunning stayed 1").
+  Why: the longest ContainerPending run is 21 consecutive minute datapoints inside the step window, and CoreNodesRunning was 1 at every datapoint
+  while the step ran, CoreNodesRequested stayed 1, and the unfiltered instance list holds one core instance only with no terminated instance.
+- Not SUCCESS or PARTIAL: no additional core instance reached Ready, no instance has an End time.
+- Not NO_SCALE_OUT_DEMAND_BELOW_THRESHOLD: demand exceeded the 10 minute threshold.
+- Not SCALE_IN_INTERRUPTED_STEP and not INCONCLUSIVE: step COMPLETED, timelines and metrics are present, the window ran 37.1 minutes of step time
+  (above the 25 minute floor), and the cluster reached WAITING in about 5 minutes.
+- Per the rule text: "Reported as no scale-out under this configuration. It is not repaired and does not falsify managed scaling in general."
+- P2 (speed): NO_DIFFERENCE_DISTINGUISHABLE, 2228.4 s vs 2246.7 s, n=1 vs n=1.
+- P3 (equality of outputs) is not assessed by this note (no output comparison was captured here).
+- The cause of no scale-out is not established by these data. Possible explanations are untested hypotheses, not findings.
+- Cost note (not computed here): the scaled run used 1 core node for the whole step, like the baseline, so node-hours were not higher than baseline for the step.

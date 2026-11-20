@@ -1,0 +1,8 @@
+plan_file=course-c6a431d99f8d91b4e5e71d52d310a4c58c7da0db-20261120T034000Z.tfplan
+plan_sha256=dabee9a405b11dc97e9978c2968faf3b2da88ae334b4817124f222df30991f1a
+git_sha=c6a431d99f8d91b4e5e71d52d310a4c58c7da0db
+region=us-east-2
+created_utc=20261120T034000Z
+plan_exit_code=2
+approved_neptune_teardown=
+approved_vector_rebuild=
