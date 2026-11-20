@@ -1,0 +1,64 @@
+{
+    "Instances": [
+        {
+            "Id": "ci-000862724GHXJ3OYLI80",
+            "Ec2InstanceId": "i-0b45b003c10f0e56c",
+            "PublicDnsName": "",
+            "PrivateDnsName": "ip-10-40-10-193.us-east-2.compute.internal",
+            "PrivateIpAddress": "10.40.10.193",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Code": "INSTANCE_FAILURE",
+                    "Message": "Instance was terminated."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-19T21:41:30.342000-06:00",
+                    "ReadyDateTime": "2026-11-19T21:45:58.387000-06:00",
+                    "EndDateTime": "2026-11-19T22:47:51.634000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-0474113H2FPKGIAJ2OJ",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-00c7a2e5cc883a2ba"
+                }
+            ]
+        },
+        {
+            "Id": "ci-01862182AUXGPHNJ8RJI",
+            "Ec2InstanceId": "i-053704e284fa0b705",
+            "PublicDnsName": "",
+            "PrivateDnsName": "ip-10-40-10-99.us-east-2.compute.internal",
+            "PrivateIpAddress": "10.40.10.99",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Code": "INSTANCE_FAILURE",
+                    "Message": "Instance was terminated."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-19T21:41:30.359000-06:00",
+                    "ReadyDateTime": "2026-11-19T21:45:18.899000-06:00",
+                    "EndDateTime": "2026-11-19T22:47:51.634000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-02211633N34JARHCCNQE",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-040c71603315a798e"
+                },
+                {
+                    "Device": "/dev/sdc",
+                    "VolumeId": "vol-03d70f54e2245fb07"
+                }
+            ]
+        }
+    ]
+}

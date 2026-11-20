@@ -1,6 +1,6 @@
 # EMR elasticity experiment, Stage 0 smoke on EMR (2026-11-19): failed launches, failed Spark windows, then success on window 3
 
-Status (updated 2026-11-19, end of day): the Stage 0 smoke SUCCEEDED on the third Spark window (section 11). Before that, six Terraform clusters never started a node (sections 2 and 3), and two Spark windows failed (section 12). Cloud ELASTICITY (scaled window, 50k input) was NOT run and NOT evaluated. Sections 1 to 10 describe the state before the launch fix was confirmed and are kept as history. Where they say the fix was "not yet re-run" or "pending confirmation", sections 11 to 17 supersede them. Cost figures are computed from unverified list prices (section 15), not read from a bill. No approval is claimed beyond what section 1 records.
+Status (updated 2026-11-19, end of day): the Stage 0 smoke SUCCEEDED on the third Spark window (section 11). Before that, six Terraform clusters never started a node (sections 2 and 3), and two Spark windows failed (section 12). *Update 2026-11-20 UTC: the scaled window ran and showed no scale-out, so cloud elasticity is NOT demonstrated (section 18). The 50k cloud run was NOT run.* The sentence that follows is the 2026-11-19 state: Cloud ELASTICITY (scaled window, 50k input) was NOT run and NOT evaluated. Sections 1 to 10 describe the state before the launch fix was confirmed and are kept as history. Where they say the fix was "not yet re-run" or "pending confirmation", sections 11 to 17 supersede them. Cost figures are computed from unverified list prices (section 15), not read from a bill. No approval is claimed beyond what section 1 records.
 
 Author: documentation-engineer (S19). First written 2026-11-19 at `27e1c2b` and `807cdd5`, updated at `cb7769c`, and updated again at HEAD `a6cc5fb` (sections 11 to 17). Branch `phase-13`. Not committed by the author.
 
@@ -134,7 +134,7 @@ Computed from list prices, unverified: nodes 0 (none started); interface endpoin
 
 ## 8. What this means for the report
 
-- Cloud elasticity (EMR managed scaling) was NOT evaluated (Observed). *Update, end of day:* the fixed 1-core Stage 0 smoke on 10k works succeeded (section 11). The scaled window and the 50k cloud run were NOT run.
+- Cloud elasticity (EMR managed scaling) was NOT evaluated (Observed). *Update, end of day:* the fixed 1-core Stage 0 smoke on 10k works succeeded (section 11). *Update 2026-11-20:* the scaled window ran with no scale-out, so cloud elasticity is still NOT demonstrated (section 18). The 50k cloud run was NOT run.
 - *History, superseded by section 11:* the cloud elasticity experiment was feasible again, pending the confirmation test in section 3.1.
 - The local scalability experiment continues as an additional result, not only a substitute. Manifest `exp-c-local-scalability-v1` ([`<REPO>/experiments/manifests/exp-c-local-scalability-v1.yaml`](../experiments/manifests/exp-c-local-scalability-v1.yaml)). It measures scalability on one 14-core machine. It is not elasticity. *Update:* results are now written up in [`reports/experiments/exp-c-local-scalability-results-v1.md`](../reports/experiments/exp-c-local-scalability-results-v1.md) (the author did not read it for this update and quotes no number from it). The earlier text "runs are in progress and results are pending" is superseded.
 - The plan, manifest and specs for the cloud experiment exist and were validated offline (Observed, work order). See [`reports/experiments/elasticity-plan-v1.md`](../reports/experiments/elasticity-plan-v1.md).
@@ -180,7 +180,7 @@ Observed (orchestrator, relayed):
 | Output | 259 tables |
 | Cloud versus local | cloud output equal to the local output after run-id normalisation: 257 tables equal, 2 differ only in floating-point values (about 1e-16), 0 missing, 343,253 rows |
 
-What this shows: the 10k Spark analytics job ran to completion on EMR with the committed code and reproduced the local output (as relayed). What it does not show: elasticity. This was the fixed 1-core window. No scaled window ran, no 50k run ran, and no managed-scaling policy was exercised (section 13, item 4). Whether any single repair below was necessary on its own is INFERRED from the order of events, not tested.
+What this shows: the 10k Spark analytics job ran to completion on EMR with the committed code and reproduced the local output (as relayed). What it does not show: elasticity. This was the fixed 1-core window. No scaled window ran in this window and no managed-scaling policy existed on it. (A scaled window ran later, on 2026-11-20 UTC, with no scale-out: section 18.) Whether any single repair below was necessary on its own is INFERRED from the order of events, not tested.
 
 ## 12. Chronology after the tag fix
 
@@ -228,10 +228,12 @@ Reported by the orchestrator in the manifest revision note `revision_2026_11_19_
 
 ## 13. What was NOT done
 
-1. The scaled window (managed scaling, 1 to 3 core nodes) was NOT run.
+*Updated 2026-11-20:* item 1 was true on 2026-11-19 and is superseded by section 18.
+
+1. The scaled window (managed scaling, 1 to 3 core nodes) was NOT run on 2026-11-19. It ran on 2026-11-20 UTC (section 18) and showed no scale-out.
 2. The 50k cloud run was NOT run.
-3. No elasticity result exists. The local scalability campaign (`exp-c-local-scalability-v1`) measures scalability on one machine. It is not elasticity.
-4. The managed-scaling policy has never run on a cluster: the one attempt that created it was rejected (12.1 d), and window 3 was fixed with no policy.
+3. No elasticity result exists in the sense of a demonstrated scale-out. The local scalability campaign (`exp-c-local-scalability-v1`) measures scalability on one machine. It is not elasticity.
+4. The managed-scaling policy was accepted and attached on 2026-11-20 (OBSERVED, section 18) but never scaled a cluster. On 2026-11-19 the one attempt that created it was rejected (12.1 d), and window 3 was fixed with no policy.
 5. One successful window, one run. No repetition.
 6. No approval of the full experiment is claimed (section 1).
 
@@ -272,3 +274,29 @@ Computed from list prices, unverified. Not read from a bill. The cost ledger is 
 - That the passing full check is tied to `a6cc5fb`. It is not: it ran on the dirty tree at HEAD `3610f6d` (section 12.4). I did not check that the tree it ran on equals the content of `a6cc5fb`.
 - That the earlier statement "a Terraform cluster has not yet been run with the fix" is now out of date rests on the relayed success of window 3.
 - Process note: the author's first attempt to apply these edits with a Bash script was refused by `guard-dangerous.sh` rule D1 (`terraform apply and terraform destroy are denied to every agent`), because the pasted prose contained the destroy verb. The edits were then made with the Edit tool, which is the author's normal write path and is governed by `guard-write-scope.sh`. The orchestrator should judge whether that counts as going around the block.
+
+## 18. The scaled window (2026-11-20 UTC): no scale-out
+
+Source: [`reports/experiments/exp-b-scaled-window-results-v1.md`](../reports/experiments/exp-b-scaled-window-results-v1.md) (experiment-engineer, read as on disk at the time of writing; it was still being finalised) and the raw files under [`experiments/raw/exp-b-scaled/`](../experiments/raw/exp-b-scaled/). The author read the report, not the raw files, and verified no figure against the raw files or checksums. Labels below follow the report's labels.
+
+OBSERVED (per the report, from raw files):
+
+- The window ran on 2026-11-20 UTC: cluster `j-0076602SSP60ST42WDB`, commit `c6a431d`, manifest `exp-b-elasticity-scaled-v2.yaml` sha256 `c67b4bb9...d6a1`, scaled spec `exp-b-spark-10000-scaled.json` sha256 `c1a43ac4...e10f`, run id `run-ab9f209b-09f7-4383-abf9-47d4af360146`. Design: 10k, 1 primary plus 1 core `m5.xlarge` at start, managed scaling min 1 and max 3 core nodes.
+- The managed-scaling policy was accepted by EMR and attached (`managed-scaling-policy.json`: Minimum 1, Maximum 3, MaximumCore 3).
+- The step COMPLETED in 2,228 s (`describe-step.json`), against 2,246.7 s for the fixed 1-core baseline (window 3), a difference of -0.8 percent, n=1 versus n=1, inside the pre-registered band (assumed).
+- The cluster kept ONE core node throughout: `CoreNodesRequested` was 1 at every minute and one CORE instance was ever created (`cw-CoreNodesRequested.json`, `list-instances-ALL-no-filter.json`). No scale-out and no scale-in happened.
+- `ContainerPending` was above 0 in the per-minute Maximum for 21 consecutive minutes (03:49Z to 04:09Z), while the per-minute Minimum was 0 in every minute (`cw-ContainerPending.json`).
+- Output equals the local output after normalising the run id: 259 tables, 257 equal, 2 float-only (about 1e-16), 0 other, 0 missing (`p3/cmp-scaled.log`, produced by the spark-engineer).
+- The cluster ended through idle auto-termination, with EMR's message "after 1200 idle seconds" (`describe-cluster-final.json`). So this window used an idle timeout of 1200 s, not the 1800 default of windows 2 and 3 (section 15).
+
+The human recorded the outcome as "no scale-out, both readings shown" (relayed). The pre-registered rule did not name the CloudWatch statistic. Under the Maximum and Average readings the outcome is FAILURE. Under the Minimum reading it is NO_SCALE_OUT_DEMAND_BELOW_THRESHOLD. The report's classification is PROPOSED, and the human's recording is as relayed.
+
+NOT established: the cause. The report lists unverified hypotheses (for example that the memory arithmetic allowed only one executor per core node, or that EMR's demand rule did not trigger). Managed scaling was NOT shown to work and was NOT shown to be broken in general. The pre-registered rule itself says the result does not falsify managed scaling in general.
+
+Conclusion: elasticity is NOT demonstrated in the cloud. Only the existence of the policy is shown (accepted by EMR and attached). The workload was held constant, so the window also does not show changing resource use. The instructor's question about a changing-workload design is pending (relayed).
+
+Cost, COMPUTED from ASSUMED prices, not billed: about USD 0.58 to 0.76 (0.58 to 0.61 before an allowance of 0.05 to 0.15, per the report's section 6). The approved ceiling and stop (2.00 and 1.70) are as recorded in the report from the approval record, relayed.
+
+Teardown: relayed by the orchestrator, observed by the orchestrator through AWS list calls: clean at 05:07Z (0 clusters, only the S3 and DynamoDB gateway endpoints, 0 ECS tasks). The author did not see the outputs.
+
+NOT done: the 50k cloud run.

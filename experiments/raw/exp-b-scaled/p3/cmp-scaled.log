@@ -1,0 +1,307 @@
+=== local ref AFTER3-evlog-4g vs cloud
+26/11/19 23:13:21 WARN Utils: Your hostname, Thanhs-MacBook-Pro-4.local, resolves to a loopback address: 127.0.0.1; using 10.0.0.236 instead (on interface en0)
+26/11/19 23:13:21 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/19 23:13:21 INFO SparkContext: Running Spark version 4.1.1
+26/11/19 23:13:21 INFO SparkContext: OS info Mac OS X, 15.7.9, aarch64
+26/11/19 23:13:21 INFO SparkContext: Java version 17.0.20.1+0
+26/11/19 23:13:21 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/19 23:13:21 INFO ResourceUtils: ==============================================================
+26/11/19 23:13:21 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/11/19 23:13:21 INFO ResourceUtils: ==============================================================
+26/11/19 23:13:21 INFO SparkContext: Submitted application: cmpnorm
+26/11/19 23:13:21 INFO SecurityManager: Changing view acls to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: Changing modify acls to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: Changing view acls groups to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: Changing modify acls groups to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: roserobot456 groups with view permissions: EMPTY; users with modify permissions: roserobot456; groups with modify permissions: EMPTY; RPC SSL disabled
+26/11/19 23:13:21 INFO Utils: Successfully started service 'sparkDriver' on port 49653.
+26/11/19 23:13:21 INFO SparkEnv: Registering MapOutputTracker
+26/11/19 23:13:21 INFO SparkEnv: Registering BlockManagerMaster
+26/11/19 23:13:21 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/11/19 23:13:21 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/11/19 23:13:21 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/11/19 23:13:21 INFO DiskBlockManager: Created local directory at /private/var/folders/tw/hrc_rg890855v0d36s3gbtj00000gn/T/blockmgr-e88690e8-780d-4a8c-a486-b20fed90bfd7
+26/11/19 23:13:21 INFO SparkEnv: Registering OutputCommitCoordinator
+26/11/19 23:13:21 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/11/19 23:13:21 INFO ResourceProfile: Limiting resource is cpu
+26/11/19 23:13:21 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/11/19 23:13:21 INFO SecurityManager: Changing view acls to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: Changing modify acls to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: Changing view acls groups to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: Changing modify acls groups to: roserobot456
+26/11/19 23:13:21 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: roserobot456 groups with view permissions: EMPTY; users with modify permissions: roserobot456; groups with modify permissions: EMPTY; RPC SSL disabled
+26/11/19 23:13:21 INFO Executor: Starting executor ID driver on host 10.0.0.236
+26/11/19 23:13:21 INFO Executor: OS info Mac OS X, 15.7.9, aarch64
+26/11/19 23:13:21 INFO Executor: Java version 17.0.20.1+0
+26/11/19 23:13:21 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/11/19 23:13:21 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@7e7740a5 for default.
+26/11/19 23:13:21 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 49654.
+26/11/19 23:13:21 INFO NettyBlockTransferService: Server created on 10.0.0.236:49654
+26/11/19 23:13:21 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/11/19 23:13:21 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 10.0.0.236, 49654, None)
+26/11/19 23:13:21 INFO BlockManagerMasterEndpoint: Registering block manager 10.0.0.236:49654 with 1663.2 MiB RAM, BlockManagerId(driver, 10.0.0.236, 49654, None)
+26/11/19 23:13:21 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 10.0.0.236, 49654, None)
+26/11/19 23:13:21 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 10.0.0.236, 49654, None)
+TABLE authorship/graph=graph-v1-er-researcher-v1/run=X rowsL=28941 rowsC=28941 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=9272 rowsC=9272 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1064 rowsC=1064 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1515 rowsC=1515 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=823 rowsC=823 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1133 rowsC=1133 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=1879 rowsC=1879 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=1813 rowsC=1813 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=1558 rowsC=1558 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1136 rowsC=1136 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=1938 rowsC=1938 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=1707 rowsC=1707 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=1200 rowsC=1200 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=284 rowsC=284 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=174 rowsC=174 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=139 rowsC=139 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=143 rowsC=143 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE bridge-measure/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=65 rowsC=65 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=17810 rowsC=17810 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1436 rowsC=1436 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1874 rowsC=1874 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=1615 rowsC=1615 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1792 rowsC=1792 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=2357 rowsC=2357 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=2768 rowsC=2768 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=2242 rowsC=2242 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1840 rowsC=1840 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=2729 rowsC=2729 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=4206 rowsC=4206 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=2805 rowsC=2805 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=527 rowsC=527 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=244 rowsC=244 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=456 rowsC=456 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=466 rowsC=466 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE coauthor-edge/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=135 rowsC=135 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=9272 rowsC=9272 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1064 rowsC=1064 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1515 rowsC=1515 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=823 rowsC=823 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1133 rowsC=1133 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=1879 rowsC=1879 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=1813 rowsC=1813 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=1558 rowsC=1558 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1136 rowsC=1136 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=1938 rowsC=1938 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=1707 rowsC=1707 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=1200 rowsC=1200 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=284 rowsC=284 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=174 rowsC=174 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=139 rowsC=139 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=143 rowsC=143 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-membership/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=65 rowsC=65 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=2685 rowsC=2685 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=351 rowsC=351 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=537 rowsC=537 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=253 rowsC=253 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=337 rowsC=337 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=632 rowsC=632 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=568 rowsC=568 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=491 rowsC=491 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=356 rowsC=356 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=650 rowsC=650 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=487 rowsC=487 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=293 rowsC=293 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=86 rowsC=86 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=50 rowsC=50 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=32 rowsC=32 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=31 rowsC=31 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE community-summary/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=15 rowsC=15 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component-summary/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=2200 rowsC=2200 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=317 rowsC=317 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=484 rowsC=484 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=231 rowsC=231 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=314 rowsC=314 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=579 rowsC=579 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=515 rowsC=515 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=426 rowsC=426 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=317 rowsC=317 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=553 rowsC=553 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=414 rowsC=414 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=257 rowsC=257 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=82 rowsC=82 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=48 rowsC=48 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=28 rowsC=28 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=30 rowsC=30 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE component/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=15 rowsC=15 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=534 rowsC=534 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=36 rowsC=36 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=56 rowsC=56 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=24 rowsC=24 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=23 rowsC=23 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=54 rowsC=54 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=56 rowsC=56 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=66 rowsC=66 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=41 rowsC=41 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=101 rowsC=101 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=81 rowsC=81 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=44 rowsC=44 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=4 rowsC=4 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=2 rowsC=2 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=5 rowsC=5 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE cross-community-edge/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=0 rowsC=0 schemaEq=true rawEq=true eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/run=X rowsL=28941 rowsC=28941 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=17810 rowsC=17810 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1436 rowsC=1436 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1874 rowsC=1874 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=1615 rowsC=1615 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1792 rowsC=1792 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=2357 rowsC=2357 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=2768 rowsC=2768 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=2242 rowsC=2242 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1840 rowsC=1840 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=2729 rowsC=2729 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=4206 rowsC=4206 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=2805 rowsC=2805 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=527 rowsC=527 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=244 rowsC=244 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=456 rowsC=456 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=466 rowsC=466 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE edge/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=135 rowsC=135 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE institution/graph=graph-v1-er-researcher-v1/run=X rowsL=0 rowsC=0 schemaEq=true rawEq=true eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE k-core-summary/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE node/graph=graph-v1-er-researcher-v1/run=X rowsL=29027 rowsC=29027 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-evidence/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=3 rowsC=3 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=1279 rowsC=1279 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=169 rowsC=169 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=231 rowsC=231 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=118 rowsC=118 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=186 rowsC=186 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=300 rowsC=300 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=294 rowsC=294 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=257 rowsC=257 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=171 rowsC=171 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=298 rowsC=298 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=242 rowsC=242 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=166 rowsC=166 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=49 rowsC=49 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=36 rowsC=36 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=16 rowsC=16 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=21 rowsC=21 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE path-length-estimate/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=13 rowsC=13 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=9272 rowsC=9272 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=1064 rowsC=1064 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=1515 rowsC=1515 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=823 rowsC=823 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=1133 rowsC=1133 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=1879 rowsC=1879 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=1813 rowsC=1813 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=1558 rowsC=1558 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=1136 rowsC=1136 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=1938 rowsC=1938 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=1707 rowsC=1707 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=1200 rowsC=1200 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=284 rowsC=284 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=174 rowsC=174 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=139 rowsC=139 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=143 rowsC=143 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher-metrics/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=65 rowsC=65 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE researcher/graph=graph-v1-er-researcher-v1/run=X rowsL=19027 rowsC=19027 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/run=X rowsL=20 rowsC=20 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=range-2015-2025/run=X rowsL=2698 rowsC=2698 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2010/run=X rowsL=364 rowsC=364 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2011/run=X rowsL=550 rowsC=550 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2012/run=X rowsL=266 rowsC=266 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2013/run=X rowsL=350 rowsC=350 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2014/run=X rowsL=645 rowsC=645 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2015/run=X rowsL=581 rowsC=581 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2016/run=X rowsL=504 rowsC=504 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2017/run=X rowsL=369 rowsC=369 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2018/run=X rowsL=663 rowsC=663 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2019/run=X rowsL=500 rowsC=500 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2020/run=X rowsL=306 rowsC=306 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2021/run=X rowsL=99 rowsC=99 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2022/run=X rowsL=63 rowsC=63 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2023/run=X rowsL=45 rowsC=45 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2024/run=X rowsL=44 rowsC=44 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE semantic-summary/graph=graph-v1-er-researcher-v1/window=yearly-2025/run=X rowsL=28 rowsC=28 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2010_yearly-2011/run=X rowsL=2532 rowsC=2532 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2011_yearly-2012/run=X rowsL=2305 rowsC=2305 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2012_yearly-2013/run=X rowsL=1934 rowsC=1934 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2013_yearly-2014/run=X rowsL=2987 rowsC=2987 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2014_yearly-2015/run=X rowsL=3622 rowsC=3622 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2015_yearly-2016/run=X rowsL=3266 rowsC=3266 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2016_yearly-2017/run=X rowsL=2651 rowsC=2651 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2017_yearly-2018/run=X rowsL=2998 rowsC=2998 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2018_yearly-2019/run=X rowsL=3541 rowsC=3541 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2019_yearly-2020/run=X rowsL=2807 rowsC=2807 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2020_yearly-2021/run=X rowsL=1465 rowsC=1465 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2021_yearly-2022/run=X rowsL=451 rowsC=451 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2022_yearly-2023/run=X rowsL=310 rowsC=310 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2023_yearly-2024/run=X rowsL=279 rowsC=279 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-delta/graph=graph-v1-er-researcher-v1/pair=yearly-2024_yearly-2025/run=X rowsL=203 rowsC=203 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2010_yearly-2011/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2011_yearly-2012/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2012_yearly-2013/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2013_yearly-2014/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2014_yearly-2015/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2015_yearly-2016/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2016_yearly-2017/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=false eqAfterRunId+codeVersionNorm=false
+  DIFF rowsOnlyLocal=1 rowsOnlyCloud=1 pairedByNonFloatContent=true maxRelFloatDiff=1.1512762875936106E-16 floatLiteralsCompared=7
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2017_yearly-2018/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=false eqAfterRunId+codeVersionNorm=false
+  DIFF rowsOnlyLocal=1 rowsOnlyCloud=1 pairedByNonFloatContent=true maxRelFloatDiff=1.6681773998550787E-16 floatLiteralsCompared=7
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2018_yearly-2019/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2019_yearly-2020/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2020_yearly-2021/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2021_yearly-2022/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2022_yearly-2023/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2023_yearly-2024/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE temporal-summary/graph=graph-v1-er-researcher-v1/pair=yearly-2024_yearly-2025/run=X rowsL=1 rowsC=1 schemaEq=true rawEq=false eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE topic/graph=graph-v1-er-researcher-v1/run=X rowsL=0 rowsC=0 schemaEq=true rawEq=true eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+TABLE work/graph=graph-v1-er-researcher-v1/run=X rowsL=10000 rowsC=10000 schemaEq=true rawEq=true eqAfterRunIdNorm=true eqAfterRunId+codeVersionNorm=true
+RESULT tablesCompared=259 missing=0 rowCountDiffTables=0 schemaDiffTables=0 rawEqual=4 equalAfterRunIdNorm=257 equalAfterRunId+codeVersionNorm=257 remainingDiffFloatOnly(<=1e-9)=2 remainingDiffOther=0 rowsLocal=343253
+EXIT=0

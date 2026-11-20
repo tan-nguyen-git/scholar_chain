@@ -1,5 +1,5 @@
-6804d5d8787878ee6bc9b90c6abdb3134ead2dee0680c8c313eec82da7c98893  ./CAPTURE-COMMANDS.txt
-72fd56e305bb9c2e485b5296ba2c6fa4f4858778bdc19e3928fd705b98db01bb  ./REDACTION-LOG.txt
+8710785971ef18b7b35fc878d5958bbcef431dfe1707b1e5cd391e14b4928ede  ./CAPTURE-COMMANDS.txt
+65dba12ebdc60ebdc1b4c9399b4e0bda75a015067fae2247a115664ab9010702  ./REDACTION-LOG.txt
 f030310f8844a6255ebac0a91c7fb22395bacac01ee198877f6210b1d3bd05a3  ./exp-b-stage0/cmp-tool-sha256.txt
 f35e3825ebbc06530d466cc04b746bab013ed6953a1b651b237f6d8006c9cf1d  ./exp-b-stage0/check-summary.txt
 1be4bf8d24e29072c58ed6a2fafbe99c45450077f59e46a6dcca84d87ab9e4c6  ./exp-b-stage0/cloud-vs-local-cmp.log
