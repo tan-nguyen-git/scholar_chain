@@ -219,6 +219,8 @@ module "emr" {
   idle_timeout_seconds  = var.emr_idle_timeout_seconds
   managed_scaling       = each.value.managed_scaling
 
+  step_concurrency_level = var.emr_step_concurrency_level
+
   # The cluster starts only after the EMR control-plane endpoint exists, and
   # after the EBS default-encryption resource when it is managed here. It is
   # NOT managed by default (D10, count 0, so this dependency is empty); node

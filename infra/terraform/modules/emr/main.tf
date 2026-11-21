@@ -207,8 +207,10 @@ resource "aws_emr_cluster" "this" {
   # cluster holds no state that is not on S3.
   keep_job_flow_alive_when_no_steps = true
   termination_protection            = false
-  step_concurrency_level            = 1 # stages run one after another
-  ebs_root_volume_size              = var.ebs_root_volume_size_gib
+  # Default 1 keeps all earlier behaviour: stages run one after another.
+  # A higher value lets EMR run that many steps at once (elasticity design C).
+  step_concurrency_level = var.step_concurrency_level
+  ebs_root_volume_size   = var.ebs_root_volume_size_gib
 
   auto_termination_policy {
     idle_timeout = var.idle_timeout_seconds

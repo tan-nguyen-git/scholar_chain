@@ -165,3 +165,19 @@ variable "ebs_root_volume_size_gib" {
   # Default 32: room for the job jars and logs before they are pushed to S3.
   default = 32
 }
+
+variable "step_concurrency_level" {
+  description = "Number of EMR steps that may run at the same time on the cluster (aws_emr_cluster step_concurrency_level)."
+  type        = number
+  # Default 1 keeps all earlier behaviour: steps run one after another. A
+  # value above 1 raises the YARN load a cluster can receive at once, so it
+  # is cost relevant. The provider and EMR accept 1 to 256 (UNVERIFIED here:
+  # the documentation server was not reachable; the range is from memory of
+  # the EMR API, StepConcurrencyLevel). The environment caps it at 3.
+  default = 1
+
+  validation {
+    condition     = var.step_concurrency_level >= 1 && var.step_concurrency_level <= 256
+    error_message = "step_concurrency_level must be 1 to 256."
+  }
+}

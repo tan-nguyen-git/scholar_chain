@@ -514,6 +514,21 @@ variable "emr_idle_timeout_seconds" {
   default = 1800
 }
 
+variable "emr_step_concurrency_level" {
+  description = "EMR steps that may run at the same time on each EMR cluster (elasticity design C uses 3)."
+  type        = number
+  # Default 1 keeps all earlier behaviour (steps run one after another). A
+  # change on a live cluster may force a cluster replacement (UNVERIFIED);
+  # set it before the cluster is created. Capacity and cost relevant, no IAM
+  # change. Hard maximum 3 here; raising it needs the human's approval.
+  default = 1
+
+  validation {
+    condition     = var.emr_step_concurrency_level >= 1 && var.emr_step_concurrency_level <= 3
+    error_message = "emr_step_concurrency_level must be 1 to 3."
+  }
+}
+
 variable "emr_interface_endpoint_services" {
   description = "Interface endpoints created while either EMR enable variable is true (private-subnet nodes, no NAT)."
   type        = list(string)
