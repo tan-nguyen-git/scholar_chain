@@ -1,0 +1,36 @@
+{
+    "Instances": [
+        {
+            "Id": "ci-0008441LLPL3YR82K5R",
+            "Ec2InstanceId": "i-0209722d702e2240b",
+            "PublicDnsName": "",
+            "PrivateDnsName": "ip-10-40-10-166.us-east-2.compute.internal",
+            "PrivateIpAddress": "10.40.10.166",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Code": "INSTANCE_FAILURE",
+                    "Message": "Instance was terminated."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-20T18:52:57.186000-06:00",
+                    "ReadyDateTime": "2026-11-20T18:56:47.461000-06:00",
+                    "EndDateTime": "2026-11-20T20:54:01.038000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-04718852ZZK4QZQ09RGB",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-09ecda44826834907"
+                },
+                {
+                    "Device": "/dev/sdc",
+                    "VolumeId": "vol-0495caf829c8091a9"
+                }
+            ]
+        }
+    ]
+}

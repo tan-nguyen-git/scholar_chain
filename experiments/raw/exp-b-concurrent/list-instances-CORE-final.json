@@ -1,0 +1,86 @@
+{
+    "Instances": [
+        {
+            "Id": "ci-0691281R2CNRHZW6P96",
+            "Ec2InstanceId": "i-091deb91ec16c15e9",
+            "PublicDnsName": "",
+            "PrivateDnsName": "ip-10-40-10-5.us-east-2.compute.internal",
+            "PrivateIpAddress": "10.40.10.5",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Message": "Instance group was resized."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-20T18:52:57.157000-06:00",
+                    "ReadyDateTime": "2026-11-20T18:56:57.324000-06:00",
+                    "EndDateTime": "2026-11-20T20:14:17.602000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-01640281IUKSUFIPBDVK",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-0a9a927bac6a9f522"
+                }
+            ]
+        },
+        {
+            "Id": "ci-0012148326IY88QTT1KO",
+            "Ec2InstanceId": "i-0d05a1548c212800a",
+            "PublicDnsName": "",
+            "PrivateDnsName": "ip-10-40-10-214.us-east-2.compute.internal",
+            "PrivateIpAddress": "10.40.10.214",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Code": "INSTANCE_FAILURE",
+                    "Message": "Instance was terminated."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-20T19:15:40.202000-06:00",
+                    "ReadyDateTime": "2026-11-20T19:18:14.842000-06:00",
+                    "EndDateTime": "2026-11-20T20:54:01.038000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-01640281IUKSUFIPBDVK",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-02e8f693411a8d2dd"
+                }
+            ]
+        },
+        {
+            "Id": "ci-05332497PZUYYEUR5KG",
+            "Ec2InstanceId": "i-0068387236a93ba51",
+            "PublicDnsName": "",
+            "PrivateDnsName": "ip-10-40-10-74.us-east-2.compute.internal",
+            "PrivateIpAddress": "10.40.10.74",
+            "Status": {
+                "State": "TERMINATED",
+                "StateChangeReason": {
+                    "Message": "Instance group was resized."
+                },
+                "Timeline": {
+                    "CreationDateTime": "2026-11-20T19:15:40.207000-06:00",
+                    "ReadyDateTime": "2026-11-20T19:17:44.117000-06:00",
+                    "EndDateTime": "2026-11-20T20:14:17.602000-06:00"
+                }
+            },
+            "InstanceGroupId": "ig-01640281IUKSUFIPBDVK",
+            "Market": "ON_DEMAND",
+            "InstanceType": "m5.xlarge",
+            "EbsVolumes": [
+                {
+                    "Device": "/dev/sdb",
+                    "VolumeId": "vol-0a704093de4184595"
+                }
+            ]
+        }
+    ]
+}

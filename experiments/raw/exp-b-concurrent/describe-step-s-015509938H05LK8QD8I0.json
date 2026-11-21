@@ -1,0 +1,88 @@
+{
+    "Step": {
+        "Id": "s-015509938H05LK8QD8I0",
+        "Name": "spark-analytics",
+        "Config": {
+            "Jar": "command-runner.jar",
+            "Properties": {},
+            "Args": [
+                "spark-submit",
+                "--deploy-mode",
+                "cluster",
+                "--class",
+                "scholarchain.spark.AnalyticsMain",
+                "--driver-memory",
+                "4g",
+                "--driver-cores",
+                "1",
+                "--executor-memory",
+                "3g",
+                "--executor-cores",
+                "2",
+                "--conf",
+                "spark.driver.memoryOverhead=768m",
+                "--conf",
+                "spark.executor.memoryOverhead=1g",
+                "--conf",
+                "spark.dynamicAllocation.enabled=true",
+                "--conf",
+                "spark.dynamicAllocation.shuffleTracking.enabled=true",
+                "--conf",
+                "spark.dynamicAllocation.minExecutors=1",
+                "--conf",
+                "spark.dynamicAllocation.initialExecutors=1",
+                "--conf",
+                "spark.dynamicAllocation.maxExecutors=6",
+                "--conf",
+                "spark.sql.adaptive.coalescePartitions.enabled=false",
+                "--conf",
+                "spark.sql.autoBroadcastJoinThreshold=-1",
+                "--conf",
+                "spark.yarn.maxAppAttempts=1",
+                "--conf",
+                "spark.eventLog.enabled=false",
+                "--conf",
+                "spark.ui.enabled=false",
+                "--conf",
+                "spark.sql.ui.retainedExecutions=10",
+                "--conf",
+                "spark.ui.retainedJobs=50",
+                "--conf",
+                "spark.ui.retainedStages=50",
+                "--conf",
+                "spark.scheduler.listenerbus.logSlowEvent=false",
+                "s3://scholarchain-course-curated-tnguy387/artifacts/79121877970511cad9b0e334fd1fbe12cda4eaa0/scholarchain-spark-jobs.jar",
+                "exportRoot=s3://scholarchain-course-curated-tnguy387/experiments/elasticity-v1/in/10000/hadoop/v1/export/dataset=dblp/snapshot=2026-11-01/run=run-f15a0000-0310-4000-8000-000000000310",
+                "dataset=dblp",
+                "version=2026-11-01",
+                "exportRun=run-f15a0000-0310-4000-8000-000000000310",
+                "assignments=s3://scholarchain-course-curated-tnguy387/experiments/elasticity-v1/in/10000/er/c/cluster-assignments.jsonl",
+                "out=s3://scholarchain-course-curated-tnguy387/experiments/elasticity-v1/out/10000/run=run-9a8629a0-1398-4cb8-b6c9-43b8dbcb1276",
+                "identityPolicy=er-researcher-v1",
+                "yearlyFrom=2010",
+                "yearlyTo=2025",
+                "since=2015",
+                "code=a4d6099cecddd65354e55385475716c2ed3522b8",
+                "run=run-9a8629a0-1398-4cb8-b6c9-43b8dbcb1276",
+                "checkpoint=s3://scholarchain-course-curated-tnguy387/scratch/spark-checkpoint/run=run-9a8629a0-1398-4cb8-b6c9-43b8dbcb1276",
+                "shufflePartitions=48"
+            ]
+        },
+        "ActionOnFailure": "CONTINUE",
+        "Status": {
+            "State": "COMPLETED",
+            "StateChangeReason": {},
+            "Timeline": {
+                "CreationDateTime": "2026-11-20T19:13:35.991000-06:00",
+                "StartDateTime": "2026-11-20T19:13:36.161000-06:00",
+                "EndDateTime": "2026-11-20T19:58:46.436000-06:00"
+            }
+        },
+        "AdditionalInfo": {
+            "ResourceManagerApplicationIds": [
+                "application_1795222601287_0003"
+            ],
+            "ResourceManager": "YARN"
+        }
+    }
+}

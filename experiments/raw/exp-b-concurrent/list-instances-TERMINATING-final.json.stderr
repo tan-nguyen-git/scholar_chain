@@ -1,0 +1,5 @@
+
+aws: [ERROR]: An error occurred (InvalidRequestException) when calling the ListInstances operation: Instance states [TERMINATING] are not valid.
+
+Additional error details:
+ErrorCode: InvalidInstanceStates

@@ -5,3 +5,7 @@ experiments/raw/exp-b-stage0/window3-describe-cluster.json original_sha256=31797
 experiments/raw/exp-b-scaled/describe-cluster.json original_sha256=899ccddcc755e695385db0e2668d1d41b685e31c1a960dc1fc3071d3881acb24 replacements=3
 experiments/raw/exp-b-scaled/describe-cluster-final.json original_sha256=90f6f1a4980fa7423f7d24469dfcbfc2f49f44a8c61c74d31b889465b2418b8e replacements=3
 2026-11-20 (S13 finding F4, accepted): the AWS profile name literal scholarchain-admin appears in experiments/raw/CAPTURE-COMMANDS.txt (lines 70 and 71) and in experiments/raw/exp-b-scaled/p3/dl-scaled.sh (byte-identical copy of the spark-engineer's script). It is accepted and not redacted: it is a profile name, not a credential, and it is already present in committed docs. No account id and no secret value is involved.
+experiments/raw/exp-b-concurrent/describe-cluster-final.json original_sha256=d3d8beb7e6033d7356961263bd925e3dce6b4f787cfbeb4a670e9e652aee2aa3 replacements=3
+experiments/raw/exp-b-concurrent/sfn-describe-execution-9a8629a0-final.json original_sha256=b6a446ad55b46ea19f715dc5f65968825de2c113d216eb1e9c92c67f73181665 replacements=2
+experiments/raw/exp-b-concurrent/sfn-describe-execution-e4440528-final.json original_sha256=dfa13937e0315526913a540affe5aa3b886923ef82419d9771491489c1305760 replacements=2
+experiments/raw/exp-b-concurrent/sfn-describe-execution-e91f1118-final.json original_sha256=7f17c6ea2a6ba6b42c15c92d2b998a650ffccc9ab6761c5a2cde575063b93921 replacements=2

@@ -1,7 +1,7 @@
 manifest_version: 1
 experiment_id: scholarchain-exp-b-elasticity-concurrent-v3
 spec_experiment: B (Spark burst and elasticity, spec Phase 15), design C of the v3 plan, one window, three concurrent 10k Spark jobs on one managed-scaling cluster, 10k cohort only
-status: authored_pending_human_approval_not_run
+status: run_2026-11-21_results_reported_p3_equality_recorded_2026-11-20_by_human_terminal (edited after approval by experiment-engineer: this line and the results block at the end only; no rule, limit or metric was changed. The approved sha256 5b342ef5... refers to the file before this edit.)
 owner: experiment-engineer
 human_approval_required: true
 execution_scope: cloud
@@ -680,3 +680,17 @@ limitations:
   - EMR creation has failed before (six creations failed on a tag requirement, two Spark windows failed, then two succeeded, OBSERVED history). Creation can fail again.
   - Not covered here: the service, Neptune, ECS, the Hadoop stage on EMR, queue-based scaling, and the local campaign (exp-c).
   - The window is blocked until approval items AP1 to AP11 are confirmed; this manifest authorizes nothing. The instructor's approval of the experiment as a topic (RELAYED) is not an approval of the window.
+results:
+  recorded: 2026-11-21 by experiment-engineer, after the run; the rules above were not changed.
+  report: reports/experiments/exp-b-concurrent-window-results-v1.md
+  raw_files: experiments/raw/exp-b-concurrent/ (61 captured files plus cmp-concurrent-equality.log = 62). Checksum files in experiments/raw/: checksums-concurrent.sha256 (52 lines), checksums-concurrent-part2.sha256 (9 lines), checksums-concurrent-equality.sha256 (1 line); all verify, 0 failures (shasum -c run by the orchestrator, RELAYED). The appended lines in CAPTURE-COMMANDS.txt and REDACTION-LOG.txt are present. Hook D8 refused the agent's copy command (variables in a cp/cat command, docs/agents.md section 14 false-positive class); the human ran the checksum copy and the two appends by hand in their own terminal after the capture (RELAYED). The manifest git diff showed only the status line and the results block changed (OBSERVED by the orchestrator, RELAYED). Date note: this status line and results block mix the UTC day (2026-11-21) and the local day (2026-11-20).
+  cluster: j-04669483T1DVOL1CUP2P
+  production_commit: 79121877970511cad9b0e334fd1fbe12cda4eaa0 (OBSERVED in the three run records)
+  primary_class: SUCCESS (precedence line 4)
+  facts: SCALE_OUT_OBSERVED (core nodes Ready 01:17:44Z and 01:18:14Z, requested about 01:15:10Z); SCALE_IN_OBSERVED (two core nodes ended 02:14:17.6Z, reason Instance group was resized)
+  jobs: all three COMPLETED (J1 1954.4 s, J2 3818.3 s with queueing, J3 2710.3 s with queueing); 259 tables and 259 _SUCCESS per run
+  stall_signature: not met (CoreNodesRunning 3 in the evaluation window)
+  p3_equality: >-
+    SUCCESS by the equality_P3 rule for each of the three runs (e91f1118, e4440528, 9a8629a0), each against the local reference: 259 tables, none missing, no row-count or schema difference, remainingDiffOther=0; float-only tables (temporal-summary yearly pairs) 10, 2 and 10 respectively; max relative float difference 2.173332536664123E-15 over the whole log. Stage 0 had 2 float-only tables (same two as e4440528). The three cloud outputs also differ from each other in float last digits (11, 11, 10 tables), as well as from the local reference. Maximum difference is about 10 ulp (9.79 times machine epsilon, COMPUTED), against the tool criterion relative difference <= 1e-9. H3 held under the CmpNorm method for the three outputs. Does not prove bitwise determinism, does not identify the cause of the float differences, compares output tables only. The comparison was run by the human from a terminal after hook D8 blocked the agent launcher; I copied the log. Raw: experiments/raw/exp-b-concurrent/cmp-concurrent-equality.log, sha256 6d3449975e4078ae498fa037f2be683bd5af04cffe08ea965e1806dabcda3926, checksum file experiments/raw/checksums-concurrent-equality.sha256. Details: report section 12.
+  computed_cost_usd: node-hours 5.99 (USD 1.50) plus endpoints 0.08 to 0.35, COMPUTED from ASSUMED prices, not billed
+  deviations: J2 9 s late; J3 about 395 s after J2 (pairing missed); time stop not enforced by a person; two accepted apply extras; one failed capture call (list-instances TERMINATING)

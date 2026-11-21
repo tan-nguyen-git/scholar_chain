@@ -228,7 +228,7 @@ Reported by the orchestrator in the manifest revision note `revision_2026_11_19_
 
 ## 13. What was NOT done
 
-*Updated 2026-11-20:* item 1 was true on 2026-11-19 and is superseded by section 18.
+*Updated 2026-11-20:* item 1 was true on 2026-11-19 and is superseded by section 18. *Updated 2026-11-21:* item 3 is superseded by section 19: a scale-out and a scale-in were observed in the concurrent-jobs window, with the cause not shown, n = 1.
 
 1. The scaled window (managed scaling, 1 to 3 core nodes) was NOT run on 2026-11-19. It ran on 2026-11-20 UTC (section 18) and showed no scale-out.
 2. The 50k cloud run was NOT run.
@@ -300,3 +300,84 @@ Cost, COMPUTED from ASSUMED prices, not billed: about USD 0.58 to 0.76 (0.58 to 
 Teardown: relayed by the orchestrator, observed by the orchestrator through AWS list calls: clean at 05:07Z (0 clusters, only the S3 and DynamoDB gateway endpoints, 0 ECS tasks). The author did not see the outputs.
 
 NOT done: the 50k cloud run.
+
+## 19. Concurrent-jobs window (design C, 2026-11-21 UTC): scale-out and scale-in observed
+
+Source: [`reports/experiments/exp-b-concurrent-window-results-v1.md`](../reports/experiments/exp-b-concurrent-window-results-v1.md) (experiment-engineer, sha256 `06b704542b4692fd4308474bd2a079e14f43eafb49cc45567846d0314dd06ae8`; code-reviewer verdict APPROVE WITH FINDINGS, findings F1 to F10 fixed afterwards, no second review pass, relayed) and the results block of [`experiments/manifests/exp-b-elasticity-concurrent-v3.yaml`](../experiments/manifests/exp-b-elasticity-concurrent-v3.yaml) (sha256 `6caa7bd367ee62b5592882fa6541e06f28cac808ce5791a7593c29f43c71c61d`). The author read the report and the manifest results block and verified no figure against the raw files. Labels follow the report's labels (OBSERVED, COMPUTED, RELAYED, ASSUMED, INFERRED, UNVERIFIED). All times are UTC. One window, n = 1.
+
+### 19.1 Purpose and design
+
+- Purpose: test whether EMR managed scaling adds core nodes when several Spark jobs compete, and removes them afterwards. This follows the elasticity design the professor approved (RELAYED by the human): one 10K job, then two more copies, step concurrency 3, record node counts, pending containers, CPU, memory, time and cost, observe scale-in, stay within the USD 25 cumulative cap.
+- Cluster `j-04669483T1DVOL1CUP2P`, release emr-spark-8.1.0, 1 primary plus 1 core `m5.xlarge` at start, managed scaling Instances min 1 and max 3 (MaximumCore 3), StepConcurrencyLevel 3 (OBSERVED, `describe-cluster-final.json` and `managed-scaling-policy.json`). Idle timeout 2400 s: read from the termination message (OBSERVED); the apply settings are RELAYED.
+- Three Spark jobs with the scaled 10k spec, submitted one after another by the human. Production commit `79121877970511cad9b0e334fd1fbe12cda4eaa0` in all three run records (OBSERVED).
+- Primary class by the manifest's precedence rule: SUCCESS (precedence line 4).
+
+### 19.2 Timeline
+
+| Time (UTC, 2026-11-21) | Event | Label |
+|---|---|---|
+| 00:52:46 | Cluster created; Ready (WAITING) 00:57:07, 261.0 s | OBSERVED, COMPUTED |
+| 01:00:54.9 | J1 step start (run `e91f1118`, step `s-08757741S8VLR860J2P2`) | OBSERVED |
+| 01:07:01.6 | J2 step start (run `e4440528`, step `s-00231703RF2NMCPV7IDM`) | OBSERVED |
+| 01:13:36.2 | J3 step start (run `9a8629a0`, step `s-015509938H05LK8QD8I0`) | OBSERVED |
+| about 01:15:10 | Core nodes requested 1 to 3 (second inside the minute from sample counts) | INFERRED/ASSUMED |
+| 01:15:40 | Two added core nodes created | OBSERVED |
+| 01:17:44 and 01:18:14 | The two added core nodes Ready | OBSERVED |
+| 01:33:29 | J1 ends, COMPLETED (1954.4 s) | OBSERVED, COMPUTED |
+| 01:58:46 | J3 ends, COMPLETED (2710.3 s) | OBSERVED, COMPUTED |
+| 02:10:39.9 | J2 ends, COMPLETED (3818.3 s); last step end | OBSERVED, COMPUTED |
+| 02:14:17.6 | Two core nodes end, reason "Instance group was resized." (217.7 s after the last step end) | OBSERVED, COMPUTED |
+| 02:54:01 | Cluster ended: "Terminated according to the attached auto-termination policy after 2400 idle seconds" | OBSERVED |
+| 03:47 | Teardown verified clean | RELAYED |
+
+### 19.3 What was observed
+
+- All three steps COMPLETED, 259 tables and 259 `_SUCCESS` per run (523 objects each). No step failure, AppsFailed Maximum 0, MRLostNodes Maximum 0 (OBSERVED).
+- Core nodes went from 1 to 3 and back to 1 (CoreNodesRunning 3 from 01:19 to 02:13, 1 from 02:15; OBSERVED). SCALE_OUT_OBSERVED and SCALE_IN_OBSERVED hold by the manifest definitions.
+- Before the scale-out, one application ran at a time on one node, and AppsPending was 1 from 01:08 and 2 from 01:14 (OBSERVED). After the new nodes were Ready, AppsRunning was 3 (OBSERVED).
+- The stall signature was not met: CoreNodesRunning was 3 in every datapoint of the evaluation window (OBSERVED).
+- J2 and J3 durations include time pending, so the three durations are not comparable with each other.
+
+### 19.4 Equality (P3, H3)
+
+Run by the human from a terminal with the CmpNorm tool (untracked scratch tool), against the local reference. Per the pre-registered rule, P3 is SUCCESS for all three runs: 259 tables, 0 missing, 0 row-count or schema differences, 0 non-float differences. Tables that differ only in float values: 10 (J1), 2 (J2), 10 (J3), all `temporal-summary` yearly pairs. Maximum relative float difference 2.17E-15, about 10 ulp (COMPUTED); the tool criterion is 1e-9. The three cloud outputs also differ from each other in float last digits (11, 11 and 10 tables in the three cloud-vs-cloud pairs). This does NOT prove bitwise determinism, does not show the cause of the float differences (a different summation order is an inference only), and compares output tables only. Whether concurrent steps interfere is UNVERIFIED beyond the observation that no row-count, schema or non-float difference appeared.
+
+### 19.5 Cost: COMPUTED from ASSUMED list prices, not a bill
+
+- Nodes: 5.9896 node-hours at an assumed 0.25 USD per node-hour is about USD 1.50. Endpoints: count and deletion time are not in any file (UNVERIFIED); bounds USD 0.08 to 0.35. Computed total about USD 1.58 to 1.85, or 1.68 to 1.95 with the manifest's allowance of 0.10 (ASSUMED). Idle tail from the last step end to cluster end about USD 0.39 (COMPUTED).
+- The report's cumulative estimate is about USD 4.9 to 5.2 using a baseline of USD 3.29, or about 3.6 to 4.0 using USD 2.0; the two baselines are not reconciled (UNVERIFIED). Both are below the USD 25 cap.
+- The AWS console was read once (RELAYED from a screenshot, before-credits status UNCONFIRMED): month-to-date USD 3.49, Anthropic 0.02, Voyage 0. It may not include this window. Billing was not read by the author.
+
+### 19.6 Deviations
+
+- J2 started 9 s late. J3 started about 395 s after J2 instead of within 30 s, because new terminal tabs lacked `AWS_PROFILE` and two starts failed at preflight (RELAYED). So the load rose in two steps and the scale-out request cannot be tied to one submission.
+- The time stop and the phase C tail rule were not enforced by a person (the human was away, RELAYED). The cluster ran 43 minutes after the last step ended, until the idle policy ended it. It did not change the evidence.
+- Two apply extras were accepted by the human (RELAYED): an ECS task definition replacement and a CloudWatch dashboard in-place update. The manifest's AP4 item was deviated from.
+- One capture call failed and is kept (`list-instances` with the invalid state TERMINATING). No rule input is affected.
+- Hook D8 blocked the agent's copy commands (variables and heredocs). The human completed the checksum copy and the log appends by hand, and ran the equality comparison from a terminal after D8 blocked a launcher (RELAYED).
+- Teardown: the human deleted the EMR-owned endpoint `emr-service-vpce` by hand first, then applied the teardown plan (0 add, 1 change, 13 destroy); clean at 03:47 (RELAYED). This is the order of section 14.
+
+### 19.7 What this window does not show
+
+- No speedup claim. The durations are not comparable.
+- No claim about the cause of the scale-out. INFERRED only: free YARN memory was about 3330 MiB (COMPUTED), below the 4864 MiB driver of the spec, while J2 waited. The data cannot separate the J3 submission, AppsPending reaching 2, the pending container count, or a managed-scaling timer.
+- That EMR managed scaling made the 02:14 resize is INFERRED, not shown by a record the report read. The managed-scaling algorithm is UNVERIFIED. The offset of about 3 minutes between the IsIdle start and the idle termination is unexplained (UNVERIFIED).
+- One window, n = 1, no statistical claim. The class is about this configuration and window, not managed scaling in general.
+- The earlier scaled window (section 18, no scale-out) is context only and is not explained by this window: the two differ in more than one variable (step concurrency, three jobs, idle timeout 2400 s against 1200 s).
+- The 50k run and the 100,000-works target were not run in the cloud.
+
+### 19.8 Evidence locations
+
+- Report: [`reports/experiments/exp-b-concurrent-window-results-v1.md`](../reports/experiments/exp-b-concurrent-window-results-v1.md).
+- Manifest: [`experiments/manifests/exp-b-elasticity-concurrent-v3.yaml`](../experiments/manifests/exp-b-elasticity-concurrent-v3.yaml) (results block).
+- Raw files: [`experiments/raw/exp-b-concurrent/`](../experiments/raw/exp-b-concurrent/) (62 files: 61 captured plus the equality log). Checksum files: [`checksums-concurrent.sha256`](../experiments/raw/checksums-concurrent.sha256) (52 lines), [`checksums-concurrent-part2.sha256`](../experiments/raw/checksums-concurrent-part2.sha256) (9 lines), [`checksums-concurrent-equality.sha256`](../experiments/raw/checksums-concurrent-equality.sha256) (1 line). The orchestrator ran `shasum -a 256 -c` on all three with 0 failures (RELAYED).
+- Equality log: [`experiments/raw/exp-b-concurrent/cmp-concurrent-equality.log`](../experiments/raw/exp-b-concurrent/cmp-concurrent-equality.log). The report notes that this log contains personal local details (user name, host name, a private LAN address); redaction is the human's decision and is open.
+
+### 19.9 Open items
+
+- Re-read the AWS billing console around 2026-11-22 to 23, before credits, to see whether this window is included. Until then the cost above is a computed estimate.
+- The new files (report, manifest change, raw directory, checksum files) are untracked or modified and are not committed (git status at the start of this update).
+- The report's code review has no second pass after the F1 to F10 fixes (relayed).
+- Decide whether to redact the personal local details in the equality log (section 19.8).
+- Section 13 still says "No elasticity result exists in the sense of a demonstrated scale-out" in its item 3; see the dated note there.
+- Unreconciled cost baselines (USD 2.0 and 3.29) and the unknown endpoint count (section 19.5).
