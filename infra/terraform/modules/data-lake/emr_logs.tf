@@ -49,6 +49,10 @@ resource "aws_s3_bucket_public_access_block" "emr_logs" {
   restrict_public_buckets = true
 }
 
+# tfsec ignore reason: human decision 2026-11-19, EMR log push and S3 server
+# access log delivery need SSE-S3 on this bucket. The data is operational logs
+# only, and public access is blocked.
+#tfsec:ignore:aws-s3-encryption-customer-key
 resource "aws_s3_bucket_server_side_encryption_configuration" "emr_logs" {
   bucket = aws_s3_bucket.emr_logs.id
   rule {

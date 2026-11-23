@@ -90,6 +90,12 @@ data "aws_iam_policy_document" "states" {
       "logs:DescribeResourcePolicies",
       "logs:DescribeLogGroups",
     ]
+    # tfsec ignore reason: log delivery and resource-policy actions do not
+    # support resource-level scoping (AWS docs UNVERIFIED here; the comment
+    # above cites the Step Functions guide). All other statements in this role
+    # are scoped. logs:PutResourcePolicy is the known residual (IAM-8) for the
+    # human.
+    #tfsec:ignore:aws-iam-no-policy-wildcards
     resources = ["*"]
   }
 }

@@ -61,7 +61,8 @@ resource "aws_iam_role_policy" "emr_service_passrole" {
 # permissions, so Resource "*" is the only form that works. That this denial is
 # the cause of the error is inferred, not proven. The Route 53 Profiles denial
 # (ListProfileAssociations) seen in the same trail is deliberately NOT granted:
-# it is not shown to be fatal.
+# it is not shown to be fatal. (Superseded by the later comment below, which
+# records that the action was added.)
 data "aws_iam_policy_document" "emr_service_describe_prefix_lists" {
   statement {
     sid       = "DescribePrefixLists"
@@ -93,8 +94,12 @@ resource "aws_iam_role_policy" "emr_service_describe_prefix_lists" {
 # next CloudTrail lookup decides whether more is needed.
 data "aws_iam_policy_document" "emr_service_list_profile_associations" {
   statement {
-    sid       = "ListProfileAssociations"
-    actions   = ["route53profiles:ListProfileAssociations"]
+    sid     = "ListProfileAssociations"
+    actions = ["route53profiles:ListProfileAssociations"]
+    # tfsec ignore reason: read-only List action, added after the 2026-11-19
+    # CloudTrail denial. The causal link to the EMR failure is not proven;
+    # revisit after the next CloudTrail lookup.
+    #tfsec:ignore:aws-iam-no-policy-wildcards
     resources = ["*"]
   }
 }
