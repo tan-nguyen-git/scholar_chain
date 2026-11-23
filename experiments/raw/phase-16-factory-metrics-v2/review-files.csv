@@ -1,0 +1,59 @@
+phase,file,verdict,items_parsed
+01,docs/agent-runs/phase-01/reports/code-reviewer-02.md,APPROVE_WITH_FINDINGS,0
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,APPROVE_WITH_FINDINGS,12
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,APPROVE_WITH_FINDINGS,6
+03,docs/agent-runs/phase-03/reports/code-reviewer-01.md,REJECT,2
+03,docs/agent-runs/phase-03/reports/code-reviewer-03.md,REJECT,1
+03,docs/agent-runs/phase-03/reports/code-reviewer-04.md,APPROVE_WITH_FINDINGS,1
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,APPROVE_WITH_FINDINGS,6
+07,docs/agent-runs/phase-07/reports/08-code-re-review.md,APPROVE_WITH_FINDINGS,10
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,REJECT,8
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,REJECT,7
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,REJECT,9
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,APPROVE_WITH_FINDINGS,5
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,REJECT,12
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,REJECT,5
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,REJECT,9
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,APPROVE_WITH_FINDINGS,6
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,APPROVE_WITH_FINDINGS,12
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,APPROVE_WITH_FINDINGS,10
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,REQUEST_CHANGES,8
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,REQUEST_CHANGES,9
+11,docs/agent-runs/phase-11/reports/05-code-reviewer-pass-C.md,REQUEST_CHANGES,0
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,REQUEST_CHANGES,7
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,REQUEST_CHANGES,10
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,REQUEST_CHANGES,7
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,APPROVE,5
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,APPROVE,5
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,REQUEST_CHANGES,8
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,REQUEST_CHANGES,9
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,REQUEST_CHANGES,11
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,APPROVE,8
+12,docs/agent-runs/phase-12/reports/09-code-reviewer-pass5-cost.md,REQUEST_CHANGES,10
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,REQUEST_CHANGES,14
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,REQUEST_CHANGES,10
+12,docs/agent-runs/phase-12/reports/12-code-reviewer-pass8-doc-claims.md,REQUEST_CHANGES,17
+12,docs/agent-runs/phase-12/reports/15-code-reviewer-rereview1-themeA-identity-network.md,APPROVE,4
+12,docs/agent-runs/phase-12/reports/16-code-reviewer-rereview1-themeB-stateful-cost.md,APPROVE,0
+12,docs/agent-runs/phase-12/reports/17-code-reviewer-rereview1-themeC-scripts-docs.md,APPROVE,0
+12,docs/agent-runs/phase-12/reports/19-code-reviewer-rereview2.md,APPROVE,6
+12,docs/agent-runs/phase-12/reports/21-code-reviewer-rereview3.md,APPROVE,3
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,APPROVE,7
+12,docs/agent-runs/phase-12/reports/25-code-reviewer-fresh-themeB-scripts.md,REQUEST_CHANGES,14
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,APPROVE,12
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,APPROVE_WITH_FINDINGS,10
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,REJECT,16
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,APPROVE_WITH_FINDINGS,10
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,REJECT,15
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,REJECT,12
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,APPROVE_WITH_FINDINGS,8
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,APPROVE_WITH_FINDINGS,12
+13,docs/agent-runs/phase-13/reports/27-code-reviewer-narrow-review-round3.md,APPROVE_WITH_FINDINGS,0
+13,docs/agent-runs/phase-13/reports/31-code-reviewer-d8-reviews.md,NONE,0
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,APPROVE_WITH_FINDINGS,6
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,APPROVE_WITH_FINDINGS,7
+00,docs/agent-runs/phase-00/review-findings.md,(review-findings.md fallback),0
+01,docs/agent-runs/phase-01/review-findings.md,(review-findings.md fallback),3
+04,docs/agent-runs/phase-04/review-findings.md,(review-findings.md fallback),15
+05,docs/agent-runs/phase-05/review-findings.md,(review-findings.md fallback),7
+06,docs/agent-runs/phase-06/review-findings.md,(review-findings.md fallback),20

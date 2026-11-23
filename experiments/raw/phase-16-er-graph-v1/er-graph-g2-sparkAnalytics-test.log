@@ -1,0 +1,151 @@
+[info] welcome to sbt 1.13.0 (Homebrew Java 17.0.20.1)
+[info] loading settings for project scholar_chain-build from plugins.sbt...
+[info] loading project definition from /Users/roserobot456/Projects/scholar_chain/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to scholarchain (in build file:/Users/roserobot456/Projects/scholar_chain/)
+WARNING: Using incubator modules: jdk.incubator.vector
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/11/23 18:44:04 WARN Utils: Your hostname, Thanhs-MacBook-Pro-4.local, resolves to a loopback address: 127.0.0.1; using 10.0.0.200 instead (on interface en0)
+26/11/23 18:44:04 WARN Utils: Set SPARK_LOCAL_IP if you need to bind to another address
+26/11/23 18:44:04 INFO SparkContext: Running Spark version 4.1.1
+26/11/23 18:44:04 INFO SparkContext: OS info Mac OS X, 15.7.9, aarch64
+26/11/23 18:44:04 INFO SparkContext: Java version 17.0.20.1+0
+26/11/23 18:44:04 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+26/11/23 18:44:04 INFO ResourceUtils: ==============================================================
+26/11/23 18:44:04 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/11/23 18:44:04 INFO ResourceUtils: ==============================================================
+26/11/23 18:44:04 INFO SparkContext: Submitted application: scholarchain-spark-tests
+26/11/23 18:44:04 INFO SecurityManager: Changing view acls to: roserobot456
+26/11/23 18:44:04 INFO SecurityManager: Changing modify acls to: roserobot456
+26/11/23 18:44:04 INFO SecurityManager: Changing view acls groups to: roserobot456
+26/11/23 18:44:04 INFO SecurityManager: Changing modify acls groups to: roserobot456
+26/11/23 18:44:04 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: roserobot456 groups with view permissions: EMPTY; users with modify permissions: roserobot456; groups with modify permissions: EMPTY; RPC SSL disabled
+26/11/23 18:44:05 INFO Utils: Successfully started service 'sparkDriver' on port 57312.
+26/11/23 18:44:05 INFO SparkEnv: Registering MapOutputTracker
+26/11/23 18:44:05 INFO SparkEnv: Registering BlockManagerMaster
+26/11/23 18:44:05 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/11/23 18:44:05 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/11/23 18:44:05 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/11/23 18:44:05 INFO DiskBlockManager: Created local directory at /private/var/folders/tw/hrc_rg890855v0d36s3gbtj00000gn/T/blockmgr-6f56d72a-4b59-49d6-92da-ded31b2776a6
+26/11/23 18:44:05 INFO SparkEnv: Registering OutputCommitCoordinator
+26/11/23 18:44:05 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/11/23 18:44:05 INFO ResourceProfile: Limiting resource is cpu
+26/11/23 18:44:05 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/11/23 18:44:05 INFO SecurityManager: Changing view acls to: roserobot456
+26/11/23 18:44:05 INFO SecurityManager: Changing modify acls to: roserobot456
+26/11/23 18:44:05 INFO SecurityManager: Changing view acls groups to: roserobot456
+26/11/23 18:44:05 INFO SecurityManager: Changing modify acls groups to: roserobot456
+26/11/23 18:44:05 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: roserobot456 groups with view permissions: EMPTY; users with modify permissions: roserobot456; groups with modify permissions: EMPTY; RPC SSL disabled
+26/11/23 18:44:05 INFO Executor: Starting executor ID driver on host 10.0.0.200
+26/11/23 18:44:05 INFO Executor: OS info Mac OS X, 15.7.9, aarch64
+26/11/23 18:44:05 INFO Executor: Java version 17.0.20.1+0
+26/11/23 18:44:05 INFO Executor: Starting executor with user classpath (userClassPathFirst = false): ''
+26/11/23 18:44:05 INFO Executor: Created or updated repl class loader org.apache.spark.util.MutableURLClassLoader@54c1f0ee for default.
+26/11/23 18:44:05 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 57313.
+26/11/23 18:44:05 INFO NettyBlockTransferService: Server created on 127.0.0.1:57313
+26/11/23 18:44:05 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/11/23 18:44:05 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, 127.0.0.1, 57313, None)
+26/11/23 18:44:05 INFO BlockManagerMasterEndpoint: Registering block manager 127.0.0.1:57313 with 3.4 GiB RAM, BlockManagerId(driver, 127.0.0.1, 57313, None)
+26/11/23 18:44:05 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, 127.0.0.1, 57313, None)
+26/11/23 18:44:05 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, 127.0.0.1, 57313, None)
+[info] CommunityBridgePathSpec:
+[info] - run 1 completes without invariant failures and appends to the manifest (26 seconds, 673 milliseconds)
+[info] - communities: two cliques joined by one edge are two communities with one cross edge (131 milliseconds)
+[info] - bridges: values computed by hand for the bridge endpoints, a clique member and an isolate (132 milliseconds)
+[info] - paths: found, bounded no-path, different components, canonical order and hop evidence (44 milliseconds)
+[info] - path length estimates: the chain has mean 2.0, maximum 4 and 0.9 quantile 3.1 (40 milliseconds)
+[info] - tie-breaking is deterministic: the diamond path goes through the smaller middle id, for any partitioning (34 seconds, 852 milliseconds)
+[info] - seeded pair selection is deterministic, within one component, and independent of partitioning (39 seconds, 441 milliseconds)
+[info] - a pair with an unknown researcher or A = B is rejected, counted and reported (15 seconds, 7 milliseconds)
+[info] - graph export: node and edge tables with the hand-counted rows, linked to their sources (201 milliseconds)
+[info] - load manifests: four manifests with counts equal to the written Parquet counts (3 milliseconds)
+[info] - S3 Vectors manifest declares only filterable metadata some vector index can filter on (108 milliseconds)
+[info] - semantic summaries: counts, text only from computed facts, policy and unvalidated statement (121 milliseconds)
+[info] - temporal deltas compare only consecutive comparable yearly windows and carry the limitation (23 seconds, 933 milliseconds)
+[info] AnalyticsRunSpec:
+RUN_STATUS COMPLETED failures=0
+RUN_COUNTERS ASSIGNMENTS=27,AUDIT_ROWS_DECODED=300,AUTHORSHIPS=27,AUTHORSHIPS_WITHOUT_YEAR=0,BRIDGE_MEASURES=43,CHECK_ASSIGNMENTS_FROM_MULTIPLE_RUNS_VIOLATIONS=0,CHECK_ASSIGNMENT_WITHOUT_MENTION_VIOLATIONS=0,CHECK_AUDIT_ROW_FAILED_CORE_DECODE_VIOLATIONS=0,CHECK_AUTHORSHIP_POINTS_TO_MISSING_INSTITUTION_VIOLATIONS=0,CHECK_AUTHORSHIP_POINTS_TO_MISSING_RESEARCHER_VIOLATIONS=0,CHECK_AUTHORSHIP_POINTS_TO_MISSING_WORK_VIOLATIONS=0,CHECK_AUTHORSHIP_RECORD_INVALID_VIOLATIONS=0,CHECK_BRIDGE_CROSS_DEGREE_HANDSHAKE_VIOLATIONS=0,CHECK_BRIDGE_MEASURE_RECORD_INVALID_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_DUPLICATE_ID_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_ENDPOINT_MISSING_RESEARCHER_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_INVALID_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_PAIR_ORDER_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_SUPPORT_WORK_MISSING_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_TIME_WINDOW_INVALID_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_WITHOUT_PROVENANCE_VIOLATIONS=0,CHECK_COAUTHOR_EDGE_WITHOUT_SUPPORT_VIOLATIONS=0,CHECK_COMMUNITIES_NOT_CONVERGED_VIOLATIONS=0,CHECK_COMMUNITY_DAMPING_EXCEEDS_THRESHOLD_VIOLATIONS=0,CHECK_COMMUNITY_EDGE_ACCOUNTING_VIOLATIONS=0,CHECK_COMMUNITY_MEMBERSHIP_CONSERVATION_VIOLATIONS=0,CHECK_COMMUNITY_MEMBERSHIP_RECORD_INVALID_VIOLATIONS=0,CHECK_COMMUNITY_SIZE_CONSERVATION_VIOLATIONS=0,CHECK_COMMUNITY_SUMMARY_RECORD_INVALID_VIOLATIONS=0,CHECK_COMPONENT_MEMBERSHIP_CONSERVATION_VIOLATIONS=0,CHECK_COMPONENT_RECORD_INVALID_VIOLATIONS=0,CHECK_COMPONENT_SUMMARY_RECORD_INVALID_VIOLATIONS=0,CHECK_CONNECTED_COMPONENTS_NOT_CONVERGED_VIOLATIONS=0,CHECK_CROSS_COMMUNITY_EDGE_RECORD_INVALID_VIOLATIONS=0,CHECK_DUPLICATE_ASSIGNMENT_FOR_MENTION_VIOLATIONS=0,CHECK_DUPLICATE_WORK_ID_VIOLATIONS=0,CHECK_EDGE_ENDPOINTS_IN_DIFFERENT_COMPONENTS_VIOLATIONS=0,CHECK_EDGE_NOT_SUPPORTED_BY_TEAMS_VIOLATIONS=0,CHECK_GRAPH_AUTHORED_EDGE_COUNT_VIOLATIONS=0,CHECK_GRAPH_AUTHORED_EDGE_INVALID_VIOLATIONS=0,CHECK_GRAPH_COAUTHORED_EDGE_COUNT_VIOLATIONS=0,CHECK_GRAPH_COAUTHORED_EDGE_INVALID_VIOLATIONS=0,CHECK_GRAPH_EDGE_IDS_SHARED_ACROSS_WINDOWS_VIOLATIONS=0,CHECK_GRAPH_NODE_COUNT_VIOLATIONS=0,CHECK_GRAPH_NODE_INVALID_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_AUTHOR_MENTION_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_CLUSTER_ASSIGNMENT_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_INSTITUTION_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_PAIR_CANDIDATE_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_TEAM_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_TOPIC_VIOLATIONS=0,CHECK_INPUT_LINES_REJECTED_WORK_VIOLATIONS=0,CHECK_K_CORE_LOCAL_CERTIFICATE_VIOLATIONS=0,CHECK_K_CORE_NOT_CONVERGED_VIOLATIONS=0,CHECK_K_CORE_SUMMARY_RECORD_INVALID_VIOLATIONS=0,CHECK_MENTION_NOT_PRESERVED_VIOLATIONS=0,CHECK_MENTION_WITHOUT_ASSIGNMENT_VIOLATIONS=0,CHECK_PAIR_CANDIDATE_UNMAPPED_VIOLATIONS=0,CHECK_PAIR_YEAR_DISAGREES_WITH_WORK_VIOLATIONS=0,CHECK_PATH_EVIDENCE_RECORD_INVALID_VIOLATIONS=0,CHECK_PATH_LENGTH_ESTIMATE_RECORD_INVALID_VIOLATIONS=0,CHECK_PATH_PAIR_REJECTED_VIOLATIONS=0,CHECK_RESEARCHER_METRICS_RECORD_INVALID_VIOLATIONS=0,CHECK_RESEARCHER_RECORD_INVALID_VIOLATIONS=0,CHECK_SEMANTIC_COMMUNITY_AND_PATH_COUNT_VIOLATIONS=0,CHECK_SEMANTIC_PROFILE_COUNT_VIOLATIONS=0,CHECK_SEMANTIC_SUMMARY_INVALID_VIOLATIONS=0,CHECK_SEMANTIC_WORK_COUNT_VIOLATIONS=0,CHECK_SEMANTIC_WORK_SUMMARY_INVALID_VIOLATIONS=0,CHECK_TEMPORAL_DELTA_CONSERVATION_VIOLATIONS=0,CHECK_TEMPORAL_DELTA_INVALID_VIOLATIONS=0,CHECK_TEMPORAL_PAIR_SUMMARY_COUNT_VIOLATIONS=0,CHECK_TEMPORAL_PAIR_SUMMARY_INVALID_VIOLATIONS=0,COAUTHOR_EDGES=79,COAUTHOR_EDGES_RANGE_2019_2021=37,COAUTHOR_EDGES_YEARLY_2019=3,COAUTHOR_EDGES_YEARLY_2020=5,COAUTHOR_EDGES_YEARLY_2021=34,COMMUNITIES=13,COMMUNITY_CONVERGED_WITH_DAMPING=0,COMMUNITY_DAMPED_RESEARCHERS=0,COMMUNITY_ITERATIONS=5,COMPONENTS_RANGE_2019_2021=5,COMPONENTS_YEARLY_2019=1,COMPONENTS_YEARLY_2020=5,COMPONENTS_YEARLY_2021=2,CONNECTED_COMPONENTS_ITERATIONS=2,CROSS_COMMUNITY_EDGES=0,EDGES_WITH_FEWER_JOINT_THAN_TEAMS=0,ER_RUNS=1,GRAPH_AUTHORED_EDGES=26,GRAPH_NODES=27,INPUT_RECORDS_AUTHOR_MENTION=27,INPUT_RECORDS_CLUSTER_ASSIGNMENT=27,INPUT_RECORDS_INSTITUTION=0,INPUT_RECORDS_PAIR_CANDIDATE=44,INPUT_RECORDS_TEAM=9,INPUT_RECORDS_TOPIC=0,INPUT_RECORDS_WORK=9,INSTITUTIONS=0,K_CORE_ITERATIONS=2,LOAD_MANIFESTS=4,MENTIONS=27,MENTIONS_COLLAPSED_BY_IDENTITY=1,MENTIONS_WITHOUT_ASSIGNMENT=0,OUTPUT_ROWS_AUTHORSHIPS=27,OUTPUT_ROWS_BRIDGE_MEASURES=43,OUTPUT_ROWS_CANONICAL_RESEARCHERS=18,OUTPUT_ROWS_COAUTHOR_EDGES=79,OUTPUT_ROWS_COMMUNITY_MEMBERSHIPS=43,OUTPUT_ROWS_COMMUNITY_SUMMARIES=13,OUTPUT_ROWS_COMPONENTS=13,OUTPUT_ROWS_COMPONENT_SUMMARIES=4,OUTPUT_ROWS_CROSS_COMMUNITY_EDGES=0,OUTPUT_ROWS_EDGES=105,OUTPUT_ROWS_INSTITUTIONS=0,OUTPUT_ROWS_K_CORE_SUMMARIES=4,OUTPUT_ROWS_NODES=27,OUTPUT_ROWS_PATH_EVIDENCE=6,OUTPUT_ROWS_PATH_LENGTH_ESTIMATES=6,OUTPUT_ROWS_RESEARCHER_METRICS=43,OUTPUT_ROWS_SEMANTIC_SUMMARIES=61,OUTPUT_ROWS_TEMPORAL_DELTAS=28,OUTPUT_ROWS_TEMPORAL_SUMMARIES=2,OUTPUT_ROWS_TOPICS=0,OUTPUT_ROWS_WORKS=9,PAIR_OCCURRENCES_COLLAPSED=1,PAIR_OCCURRENCES_DISTINCT=42,PAIR_OCCURRENCES_RAW=44,PAIR_OCCURRENCES_REMAPPED=43,PAIR_SELF_DROPPED=1,PAIR_UNMAPPED=0,PATH_BFS_ROUNDS=2,PATH_ESTIMATE_BFS_ROUNDS=3,PATH_ESTIMATE_BFS_TRUNCATED=0,PATH_EVIDENCE=6,PATH_LENGTH_ESTIMATES=6,PATH_PAIRS_REJECTED=0,PATH_PAIRS_REQUESTED=6,PATH_STATUS_FOUND=6,RESEARCHERS=18,RESEARCHERS_MERGED=5,RESEARCHERS_ORCID_ID=0,RESEARCHERS_RANGE_2019_2021=18,RESEARCHERS_SINGLETON=13,RESEARCHERS_YEARLY_2019=3,RESEARCHERS_YEARLY_2020=10,RESEARCHERS_YEARLY_2021=12,RESEARCHER_WINDOWS=43,RESEARCHER_WINDOWS_WITH_UNEDGED_COAUTHORS=0,SEMANTIC_PATH_SUMMARIES_DROPPED_NOT_FOUND=0,SEMANTIC_PATH_SUMMARY_CANDIDATES=6,SEMANTIC_SUMMARIES_COLLABORATION_PATH=6,SEMANTIC_SUMMARIES_COMMUNITY=13,SEMANTIC_SUMMARIES_RESEARCHER_PROFILE=33,SEMANTIC_SUMMARIES_WORK=9,SEMANTIC_TOPIC_SUMMARIES=0,SEMANTIC_WORK_SUMMARIES_DROPPED_NO_YEAR=0,SEMANTIC_WORK_SUMMARY_CANDIDATES=9,SINGLETONS_RANGE_2019_2021=1,SINGLETONS_YEARLY_2020=1,TEAM_MEMBERSHIPS=26,TEAM_PAIRS=79,TEAM_PAIRS_WITHOUT_CANDIDATE=0,TEAM_WORKS=9,TEMPORAL_2019_TO_2020_RESEARCHERS_IN_BOTH=3,TEMPORAL_2020_TO_2021_RESEARCHERS_IN_BOTH=4,TEMPORAL_DELTAS=28,TEMPORAL_PAIR_SUMMARIES=2,TEMPORAL_WINDOW_PAIRS=2,TOPICS=0,WORKS=9
+RUN_ITERATIONS Map(CONNECTED_COMPONENTS -> 2, K_CORE -> 2, COMMUNITIES -> 5)
+RUN_OUTPUTS WORKS@-:9rows/1files TOPICS@-:0rows/1files INSTITUTIONS@-:0rows/1files AUTHORSHIPS@-:27rows/1files CANONICAL_RESEARCHERS@-:18rows/1files COAUTHOR_EDGES@yearly-2019:3rows/1files COAUTHOR_EDGES@yearly-2020:5rows/1files COAUTHOR_EDGES@yearly-2021:34rows/1files COAUTHOR_EDGES@range-2019-2021:37rows/1files RESEARCHER_METRICS@yearly-2019:3rows/1files RESEARCHER_METRICS@yearly-2020:10rows/1files RESEARCHER_METRICS@yearly-2021:12rows/1files RESEARCHER_METRICS@range-2019-2021:18rows/1files COMPONENTS@yearly-2019:1rows/1files COMPONENTS@yearly-2020:5rows/1files COMPONENTS@yearly-2021:2rows/1files COMPONENTS@range-2019-2021:5rows/1files COMPONENT_SUMMARIES@yearly-2019:1rows/1files COMPONENT_SUMMARIES@yearly-2020:1rows/1files COMPONENT_SUMMARIES@yearly-2021:1rows/1files COMPONENT_SUMMARIES@range-2019-2021:1rows/1files K_CORE_SUMMARIES@yearly-2019:1rows/1files K_CORE_SUMMARIES@yearly-2020:1rows/1files K_CORE_SUMMARIES@yearly-2021:1rows/1files K_CORE_SUMMARIES@range-2019-2021:1rows/1files COMMUNITY_MEMBERSHIPS@yearly-2019:3rows/1files COMMUNITY_MEMBERSHIPS@yearly-2020:10rows/1files COMMUNITY_MEMBERSHIPS@yearly-2021:12rows/1files COMMUNITY_MEMBERSHIPS@range-2019-2021:18rows/1files COMMUNITY_SUMMARIES@yearly-2019:1rows/1files COMMUNITY_SUMMARIES@yearly-2020:5rows/1files COMMUNITY_SUMMARIES@yearly-2021:2rows/1files COMMUNITY_SUMMARIES@range-2019-2021:5rows/1files CROSS_COMMUNITY_EDGES@yearly-2019:0rows/1files CROSS_COMMUNITY_EDGES@yearly-2020:0rows/1files CROSS_COMMUNITY_EDGES@yearly-2021:0rows/1files CROSS_COMMUNITY_EDGES@range-2019-2021:0rows/1files BRIDGE_MEASURES@yearly-2019:3rows/1files BRIDGE_MEASURES@yearly-2020:10rows/1files BRIDGE_MEASURES@yearly-2021:12rows/1files BRIDGE_MEASURES@range-2019-2021:18rows/1files PATH_EVIDENCE@yearly-2019:1rows/1files PATH_EVIDENCE@yearly-2020:1rows/1files PATH_EVIDENCE@yearly-2021:2rows/1files PATH_EVIDENCE@range-2019-2021:2rows/1files PATH_LENGTH_ESTIMATES@yearly-2019:1rows/1files PATH_LENGTH_ESTIMATES@yearly-2020:1rows/1files PATH_LENGTH_ESTIMATES@yearly-2021:2rows/1files PATH_LENGTH_ESTIMATES@range-2019-2021:2rows/1files TEMPORAL_DELTAS@yearly-2019_yearly-2020:10rows/1files TEMPORAL_DELTAS@yearly-2020_yearly-2021:18rows/1files TEMPORAL_SUMMARIES@yearly-2019_yearly-2020:1rows/1files TEMPORAL_SUMMARIES@yearly-2020_yearly-2021:1rows/1files NODES@-:27rows/1files EDGES@-:26rows/1files EDGES@yearly-2019:3rows/1files EDGES@yearly-2020:5rows/1files EDGES@yearly-2021:34rows/1files EDGES@range-2019-2021:37rows/1files SEMANTIC_SUMMARIES@yearly-2019:5rows/1files SEMANTIC_SUMMARIES@yearly-2020:16rows/1files SEMANTIC_SUMMARIES@yearly-2021:14rows/1files SEMANTIC_SUMMARIES@range-2019-2021:17rows/1files SEMANTIC_SUMMARIES@-:9rows/1files
+[info] - a complete run on the known corpus: counters, invariants, outputs, manifest (27 seconds, 317 milliseconds)
+[info] - component and k-core tables are right on the hand-checked windows (25 seconds, 912 milliseconds)
+[info] - researcher metrics keep every component visible and match the hand-derived values (24 seconds, 677 milliseconds)
+[info] - edges: canonical order, windows explicit, supporting works and provenance on every row (25 seconds, 168 milliseconds)
+[info] - a run under another identity policy than the assignments is refused (936 milliseconds)
+[info] - a mention without an assignment completes with a reported invariant failure (24 seconds, 981 milliseconds)
+[info] - an oversize team that Hadoop expanded into no pairs still counts toward C and M, and is reported (14 seconds, 916 milliseconds)
+[info] - a window with no works is still written, explicitly empty (17 seconds, 104 milliseconds)
+[info] - F5: a graph policy that does not embed the identity policy is refused before any input is read (5 milliseconds)
+[info] - F8: the algorithm spec says converged-with-damping, and the threshold is documented (3 milliseconds)
+[info] - F9: the label sets collected by the run are bounded and fail clearly when exceeded (113 milliseconds)
+[info] - N3: an empty cluster-assignment input is refused before any output is written (707 milliseconds)
+[info] - N6: the damping threshold predicate and the invariant it feeds (6 milliseconds)
+[info] - N4: persisted frames are released even when the run fails after job 1 (13 seconds, 639 milliseconds)
+[info] - input cleanup preserves a run failure and continues releasing remaining inputs (0 milliseconds)
+[info] - input cleanup reports failures after attempting every release on a successful run (1 millisecond)
+[info] KeepCountedSpec:
+[info] - candidates, drops (null keep counted as dropped) and kept rows balance exactly (79 milliseconds)
+[info] - deterministic: a second evaluation records the same counters (76 milliseconds)
+[info] - empty input: both counters are recorded as zero, not left absent (22 milliseconds)
+[info] CanonicalTablesSpec:
+[info] - known corpus: 27 mentions become 27 authorships and 18 researchers, nothing merged by Spark (2 seconds, 106 milliseconds)
+[info] - a mention without any assignment is preserved as its own researcher and reported (2 seconds, 108 milliseconds)
+[info] - an assignment whose mention is not in the export is an invariant failure (2 seconds, 202 milliseconds)
+[info] - a mention that points to a work missing from the work export is reported (1 second, 380 milliseconds)
+[info] BfsLineageSpec:
+[info] - distances, parents and the stop at the target of a path (830 milliseconds)
+[info] - the hop bound truncates a search whose frontier is not empty (293 milliseconds)
+[info] - a node with two parents takes the smallest parent id (460 milliseconds)
+[info] - several keys and windows: one key stops at its target while the others continue (1 second, 62 milliseconds)
+[info] - the result does not depend on the lineage depth of the inputs (2 seconds, 517 milliseconds)
+[info] - the final frame has a small plan for inputs of deep lineage (1 second, 404 milliseconds)
+[info] - every query inside Bfs.run has a bounded plan, flat across rounds, for deep inputs (5 seconds, 227 milliseconds)
+[info]   + largest explain string: 2 rounds = 34805 chars, 9 rounds = 34805 chars 
+[info] - the visited set keeps a fixed partition count across rounds (1 second, 477 milliseconds)
+[info]   + visited partitions: 2 rounds = 4, 9 rounds = 4 (shuffle partitions = 4) 
+[info] ExportReaderSpec:
+[info] - reads every J09 family as bare core records and verifies the manifest counts (764 milliseconds)
+[info] - an S05 envelope line is rejected, a bare record is accepted: the old input format is gone (4 milliseconds)
+[info] - a family directory without a manifest is incomplete and is refused (5 milliseconds)
+[info] - a part file whose line count differs from the manifest is refused (22 milliseconds)
+[info] - a missing part file listed by the manifest is refused (5 milliseconds)
+[info] - an undecodable line is counted as rejected with a reason, not dropped silently (88 milliseconds)
+[info] - a different dataset snapshot has no manifest at its path and is refused (5 milliseconds)
+[info] - cluster assignments decode with decisionId null and a self reference (103 milliseconds)
+[info] - the row bridge round-trips a record through Spark rows and the core codec (1 millisecond)
+[info] SemanticSummaryDropSpec:
+[info] - the run completes: a drop is not a validation rejection and fails no invariant (14 seconds, 141 milliseconds)
+[info] - a picked work with no year is dropped and counted; the ranking is not refilled (71 milliseconds)
+[info] - a path that is not FOUND is dropped and counted; every emitted path has a length (95 milliseconds)
+[info] - the drop counters are recorded as 0 when nothing is dropped, and the limitation is stated (17 seconds, 219 milliseconds)
+[info] - only-not-FOUND paths: no path summary is written, and the run still completes (14 seconds, 898 milliseconds)
+[info] CoauthorGraphBuilderSpec:
+[info] - builds distinct undirected edges from bare J09 records and preserves run provenance (1 second, 879 milliseconds)
+[info] - a self-pair created by identity resolution is dropped and counted, never an edge (1 second, 738 milliseconds)
+[info] - duplicate pair candidates are collapsed instead of counted twice (1 second, 868 milliseconds)
+[info] - a pair candidate whose mention has no authorship row is counted and fails an invariant (378 milliseconds)
+[info] - a giant team gives n(n-1)/2 edges and all of them are distinct pairs (1 second, 758 milliseconds)
+[info] - works without a year are in no window and add no edge (1 second, 722 milliseconds)
+[info] - two windows with the same year interval are refused (their edge ids would collide) (4 milliseconds)
+[info] RecordBuildPlanSpec:
+[info] - no SQL execution of a whole run has an explain string above the bound (16 seconds, 835 milliseconds)
+[info]   + exec 8209 [rdd at RunSupport.scala:155] 981353 chars; exec 8055 [count at CollaborationMetrics.scala:176] 932107 chars; exec 8051 [count at CollaborationMetrics.scala:147] 930008 chars; exec 8056 [checkpoint at RunSupport.scala:192] 926460 chars; exec 8115 [rdd at RunSupport.scala:155] 608012 chars; exec 8223 [rdd at RunSupport.scala:155] 332409 chars; exec 8221 [collect at AnalyticsRun.scala:464] 326460 chars; exec 8222 [rdd at RunSupport.scala:155] 306021 chars 
+[info] GraphAlgorithmsSpec:
+[info] - components: two components and a singleton, smallest member is the label (451 milliseconds)
+[info] - components: windows are independent, the same researcher can sit in different components (362 milliseconds)
+[info] - components: a long path converges to the smallest label, a star in one round pair (1 second, 438 milliseconds)
+[info] - components: the iteration cap is reported as not converged and labels stay partial (297 milliseconds)
+[info] - components: no edges means every researcher is its own component (103 milliseconds)
+[info] - k-core: triangle with a pendant and an isolated node (370 milliseconds)
+[info] - k-core: K4 with a tail (the tail needs several rounds to settle) (607 milliseconds)
+[info] - k-core: windows are independent (276 milliseconds)
+[info] - communities: two 4-cliques joined by one edge converge to two communities (811 milliseconds)
+[info]   + labels=HashMap((w,f) -> e, (w,g) -> e, (w,a) -> a, (w,b) -> a, (w,d) -> a, (w,e) -> e, (w,h) -> e, (w,c) -> a) iterations=5 converged=true 
+[info] - communities: a single edge converges (no endless label swap) and a star is one community (1 second, 200 milliseconds)
+[info] Run completed in 6 minutes, 58 seconds.
+[info] Total number of tests run: 76
+[info] Suites: completed 10, aborted 0
+[info] Tests: succeeded 76, failed 0, canceled 0, ignored 0, pending 0
+[info] All tests passed.
+[success] Total time: 420 s (0:07:00.0), completed Nov 23, 2026, 12:51:02 PM
+EXIT=0

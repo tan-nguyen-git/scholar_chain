@@ -433,3 +433,42 @@ datasets:
       - "Exact snapshot date of the March 2026 Public Data File is NOT_YET_OBSERVED; raw_prefix keeps the YYYY-MM-DD placeholder until acquisition."
       - "Byte-exact size, torrent info-hash and any published checksum are UNVERIFIED: the .torrent file was not fetched."
       - "Requester Pays S3 object key for the 2026 file is NOT_YET_OBSERVED (the bulk-downloads page shows the March-2025 key); downloading it costs money and needs human approval."
+
+# ------------------------------------------------------------------------------------------------
+# Derived benchmarks (Phase 16, added 2026-11-23 by dataset-engineer). A benchmark is derived data,
+# not a source dataset, so it is not under `datasets:`. It carries the licenses of its inputs.
+benchmarks:
+  retrieval_answer_v1:
+    benchmark_id: scholarchain-retrieval-answer-benchmark
+    benchmark_version: "1.0.0"
+    schema_version: 1
+    created_on: "2026-11-23"
+    status: "RULE_DERIVED_NOT_HUMAN_SPOT_CHECKED"
+    directory: datasets/benchmarks/retrieval-answer-v1
+    generator: datasets/scripts/build-retrieval-benchmark.py
+    generator_sha256: 075ff7f5e05874ed23de4d5f1e7453e6ccd31f3a2dbc47bed1b699a71b4ab045
+    seed: 20261123
+    llm_used: false
+    selection_rule: "Hash order sha256(seed|stream|candidate); see the directory README for the filters per template."
+    inputs:
+      - dataset_key: dblp
+        file: datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz
+        sha256: 9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1
+        dataset_version: "2026-11-01"
+        license: "CC0-1.0 (see datasets.dblp.license)"
+      - dataset_key: known-graph
+        file: tests/resources/benchmark/v1/known-graph.json
+        note: "facts copied by hand into the generator; read only"
+    license: "Derived from DBLP metadata (CC0-1.0). The benchmark files add no rights restriction."
+    observed:
+      question_count: 63
+      answered: 59
+      abstain_no_evidence: 4
+      review_sample_count: 7
+      questions_jsonl_sha256: ebc17977922814345ced4e20cd773a17fa8d71648f659d36ace820532025a700
+      review_sample_jsonl_sha256: f41d7a90936daa8100540b94f7197c2d2e75f6f5d84f05512c1eecb1de09141e
+      determinism_check: "two independent runs byte-identical (cmp), 2026-11-23"
+    checksums_file: datasets/benchmarks/retrieval-answer-v1/checksums.sha256
+    unresolved:
+      - "Human spot-check of the 7-question sample is pending; the sheet is blank."
+      - "Labels are circular with any retriever that uses the same graph rules (README, threats 1 to 5)."

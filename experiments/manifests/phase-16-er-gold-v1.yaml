@@ -1,0 +1,128 @@
+manifest_version: 1
+experiment_id: scholarchain-phase-16-er-gold-v1
+spec_experiment: Phase 16 evaluation group 1 (entity resolution), spec lines 2089-2096, on the 168-pair gold set
+status: authored_by_experiment_engineer_before_the_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: local_only
+data_class: committed_repository_data_only
+approval_basis: >-
+  docs/agent-runs/phase-16/work-order.md decision 1 (group 1 offline on existing data) and items 11c and 13, plus the orchestrator's task message of
+  2026-11-23. This is the orchestrator's relay of the human's decisions, not a separate sign-off of this file. Written BEFORE the run (law 1).
+label_provenance_disclosure: >-
+  The 168 gold labels (74 SAME, 91 DIFFERENT, 3 CANNOT_DETERMINE) were MODEL-SUGGESTED by the orchestrator at the human's request and REVIEWED by the
+  human architect (who recorded no label changes). They are NOT independent human annotation. labellerRole in the file reads HUMAN_ANNOTATOR and the
+  notes field reads "model-assisted, human-reviewed", but labelledAt is the converter run time, not a recorded human labelling time. Every figure in
+  the results report is described this way.
+circularity_note: >-
+  The labels were suggested by a model that had the same display facts as a reviewer (names as written including the DBLP homonym suffix, title, year,
+  venue, coauthors). Agreement of er-researcher-v1 with these labels is therefore not independent evidence of identity-resolution accuracy: where the
+  suggested label followed the suffix, it agrees with rule 5 by construction (docs/entity-resolution.md section 10, open decision 1). The numbers are
+  an agreement measure with reviewed suggestions, and the report says so. No claim of accuracy against ground truth is made.
+question: >-
+  What are precision, recall, F1, confusion matrix, coverage, unresolved rate and per-matching-path metrics of the policy er-researcher-v1 against the
+  168-pair reviewed label set on the EVALUATION split, with adjudication mode stub-abstain (no model call)?
+hypothesis: >-
+  H1: EvalMain runs to completion on the 165 non-CANNOT_DETERMINE labels. H2: because adjudication-band pairs stay UNRESOLVED under stub-abstain, recall
+  is below precision and the LLM_ADJUDICATED path has a low coverage. H3: the suffix-dependent items (32 rows) agree with the labels at a high rate by
+  construction of rule 5 and are reported separately. H4: meetsSpecMinimumOf200Labelled is false (165 evaluated, 168 labelled, spec minimum 200). These
+  are predictions, not assumed true. A failed prediction or a refusal by EvalMain is a result and is reported as is.
+variables:
+  independent: none (single fixed run, no parameter sweep)
+  fixed: >-
+    Policy er-researcher-v1 with its committed thresholds, queue seed review-v1, tuningPercent 30, adjudication mode stub-abstain. No policy threshold,
+    weight or label is changed for any reason. The threshold-sensitivity grid is REPORT ONLY and no threshold is chosen from it.
+input:
+  snapshot: >-
+    Files below, each pinned by sha256. Cohort and samples as named in review-queue-report.json (cohort 50000 works plus bounded OpenAlex and
+    Crossref samples). The sample directories are pinned through their committed checksums.sha256 files (the checksums files themselves are hashed here,
+    the member files were not rehashed by me).
+  seed: review-v1 (queue split seed, recheck by EvalMain seed=review-v1 tuning=30). The resolver is deterministic given the inputs and run and decided arguments.
+  files:
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl
+      sha256: ebec1df561fab6a4c73a69c30a221f75d06eb4a792d558479fc8f944b8ea44e4
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/review-queue-report.json
+      sha256: d175e73206082cb1e99b70cbda6709b21fe3b2bea24bed05bb25f33cc7f88409
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl
+      sha256: dac8395c6f08276216efc40a55e2d69a0e4726af98ed03a9532a4db9e5be9c72
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/labeling/selection-manifest.csv
+      sha256: ed09b4182b810490a78da040a9ec0867cb259f8b8997d116ba6aa9052b1bf97c
+    - path: datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz
+      sha256: b90612028f006bd4e7534365d2eeb3fd9e8ca9db45f3038b58172a79d213ee68
+    - path: datasets/samples/dblp/checksums.sha256
+      sha256: 9c4a1d5166395431401fb5104e2248d71ef591ae7d58fe2b3c8c86c423a81ad3
+    - path: datasets/samples/crossref/checksums.sha256
+      sha256: ef067d8324745b1850ddca1e3ab02cdab5f2f49b74e3bd17d836739264eb850b
+    - path: datasets/samples/openalex/checksums.sha256
+      sha256: 89fb173e842425520eec53fe0733f1bb9915086fe7c152bde0e3f2737b591a38
+    - path: datasets/samples/orcid/checksums.sha256
+      sha256: 18f49cc104803b9d0419bd03bab1dfcf91b3688f60f6c7677ad95c822281139d
+commands:
+  note: >-
+    One sbt JVM at a time. Launched through a nohup script written with the Write tool at target/phase16-logs/er-gold-run.sh, which logs to
+    target/phase16-logs/er-gold-resolve.log and er-gold-eval.log, each ending in an EXIT= line. Only these two entry points run. No sbt check, no marker write.
+  resolve: >-
+    sbt --batch "entityResolution/runMain scholarchain.entityresolution.ResolveMain cohort=datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz
+    samples=datasets/samples adjudication=stub-abstain out=target/phase16-er-gold/er-researcher-v1 run=run-16e60000-0001-4000-8000-000000000001
+    decided=2026-11-23T12:00:00Z code=2f268b0f56ac8793e43b9bd01a19c5d90d0208ef"
+  evaluate: >-
+    sbt --batch "entityResolution/runMain scholarchain.entityresolution.eval.EvalMain
+    items=modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl
+    labels=modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl
+    decisions=target/phase16-er-gold/er-researcher-v1/decisions.jsonl split=EVALUATION out=target/phase16-er-gold/eval seed=review-v1 tuning=30"
+  join_step: >-
+    The suffix-dependent split is a separate analysis step: a stdlib python3 -I read of selection-manifest.csv and the evaluator's joined data, run
+    after the freeze, reading only frozen files. It computes tp, fp, tn, fn and unresolved for suffix_dependent 1 versus 0 using the evaluator's own
+    definitions (docs/entity-resolution.md section 11). If the evaluator report does not expose per-item outcomes, the join uses decisions.jsonl and
+    gold-labels.jsonl directly, and the report states that this is my re-implementation of the definitions, not the evaluator's output.
+metrics:
+  primary:
+    - precision, recall, F1, recallDecided from EvalMain overall (gold SAME is the positive class)
+    - confusion matrix (tp, fp, tn, fn, fnRejected) overall and by decision path and by sampling path (matchPath)
+    - coverage and unresolvedRate and conflictRate, overall and by path
+    - the counts n labelled, n evaluated, n CANNOT_DETERMINE excluded, meetsSpecMinimumOf200Labelled
+    - the same metrics for suffix_dependent items versus the other items (separate join step)
+    - the false-positive and false-negative error lists from EvalMain, counts only in the summary
+  reported_but_not_used: threshold-sensitivity grid (REPORT ONLY, no threshold is chosen from it)
+  uncertainty: >-
+    n = 1 run. The resolver and evaluator are deterministic given fixed inputs, so no run-to-run variance is estimated. Sampling uncertainty is reported
+    as exact (Clopper-Pearson) 95 percent intervals for precision and recall on the evaluated n, computed in the join step, and stated as intervals under
+    the stratified, non-random selection, hence only indicative. Results are stratum-weighted on a stratified sample (queue quotas, then the selection rule
+    in labeling/README.md), NOT population rates.
+rules:
+  cannot_determine: >-
+    CANNOT_DETERMINE rows are kept in the label file, excluded from the metrics by the evaluator, and counted. Expected evaluated n = 165 (168 minus 3).
+    If the evaluator reports a different n, that is reported as observed.
+  spec_minimum: >-
+    n is below the evaluator's 200-label spec minimum, so meetsSpecMinimumOf200Labelled is expected false. It is reported, and the threshold is not changed.
+  no_changes: >-
+    No policy threshold, weight, rule, label, evaluation set or evaluator code is changed. No label is added, removed or relabelled. No .scala or .sbt file
+    is added or edited.
+  refusal: >-
+    If EvalMain refuses (EVALUATION REFUSED, exit 2), for example because a labelled pair has no decision, the refusal text is reported exactly and nothing
+    is worked around, including by editing decisions or labels.
+  suffix_dependent: >-
+    The 32 rows with suffix_dependent = 1 in selection-manifest.csv (EXACT_ID cells BOTH_SUF_EQ and BOTH_SUF_SAMEBASE_DIFFNUM) are reported separately,
+    because the DBLP homonym suffix is visible to the labeller and trusted by rule 5, so those labels are not independent of the rule. The flag is a
+    superset of the DBLP suffix strata. Equal suffix-less DBLP labels are not flagged.
+  adjudication: >-
+    stub-abstain: no model call, no cloud, no spend. Adjudication-band pairs are UNRESOLVED, so recall and coverage on LLM_ADJUDICATED are understated
+    relative to a run with a real adjudicator. This is a property of the run and is reported, not corrected.
+stopping_rule:
+  - Run resolve once, then evaluate once, in that order, one sbt JVM at a time, through the nohup launch script. Stop after the second EXIT line.
+  - If resolve exits non-zero, keep its log, do not run evaluate, report. If evaluate refuses or fails, keep the log and report. No rerun until the cause is routed to its owner.
+  - Wall-clock guard: if resolve has not finished after 90 minutes, stop polling, report it as incomplete and kill nothing without the orchestrator.
+  - No full sbt check, no marker write, no cloud, no network beyond sbt dependency resolution.
+cost_limit_usd: 0
+cost_limit_basis: local sbt runs only; stub-abstain makes no model call; no cloud.
+production_commit:
+  sha: 2f268b0f56ac8793e43b9bd01a19c5d90d0208ef
+  sbt_check: >-
+    RELAYED, not rerun here: work order item 9 records the second full check scripts/check.sh exit 0 on 2026-11-23 on the dirty working tree, and commit
+    c7e5dc2 says "final full check exit 0". I run runMain entry points only (docs/agents.md section 16).
+  working_tree_note: >-
+    At manifest time git status shows no modified tracked file under modules/entity-resolution/ or modules/core/ (modified tracked files:
+    datasets/dataset-manifest.yaml, tests/integration/ServiceRequiredCasesSpec.scala). The ER code under test equals HEAD.
+raw_results:
+  location: experiments/raw/phase-16-er-gold-v1/
+  rule: written once, set read-only, SHA256SUMS over every file. Failed runs and logs are kept.

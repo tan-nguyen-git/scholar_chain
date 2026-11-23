@@ -1,0 +1,32 @@
+[info] welcome to sbt 1.13.0 (Homebrew Java 17.0.20.1)
+[info] loading settings for project scholar_chain-build from plugins.sbt...
+[info] loading project definition from /Users/roserobot456/Projects/scholar_chain/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to scholarchain (in build file:/Users/roserobot456/Projects/scholar_chain/)
+[info] running scholarchain.entityresolution.eval.EvalMain items=modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl labels=modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl decisions=target/phase16-er-gold-v2/er-researcher-v1/decisions.jsonl split=EVALUATION out=target/phase16-er-gold-v2/eval seed=review-v1 tuning=30
+[warn] In the last 10 seconds, 5.233 (52.8%) were spent in GC. [Heap: 0.43GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 10 seconds, 7.219 (77.1%) were spent in GC. [Heap: 0.15GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.103 (96.3%) were spent in GC. [Heap: 0.10GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.706 (98.2%) were spent in GC. [Heap: 0.08GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 7 seconds, 6.23 (98.9%) were spent in GC. [Heap: 0.05GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.727 (99.8%) were spent in GC. [Heap: 0.05GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 7 seconds, 6.894 (99.6%) were spent in GC. [Heap: 0.04GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.523 (98.3%) were spent in GC. [Heap: 0.03GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 6 seconds, 5.417 (99.9%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 10 seconds, 9.735 (98.7%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 9 seconds, 8.041 (99.7%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.023 (99.5%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 9 seconds, 8.239 (99.8%) were spent in GC. [Heap: 0.01GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 9 seconds, 8.341 (99.6%) were spent in GC. [Heap: 0.01GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 9 seconds, 5.331 (62.7%) were spent in GC. [Heap: 0.03GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 9 seconds, 8.682 (99.7%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 9 seconds, 8.884 (99.3%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 7 seconds, 6.906 (99.4%) were spent in GC. [Heap: 0.02GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.933 (99.6%) were spent in GC. [Heap: 0.01GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+[warn] In the last 8 seconds, 7.728 (99.8%) were spent in GC. [Heap: 0.01GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+
+Exception: java.lang.OutOfMemoryError thrown from the UncaughtExceptionHandler in thread "classloader-cache-cleanup-0"
+[warn] In the last 15 seconds, 93.121 (641.6%) were spent in GC. [Heap: 0.01GB free of 12.00GB, max 12.00GB] Consider increasing the JVM heap using `-Xmx` or try a different collector, e.g. `-XX:+UseG1GC`, for better performance.
+Exception in thread "sbt-bg-threads-1" java.lang.OutOfMemoryError: Java heap space
+[success] Total time: 398 s (0:06:38.0), completed Nov 23, 2026, 3:37:08 PM
+EXIT=0

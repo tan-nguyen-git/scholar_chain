@@ -1,0 +1,41 @@
+[info] welcome to sbt 1.13.0 (Homebrew Java 17.0.20.1)
+[info] loading settings for project scholar_chain-build from plugins.sbt...
+[info] loading project definition from /Users/roserobot456/Projects/scholar_chain/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to scholarchain (in build file:/Users/roserobot456/Projects/scholar_chain/)
+[info] running scholarchain.entityresolution.eval.EvalMain items=modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl labels=modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl decisions=target/phase16-er-gold/er-researcher-v1/decisions.jsonl split=EVALUATION out=target/phase16-er-gold/eval seed=review-v1 tuning=30
+Exception in thread "sbt-bg-threads-1" java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.util.Arrays.copyOf(Arrays.java:3537)
+	at java.base/java.lang.AbstractStringBuilder.ensureCapacityInternal(AbstractStringBuilder.java:228)
+	at java.base/java.lang.AbstractStringBuilder.append(AbstractStringBuilder.java:740)
+	at java.base/java.lang.StringBuilder.append(StringBuilder.java:233)
+	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:364)
+	at java.base/java.io.BufferedReader.readLine(BufferedReader.java:396)
+	at java.base/java.io.BufferedReader$1.hasNext(BufferedReader.java:571)
+	at java.base/java.util.Spliterators$IteratorSpliterator.tryAdvance(Spliterators.java:1855)
+	at java.base/java.util.Spliterators$1Adapter.hasNext(Spliterators.java:681)
+	at scala.collection.convert.JavaCollectionWrappers$JIteratorWrapper.hasNext(JavaCollectionWrappers.scala:46)
+	at scala.collection.Iterator$$anon$16.hasNext(Iterator.scala:823)
+	at scala.collection.Iterator$$anon$7.hasNext(Iterator.scala:523)
+	at scala.collection.mutable.Growable.addAll(Growable.scala:61)
+	at scala.collection.mutable.Growable.addAll$(Growable.scala:57)
+	at scala.collection.immutable.VectorBuilder.addAll(Vector.scala:1825)
+	at scala.collection.immutable.Vector$.from(Vector.scala:1397)
+	at scala.collection.IterableOnceOps.toVector(IterableOnce.scala:1452)
+	at scala.collection.IterableOnceOps.toVector$(IterableOnce.scala:1452)
+	at scala.collection.AbstractIterator.toVector(Iterator.scala:1306)
+	at scholarchain.entityresolution.io.Jsonl$.lines$$anonfun$1(Inputs.scala:51)
+	at scholarchain.entityresolution.io.Jsonl$$$Lambda$5458/0x0000007001e064e8.apply(Unknown Source)
+	at scala.collection.StrictOptimizedIterableOps.flatMap(StrictOptimizedIterableOps.scala:118)
+	at scala.collection.StrictOptimizedIterableOps.flatMap$(StrictOptimizedIterableOps.scala:105)
+	at scala.collection.immutable.Vector.flatMap(Vector.scala:116)
+	at scholarchain.entityresolution.io.Jsonl$.lines(Inputs.scala:41)
+	at scholarchain.entityresolution.eval.EvalMain$.decodeAll(EvalMain.scala:36)
+	at scholarchain.entityresolution.eval.EvalMain$.main(EvalMain.scala:179)
+	at scholarchain.entityresolution.eval.EvalMain.main(EvalMain.scala)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
+	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
+[success] Total time: 2 s, completed Nov 23, 2026, 3:13:49 PM
+EXIT=0

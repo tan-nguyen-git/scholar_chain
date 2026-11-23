@@ -1,0 +1,15 @@
+{
+  "distinctLookupKeys": 168,
+  "distinctPolicyVersionsInWholeFile": {
+    "er-researcher-v1": 4911307
+  },
+  "inputDecisionLines": 4911307,
+  "inputDecisionsWithTargetId": 4911307,
+  "keptLines": 168,
+  "keysWithDecisionsButNoPairEvidence": 8,
+  "keysWithMoreThanOneDecision": 0,
+  "keysWithNoDecision": 0,
+  "keysWithNoDecisionItemIds": [],
+  "labelledItems": 168,
+  "policyVersionOfItems": "er-researcher-v1"
+}

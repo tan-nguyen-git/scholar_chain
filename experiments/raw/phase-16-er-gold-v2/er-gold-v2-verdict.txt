@@ -1,0 +1,4 @@
+RESOLVE sbt rc=0 verdict_ok=1
+EVAL CHECK FAIL: OutOfMemoryError in log
+EVAL CHECK FAIL: evaluation-report.json missing
+EVAL sbt rc=0 verdict_ok=0

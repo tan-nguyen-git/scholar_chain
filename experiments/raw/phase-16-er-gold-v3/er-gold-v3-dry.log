@@ -1,0 +1,38 @@
+SCHOLARCHAIN STEP 1/5 preflight START (run-experiment.sh)
+mode: dry (no cloud call in either mode)
+git sha: 2f268b0f56ac8793e43b9bd01a19c5d90d0208ef (tree dirty)
+region (recorded, not contacted): us-east-2
+SCHOLARCHAIN STEP 1/5 preflight OK (run-experiment.sh)
+SCHOLARCHAIN STEP 2/5 manifest-location START (run-experiment.sh)
+manifest: experiments/manifests/phase-16-er-gold-v3.yaml
+manifest sha256: 1b4fe8361d3237a4e49df538cdd0f191d44d25c57375cd8834cb1c4559be9a4f
+manifest git state: untracked
+SCHOLARCHAIN STEP 2/5 manifest-location OK (run-experiment.sh)
+SCHOLARCHAIN STEP 3/5 manifest-content START (run-experiment.sh)
+CHECK manifest_version PASS 1
+CHECK experiment_id PASS scholarchain-phase-16-er-gold-v3
+CHECK cost_limit_usd PASS 0
+CHECK hypothesis PASS present
+CHECK metrics PASS present
+CHECK stopping_rule PASS present
+CHECK human_approval_required PASS true
+CHECK production_commit PASS present (sha: 2f268b0f56ac8793e43b9bd01a19c5d90d0208ef; recorded, not checked)
+CHECK execution_scope PASS local_only
+stopping rules: 4 item(s); declared metrics: 0; runs per size: <none>
+CHECK input PASS modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl sha256 matches
+CHECK input PASS modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl sha256 matches
+CHECK input PASS modules/entity-resolution/review-queue/er-researcher-v1/labeling/selection-manifest.csv sha256 matches
+CHECK input PASS target/phase16-er-gold-v2/er-researcher-v1/decisions.jsonl sha256 matches
+CHECK input PASS experiments/analysis/phase-16-er-gold-filter-decisions.py sha256 matches
+SCHOLARCHAIN STEP 3/5 manifest-content OK (run-experiment.sh)
+SCHOLARCHAIN STEP 4/5 cloud-gates START (run-experiment.sh)
+GATE G1-approval FAIL no approval equal to the manifest sha256 1b4fe8361d3237a4e49df538cdd0f191d44d25c57375cd8834cb1c4559be9a4f
+GATE G2-committed FAIL manifest untracked, tree dirty
+GATE G3-cost-bound PASS cost_limit_usd 0 allowed: execution_scope local_only and no cloud script or s3:// URI named
+GATE G4-registry PASS docs/agents.md section 8 does not say EMPTY (the registered entries are not parsed here)
+GATE G5-execution-path FAIL this revision has no paid execution path; nothing that costs money can start from it
+SCHOLARCHAIN STEP 4/5 cloud-gates OK (run-experiment.sh)
+SCHOLARCHAIN STEP 5/5 record START (run-experiment.sh)
+experiment record: /Users/roserobot456/Projects/scholar_chain/target/experiment-runs/scholarchain-phase-16-er-gold-v3-20261123T214204Z/record.json
+SCHOLARCHAIN STEP 5/5 record OK (run-experiment.sh)
+SCHOLARCHAIN RESULT run-experiment.sh OK exit=0 mode=dry status=DRY_RUN_VALIDATED experiment=scholarchain-phase-16-er-gold-v3 (manifest checks M1 to M7 only; not approval or completeness)

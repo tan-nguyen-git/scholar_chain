@@ -1,0 +1,127 @@
+manifest_version: 1
+experiment_id: scholarchain-phase-16-er-gold-v3
+spec_experiment: Phase 16 evaluation group 1 (entity resolution), spec lines 2089-2096, on the 168-pair gold set. Third and last attempt: filter decisions, then evaluate.
+status: authored_by_experiment_engineer_before_the_run
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: local_only
+data_class: committed_repository_data_and_local_untracked_run_outputs
+approval_basis: >-
+  Human decision RELAYED by the orchestrator (chat, 2026-11-23, work order item 15): ONE v3 attempt, filter then evaluate. This is the orchestrator's relay, not a
+  separate sign-off of this file. Written BEFORE the filter and the evaluator ran (law 1).
+earlier_attempts: >-
+  v1 (manifest sha256 6c788036b9a37a15fbf5527dba32d3e5fc2fefec3c11bb3cf133e4963f9dc668, raw experiments/raw/phase-16-er-gold-v1/): FAILED. Resolver and EvalMain ran out of
+  memory at -Xmx1024m; sbt printed [success] and EXIT=0 anyway. v2 (manifest sha256 32a1148db4e460cc8ae8f48808eb1c7b4231f2f7b8cbafce77ff1a42ace3ce82, raw
+  experiments/raw/phase-16-er-gold-v2/): the resolver COMPLETED (-Xmx8g, 4,911,307 decisions, 7,533,598,665 bytes), EvalMain FAILED with OutOfMemoryError at -Xmx12g, no
+  evaluation-report.json. v3 reuses the v2 resolver output and does not rerun the resolver.
+what_changes_from_v2: >-
+  ONLY the input of EvalMain: decisions.jsonl is replaced by decisions-filtered.jsonl, produced by a streaming Python filter from the v2 decisions.jsonl. EvalMain is run with
+  -J-Xmx4g and a 30 minute bound. Same labels, same queue, same evaluator code, same arguments otherwise. No threshold, weight, rule, label, evaluator or resolver change.
+  No .scala or .sbt file is added or edited.
+filter_derivation: >-
+  Read from modules/entity-resolution/src/main/scala/scholarchain/entityresolution/eval/Evaluation.scala (join) and EvalMain.scala (main, build), read-only.
+  For each labelled review item i, EvalMain computes target = hypothesisId(policyVersion, i.targetId) and takes the decisions d with (d.sourceRecordId, d.targetId) =
+  (i.sourceRecordId, target), considering only decisions that have a targetId. From these candidates it uses the first in file order that carries reason code PAIR_EVIDENCE, else the
+  first candidate. A labelled item with no candidate makes EvalMain refuse (missing). The policyVersion is the single distinct policyVersion over ALL decisions (more than one makes
+  EvalMain refuse). hypothesisId(pv, m) = "scr:v1:" + sha256(encodeFields("scholarchain/researcher/v1", [pv, m])) (StableIds.scholarChainResearcherId, StableIds.encodeFields,
+  length-prefixed UTF-8 fields). The filter reimplements that hash in Python, streams the decisions file, keeps EVERY decision whose (sourceRecordId, targetId) equals a labelled lookup key,
+  byte-identical and in the original order (so the evaluator's first-candidate choice is identical), and counts the distinct policyVersion values over the whole file. Decisions
+  not matching a labelled key are never read by the evaluator (items without a label are skipped before the lookup, and items outside the EVALUATION split are filtered before it).
+filter_proof_plan: >-
+  The filter writes filter-proof.json with: input line count, lines with targetId, distinct policyVersions in the whole file (must be exactly one, er-researcher-v1), kept lines,
+  distinct lookup keys, keys with no decision (must be 0, else EvalMain would refuse and it is reported), keys with more than one decision, keys with decisions but no PAIR_EVIDENCE.
+  The Python hash is verified by the data: a wrong derivation would find no decision for the labelled keys. This is the only check on the hash derivation, I do not run the Scala
+  code to compare. The final check is that EvalMain, run on the filtered file, joins all 165 plus 3 labelled items (joinCounters labelled_joined) without refusal. I do not run EvalMain
+  on the full file (it ran out of memory), so equality of the filtered and full-file evaluation is argued from the derivation, not tested.
+cohort_note: v3 uses the v2 resolver output (cohort dblp-50000.jsonl.gz, queue from the same cohort per the v2 manifest check).
+label_provenance_disclosure: >-
+  The 168 gold labels (74 SAME, 91 DIFFERENT, 3 CANNOT_DETERMINE) were MODEL-SUGGESTED by the orchestrator at the human's request and REVIEWED by the human architect (who recorded no
+  label changes). They are NOT independent human annotation. labellerRole reads HUMAN_ANNOTATOR and notes read "model-assisted, human-reviewed", but labelledAt is the converter run
+  time. Every figure is described this way.
+circularity_note: >-
+  The labels were suggested by a model that had the same display facts as a reviewer (names as written including the DBLP homonym suffix, title, year, venue, coauthors). Agreement of
+  er-researcher-v1 with these labels is not independent evidence of identity-resolution accuracy, and where the suggested label followed the suffix it agrees with rule 5 by construction
+  (docs/entity-resolution.md section 10, open decision 1). The numbers are an agreement measure with reviewed suggestions. No claim of accuracy against ground truth is made.
+question: >-
+  Precision, recall, F1, confusion matrix, coverage, unresolved rate and per-matching-path metrics of er-researcher-v1 against the 168-pair reviewed label set on the EVALUATION split,
+  adjudication stub-abstain (no model call), from the v2 resolver decisions.
+hypothesis: >-
+  H1: the filter keeps one or more decisions for every one of the 168 labelled items and EvalMain completes on the filtered file. H2: n evaluated is 165 and
+  meetsSpecMinimumOf200Labelled is false. H3: recall is below precision because adjudication-band pairs stay UNRESOLVED under stub-abstain. H4: suffix-dependent items (32) agree with the
+  labels at a high rate by construction of rule 5. Predictions, not assumed true. A refusal or failure is a result.
+variables:
+  independent: none (single fixed run)
+  fixed: policy er-researcher-v1 with committed thresholds, seed review-v1, tuningPercent 30, stub-abstain decisions from the v2 resolver run. The threshold grid is REPORT ONLY.
+input:
+  snapshot: Files below, each pinned by sha256.
+  seed: review-v1
+  files:
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl
+      sha256: ebec1df561fab6a4c73a69c30a221f75d06eb4a792d558479fc8f944b8ea44e4
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl
+      sha256: dac8395c6f08276216efc40a55e2d69a0e4726af98ed03a9532a4db9e5be9c72
+    - path: modules/entity-resolution/review-queue/er-researcher-v1/labeling/selection-manifest.csv
+      sha256: ed09b4182b810490a78da040a9ec0867cb259f8b8997d116ba6aa9052b1bf97c
+    - path: target/phase16-er-gold-v2/er-researcher-v1/decisions.jsonl
+      sha256: 9a3e60476794e8401b4a5a217195574ec05001e32a5039fb41963083e8d2a7b3
+    - path: experiments/analysis/phase-16-er-gold-filter-decisions.py
+      sha256: 209899b515960e243c9b7e89f6149c6d5bc17cb6b6ebf175c8c6d5d8f5b10d16
+commands:
+  note: >-
+    One sbt JVM at a time. No sbt check, no marker write, no resolver rerun. Literal absolute paths only.
+  filter: >-
+    python3 -I /Users/roserobot456/Projects/scholar_chain/experiments/analysis/phase-16-er-gold-filter-decisions.py
+    /Users/roserobot456/Projects/scholar_chain/modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl
+    /Users/roserobot456/Projects/scholar_chain/modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl
+    /Users/roserobot456/Projects/scholar_chain/target/phase16-er-gold-v2/er-researcher-v1/decisions.jsonl
+    /Users/roserobot456/Projects/scholar_chain/target/phase16-er-gold-v3
+    (output decisions-filtered.jsonl and filter-proof.json in target/phase16-er-gold-v3/; line counts and sha256 recorded)
+  evaluate: >-
+    sbt -J-Xmx4g --batch "entityResolution/runMain scholarchain.entityresolution.eval.EvalMain
+    items=modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl
+    labels=modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl
+    decisions=target/phase16-er-gold-v3/decisions-filtered.jsonl split=EVALUATION out=target/phase16-er-gold-v3/eval seed=review-v1 tuning=30"
+    through target/phase16-logs/er-gold-v3-run.sh under nohup, log target/phase16-logs/er-gold-v3-eval.log, 30 minute bound enforced by the script.
+  join_step: >-
+    The suffix-dependent split is a separate step after the freeze: python3 -I reading selection-manifest.csv and the frozen evaluation-report.json (errorAnalysis lists only up to 25
+    errors per kind, so the report may not hold every item outcome). If per-item outcomes are not available from the report, the step reads decisions-filtered.jsonl and gold-labels.jsonl,
+    applies the evaluator's definitions (docs/entity-resolution.md section 11) and says so: that would be my re-implementation, not the evaluator's output.
+success_criteria:
+  rule: >-
+    Judged from the log and outputs, NOT from sbt [success] or EXIT=0. Filter ok only if filter-proof.json shows exactly one distinct policyVersion, keysWithNoDecision 0 and kept lines greater than
+    0. Evaluate ok only if the log has no OutOfMemoryError and no EVALUATION REFUSED and target/phase16-er-gold-v3/eval/evaluation-report.json exists.
+metrics:
+  primary:
+    - precision, recall, F1, recallDecided (gold SAME positive) overall
+    - confusion matrix (tp, fp, tn, fn, fnRejected) overall, by decision path and by sampling path (matchPath)
+    - coverage, unresolvedRate, conflictRate overall and by path
+    - n labelled used (expected 165), CANNOT_DETERMINE excluded and counted (expected 3), meetsSpecMinimumOf200Labelled (expected false, reported, not changed), joinCounters
+    - the same metrics for suffix_dependent 1 (32 rows) versus the other rows, separate step
+    - error list counts from EvalMain
+  reported_but_not_used: threshold-sensitivity grid (REPORT ONLY, no threshold is chosen from it)
+  uncertainty: >-
+    n = 1 evaluation run (deterministic given inputs, no run variance). Exact Clopper-Pearson 95 percent intervals on evaluated n in the join step, indicative only under the stratified non-random
+    selection. Results are stratum-weighted on a stratified sample (queue quotas, then labeling selection-rule-v1), NOT population rates.
+rules:
+  cannot_determine: CANNOT_DETERMINE rows are kept, excluded by the evaluator and counted. Expected evaluated n = 165. A different n is reported as observed.
+  spec_minimum: n is below the evaluator's 200-label spec minimum, so meetsSpecMinimumOf200Labelled is expected false. Reported, threshold not changed.
+  no_changes: No policy threshold, weight, rule, label, evaluation set, resolver or evaluator code is changed. No label is added, removed or relabelled.
+  refusal: If EvalMain refuses, the exact text is reported and nothing is worked around.
+  suffix_dependent: >-
+    The 32 rows with suffix_dependent = 1 in selection-manifest.csv are reported separately: the DBLP homonym suffix is visible to the labeller and trusted by rule 5, so those labels are not
+    independent of the rule. The flag is a superset of the DBLP suffix strata.
+  adjudication: stub-abstain, no model call, adjudication-band pairs UNRESOLVED, so recall and coverage on LLM_ADJUDICATED are understated relative to a real adjudicator.
+stopping_rule:
+  - ONE attempt. Run the filter once, check its proof, run EvalMain once, then stop. No further run.
+  - EvalMain is bounded to 30 minutes (1800 s) by the launch script, which kills that sbt and records TIMEOUT.
+  - If the filter proof fails or EvalMain refuses or fails, keep logs and outputs, freeze under experiments/raw/phase-16-er-gold-v3/, report. Group 1 then stays NOT RUN.
+  - No full sbt check, no marker write, no cloud, no network beyond sbt dependency resolution.
+cost_limit_usd: 0
+cost_limit_basis: local python and sbt runs only; no model call; no cloud.
+production_commit:
+  sha: 2f268b0f56ac8793e43b9bd01a19c5d90d0208ef
+  sbt_check: RELAYED, not rerun here (work order item 9). I run one runMain entry point only.
+  working_tree_note: No modified tracked file under modules/entity-resolution/ or modules/core/ (git status checked before v3).
+raw_results:
+  location: experiments/raw/phase-16-er-gold-v3/
+  rule: written once, read-only, SHA256SUMS. Failed runs are kept. The filtered decisions file and filter proof are small and are copied in.

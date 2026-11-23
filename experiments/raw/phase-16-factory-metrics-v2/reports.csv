@@ -1,0 +1,205 @@
+phase,file,agent,agent_basis,status,status_line,status_text,verdict,verdict_line,repair_named
+00,docs/agent-runs/phase-00/reports/phase-00-report.md,UNKNOWN,no OWNER line and no recognised filename,COMPLETE,27,COMPLETE,,0,0
+01,docs/agent-runs/phase-01/reports/code-reviewer-02.md,code-reviewer,OWNER line,COMPLETE,14,COMPLETE,APPROVE_WITH_FINDINGS,38,0
+01,docs/agent-runs/phase-01/reports/factory-engineer-01.md,factory-engineer,filename,UNPARSED,0,,,0,0
+01,docs/agent-runs/phase-01/reports/phase-01-report.md,factory-engineer,OWNER line,COMPLETE,29,COMPLETE,,0,0
+01,docs/agent-runs/phase-01/reports/service-engineer-02.md,service-engineer,OWNER line,BLOCKED-ON,14,BLOCKED-ON,,0,0
+02,docs/agent-runs/phase-02/reports/build-engineer-01.md,build-engineer,OWNER line,COMPLETE,8,COMPLETE,,0,0
+02,docs/agent-runs/phase-02/reports/build-engineer-02.md,build-engineer,OWNER line,COMPLETE,8,COMPLETE,,0,0
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,code-reviewer,OWNER line,COMPLETE,10,COMPLETE,APPROVE_WITH_FINDINGS,132,0
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,code-reviewer,OWNER line,COMPLETE,6,COMPLETE,APPROVE_WITH_FINDINGS,192,0
+02,docs/agent-runs/phase-02/reports/dependency-updater-01.md,dependency-updater,OWNER line,BLOCKED-ON,6,BLOCKED-ON,,0,0
+02,docs/agent-runs/phase-02/reports/dependency-updater-02.md,dependency-updater,OWNER line,COMPLETE,6,COMPLETE,,0,0
+02,docs/agent-runs/phase-02/reports/phase-02-report.md,build-engineer,OWNER line,COMPLETE,25,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/build-engineer-01.md,build-engineer,OWNER line,COMPLETE,8,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/build-engineer-02.md,build-engineer,OWNER line,COMPLETE,3,COMPLETE  ,,0,0
+03,docs/agent-runs/phase-03/reports/code-reviewer-01.md,code-reviewer,OWNER line,COMPLETE,4,COMPLETE,REJECT,47,0
+03,docs/agent-runs/phase-03/reports/code-reviewer-03.md,code-reviewer,OWNER line,COMPLETE,4,COMPLETE,REJECT,41,0
+03,docs/agent-runs/phase-03/reports/code-reviewer-04.md,code-reviewer,OWNER line,COMPLETE,3,COMPLETE  ,APPROVE_WITH_FINDINGS,21,0
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,code-reviewer,filename,UNPARSED,0,,APPROVE_WITH_FINDINGS,5,0
+03,docs/agent-runs/phase-03/reports/codex-takeover-01.md,codex-takeover (not a roster agent),filename alias,COMPLETE,4,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-02.md,dataset-engineer,OWNER line,BLOCKED-ON,4,BLOCKED-ON,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-03.md,dataset-engineer,OWNER line,BLOCKED-ON,1,BLOCKED-ON,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-04.md,dataset-engineer,OWNER line,BLOCKED-ON,1,BLOCKED-ON,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-05.md,dataset-engineer,OWNER line,BLOCKED-ON,1,BLOCKED-ON,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-06.md,dataset-engineer,OWNER line,BLOCKED-ON,1,BLOCKED-ON,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-07.md,dataset-engineer,OWNER line,COMPLETE,2,COMPLETE  ,,0,0
+03,docs/agent-runs/phase-03/reports/dataset-engineer-08.md,dataset-engineer,OWNER line,COMPLETE,2,COMPLETE  ,,0,0
+03,docs/agent-runs/phase-03/reports/dependency-updater-01.md,dependency-updater,OWNER line,COMPLETE,8,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/domain-engineer-02.md,domain-engineer,OWNER line,COMPLETE,23,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/entity-resolution-engineer-01.md,entity-resolution-engineer,OWNER line,COMPLETE,2,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/experiment-engineer-01.md,experiment-engineer,OWNER line,BLOCKED-ON,2,BLOCKED-ON  ,,0,0
+03,docs/agent-runs/phase-03/reports/hadoop-engineer-01.md,hadoop-engineer,OWNER line,BLOCKED-ON,2,BLOCKED-ON  ,,0,0
+03,docs/agent-runs/phase-03/reports/hadoop-engineer-02.md,hadoop-engineer,OWNER line,COMPLETE,10,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/infra-engineer-01.md,infra-engineer,OWNER line,BLOCKED-ON,2,BLOCKED-ON,,0,0
+03,docs/agent-runs/phase-03/reports/spark-engineer-01.md,spark-engineer,OWNER line,BLOCKED-ON,2,BLOCKED-ON  ,,0,0
+03,docs/agent-runs/phase-03/reports/test-engineer-01.md,test-engineer,OWNER line,COMPLETE,4,COMPLETE,,0,0
+03,docs/agent-runs/phase-03/reports/test-engineer-02.md,test-engineer,OWNER line,COMPLETE,4,COMPLETE,,0,0
+05,docs/agent-runs/phase-05/reports/01-domain-engineer-core-contracts.md,domain-engineer,filename,UNPARSED,0,,,0,0
+05,docs/agent-runs/phase-05/reports/02-entity-resolution-engineer.md,entity-resolution-engineer,filename,UNPARSED,0,,,0,0
+05,docs/agent-runs/phase-05/reports/03-hadoop-engineer-j05-j06.md,hadoop-engineer,filename,UNPARSED,0,,,0,0
+05,docs/agent-runs/phase-05/reports/04-test-engineer.md,test-engineer,filename,UNPARSED,0,,,0,0
+05,docs/agent-runs/phase-05/reports/05-documentation-engineer.md,documentation-engineer,filename,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/01-spark-options.md,spark-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/02-domain-core-contracts.md,domain-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/03-er-cluster-assignments.md,entity-resolution-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/04-spark-step2.md,spark-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/05-hadoop-j09-export.md,hadoop-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/06-spark-step3a.md,spark-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/07-test-migration.md,test-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/08-spark-step3b.md,spark-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/09-domain-temporal-edgeid.md,domain-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/10-spark-step3c.md,spark-engineer,filename alias,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/11-test-engineer-s12-part2.md,test-engineer,filename,UNPARSED,0,,,0,0
+06,docs/agent-runs/phase-06/reports/codex-takeover-02.md,codex-takeover (not a roster agent),filename alias,UNPARSED,0,,,0,0
+07,docs/agent-runs/phase-07/reports/01-storage-adapters.md,storage-engineer,OWNER line,COMPLETE,8,COMPLETE,,0,0
+07,docs/agent-runs/phase-07/reports/02-spark-fresh-export.md,spark-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+07,docs/agent-runs/phase-07/reports/03-storage-fresh-export-load.md,storage-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+07,docs/agent-runs/phase-07/reports/04-cross-module-contract-tests.md,test-engineer,OWNER line,BLOCKED-ON,6,BLOCKED-ON,,0,0
+07,docs/agent-runs/phase-07/reports/05-storage-repair.md,storage-engineer,OWNER line,COMPLETE,8,COMPLETE,,0,1
+07,docs/agent-runs/phase-07/reports/06-code-review.md,UNKNOWN,no OWNER line and no recognised filename,COMPLETE,8,COMPLETE. OWNER: code-reviewer. Files created or modified: none.,,0,0
+07,docs/agent-runs/phase-07/reports/07-review-repairs.md,UNKNOWN,no OWNER line and no recognised filename,UNPARSED,0,,,0,1
+07,docs/agent-runs/phase-07/reports/08-code-re-review.md,code-reviewer,filename alias,COMPLETE,5,COMPLETE. Files created or modified: none.,APPROVE_WITH_FINDINGS,7,0
+08,docs/agent-runs/phase-08/reports/01-factory-engineer-step0.md,factory-engineer,OWNER line,COMPLETE,3,COMPLETE,,0,0
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,code-reviewer,filename,UNPARSED,0,,REJECT,5,0
+08,docs/agent-runs/phase-08/reports/03-factory-engineer-step0.2.md,factory-engineer,filename,BLOCKED-ON,5,"BLOCKED-ON orchestrator, placement only. factory-engineer correctly declined to write under `docs/ag",,0,0
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,code-reviewer,filename,UNPARSED,0,,REJECT,5,0
+08,docs/agent-runs/phase-08/reports/05-factory-engineer-step0.3.md,factory-engineer,filename,COMPLETE,5,COMPLETE. Files placed by the orchestrator under `staged/` (`phase-08-step0.3.patch`; `step0.3/stage,,0,0
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,code-reviewer,filename,UNPARSED,0,,REJECT,5,0
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,code-reviewer,filename,UNPARSED,0,,APPROVE_WITH_FINDINGS,5,0
+09,docs/agent-runs/phase-09/reports/01-domain-engineer-phase-9-step-a-s02-core-contracts-for-th.md,domain-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/02-storage-engineer-phase-9-step-b-s10-support-s07-storage-t.md,storage-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/03-rag-engineer-phase-9-step-c-s10-runtime-reasoning-i-b.md,rag-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/04-test-engineer-phase-9-step-d-s12-tests-only-benchmark-.md,test-engineer,OWNER line,FAILED,9,FAILED,,0,0
+09,docs/agent-runs/phase-09/reports/05-domain-engineer-phase-9-fix-for-defect-d6-human-decision.md,domain-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,1
+09,docs/agent-runs/phase-09/reports/06-rag-engineer-phase-9-fix-of-d1-d2-d3-d5-d7-and-the-d6.md,rag-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,1
+09,docs/agent-runs/phase-09/reports/07-test-engineer-phase-9-step-d-rerun-s12-run-crossmodule.md,test-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REJECT,118,0
+09,docs/agent-runs/phase-09/reports/09-rag-engineer-phase-9-review-fix-findings-f1-to-f7-sta.md,rag-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,1
+09,docs/agent-runs/phase-09/reports/10-test-engineer-phase-9-s12-round-3-update-tests-for-the.md,test-engineer,OWNER line,COMPLETE,9,COMPLETE (the test work is done. `crossModuleTests/test` ends EXIT=1 with 8 failures. I left all 8 f,,0,0
+09,docs/agent-runs/phase-09/reports/11-rag-engineer-phase-9-fix-round-3-human-decisions-13-a.md,rag-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,1
+09,docs/agent-runs/phase-09/reports/12-test-engineer-phase-9-test-engineer-round-4-s12-tests-.md,test-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REJECT,110,0
+09,docs/agent-runs/phase-09/reports/14-rag-engineer-phase-9-redesign-under-human-decision-16.md,rag-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,1
+09,docs/agent-runs/phase-09/reports/15-test-engineer-phase-9-test-engineer-round-5-s12-tests-.md,test-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REJECT,113,0
+09,docs/agent-runs/phase-09/reports/17-rag-engineer-phase-9-small-fix-after-code-review-3-it.md,rag-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,1
+09,docs/agent-runs/phase-09/reports/18-test-engineer-phase-9-test-engineer-round-6-s12-tests-.md,test-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,APPROVE_WITH_FINDINGS,78,0
+09,docs/agent-runs/phase-09/reports/20-documentation-engineer-phase-9-step-f-write-docs-runtime-agents.md,documentation-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/21-test-engineer-phase-9-step-g-s12-last-owner-the-one-fu.md,test-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+09,docs/agent-runs/phase-09/reports/22-documentation-engineer-docs-only-update-of-docs-runtime-agents-.md,documentation-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/01-dependency-updater-phase-10-step-a1-s21-for-the-services-module-rea.md,dependency-updater,OWNER line,BLOCKED-ON,11,BLOCKED-ON,,0,0
+10,docs/agent-runs/phase-10/reports/02-build-engineer-phase-10-step-a2-s01-build-structure-for-service.md,build-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/03-domain-engineer-phase-10-step-b-s02-core-contracts-for-the-rest-.md,domain-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/04-storage-engineer-phase-10-step-c-s07-storage-adapters-for-the-new.md,storage-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/05-rag-engineer-phase-10-step-d-s10-rag-follow-up-for-core-step-.md,rag-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/06-service-engineer-phase-10-step-e-s11-rest-services-and-runtime-co.md,service-engineer,OWNER line,BLOCKED-ON,11,BLOCKED-ON,,0,0
+10,docs/agent-runs/phase-10/reports/07-storage-engineer-phase-10-step-c2-small-addition-to-s07-read-clau.md,storage-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/08-service-engineer-phase-10-step-e-s11-rest-services-and-runtime-co.md,service-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/09-test-engineer-phase-10-step-f-s12-tests-for-the-rest-services-.md,test-engineer,OWNER line,BLOCKED-ON,11,BLOCKED-ON,,0,0
+10,docs/agent-runs/phase-10/reports/10-service-engineer-phase-10-step-e-s11-rest-services-and-runtime-co.md,service-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/11-test-engineer-phase-10-step-f-s12-tests-for-the-rest-services-.md,test-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,code-reviewer,OWNER line,COMPLETE,11,COMPLETE,APPROVE_WITH_FINDINGS,154,0
+10,docs/agent-runs/phase-10/reports/13-service-engineer-phase-10-step-e-s11-rest-services-and-runtime-co.md,service-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,code-reviewer,OWNER line,COMPLETE,11,COMPLETE,APPROVE_WITH_FINDINGS,132,0
+10,docs/agent-runs/phase-10/reports/15-documentation-engineer-phase-10-step-h-s19-documentation-read-claude-md.md,documentation-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/16-test-engineer-phase-10-step-i-run-the-one-full-sbt-check-of-th.md,test-engineer,OWNER line,COMPLETE,11,COMPLETE,,0,0
+10,docs/agent-runs/phase-10/reports/17-test-engineer-step-f2-plain-statement.md,test-engineer,filename,UNPARSED,0,,,0,0
+11,docs/agent-runs/phase-11/reports/00-documentation-engineer-root-readme.md,documentation-engineer,OWNER line,COMPLETE,9,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/01-explore-coverage-matrix.md,explore (not a roster agent),filename alias,UNPARSED,0,,,0,0
+11,docs/agent-runs/phase-11/reports/02-test-engineer-gap-tests.md,test-engineer,OWNER line,COMPLETE,7,"COMPLETE. The 40 new tests are written and run. 35 pass. 5 fail, and each failure is a production de",,0,0
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REQUEST_CHANGES,102,0
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REQUEST_CHANGES,97,0
+11,docs/agent-runs/phase-11/reports/05-code-reviewer-pass-C.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REQUEST_CHANGES,113,0
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REQUEST_CHANGES,130,0
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REQUEST_CHANGES,132,0
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,REQUEST_CHANGES,67,0
+11,docs/agent-runs/phase-11/reports/09-domain-engineer-config-echo.md,domain-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/10-storage-engineer-b1-b2-d3.md,storage-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/11-rag-engineer-d4-c1-c2-c3.md,rag-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/12-service-engineer-d3-d4.md,service-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/13-hadoop-engineer-a1-a4.md,hadoop-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/14-entity-resolution-engineer-a2-a3.md,entity-resolution-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/15-test-engineer-proving-tests.md,test-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,APPROVE,98,1
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,code-reviewer,OWNER line,COMPLETE,9,COMPLETE,APPROVE,101,1
+11,docs/agent-runs/phase-11/reports/18-test-engineer-low-test-items.md,test-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/19-documentation-engineer-phase11-docs.md,documentation-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/20-test-engineer-full-sbt-check.md,test-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+11,docs/agent-runs/phase-11/reports/21-documentation-engineer-full-check-counts.md,documentation-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/01-infra-engineer-a1-foundation.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/02-infra-engineer-a2-data.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/03-infra-engineer-a3-compute.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/04-infra-engineer-a4-scripts.md,infra-engineer,OWNER line,COMPLETE,7,"COMPLETE (the six scripts are written, and every check the brief allows was run and passed). There i",,0,0
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,119,0
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,117,0
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,174,0
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,88,0
+12,docs/agent-runs/phase-12/reports/09-code-reviewer-pass5-cost.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,155,0
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,136,0
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,138,0
+12,docs/agent-runs/phase-12/reports/12-code-reviewer-pass8-doc-claims.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,216,0
+12,docs/agent-runs/phase-12/reports/13-infra-engineer-repair1.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,1
+12,docs/agent-runs/phase-12/reports/14-build-engineer-gitignore.md,build-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/15-code-reviewer-rereview1-themeA-identity-network.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,145,1
+12,docs/agent-runs/phase-12/reports/16-code-reviewer-rereview1-themeB-stateful-cost.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,17,1
+12,docs/agent-runs/phase-12/reports/17-code-reviewer-rereview1-themeC-scripts-docs.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,190,1
+12,docs/agent-runs/phase-12/reports/18-infra-engineer-repair2.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,1
+12,docs/agent-runs/phase-12/reports/19-code-reviewer-rereview2.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,16,1
+12,docs/agent-runs/phase-12/reports/20-infra-engineer-repair3.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,1
+12,docs/agent-runs/phase-12/reports/21-code-reviewer-rereview3.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,16,1
+12,docs/agent-runs/phase-12/reports/22-documentation-engineer-infrastructure.md,documentation-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/23-test-engineer-full-check.md,test-engineer,OWNER line,PASS,7,PASS (COMPLETE),,0,0
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,144,0
+12,docs/agent-runs/phase-12/reports/25-code-reviewer-fresh-themeB-scripts.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,REQUEST_CHANGES,181,0
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,code-reviewer,OWNER line,COMPLETE,7,COMPLETE,APPROVE,141,0
+12,docs/agent-runs/phase-12/reports/27-infra-engineer-repair4.md,infra-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,1
+12,docs/agent-runs/phase-12/reports/28-build-engineer-gitignore-tfplan.md,build-engineer,OWNER line,COMPLETE,7,COMPLETE,,0,0
+12,docs/agent-runs/phase-12/reports/29-documentation-engineer-repair4.md,documentation-engineer,OWNER line,COMPLETE,9,COMPLETE (with one hook block recorded below; the six-script `bash -n` and `shellcheck` replay was n,,0,1
+12,docs/agent-runs/phase-12/reports/30-documentation-engineer-ttl-correction.md,documentation-engineer,filename,COMPLETE,5,COMPLETE. Files modified: docs/storage.md (line 126 only). The agent READ DynamoItems.scala lines 75,,0,1
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,code-reviewer,filename,COMPLETE,5,COMPLETE. VERDICT: APPROVE WITH FINDINGS. Every in-scope round 4 finding is CLOSED by reading or KNO,APPROVE_WITH_FINDINGS,5,1
+13,docs/agent-runs/phase-13/reports/01-service-engineer-a1-bind-main.md,service-engineer,filename,COMPLETE,5,COMPLETE. OWNER: service-engineer.,,0,0
+13,docs/agent-runs/phase-13/reports/02-build-engineer-a2-dockerfile-label.md,build-engineer,filename,COMPLETE,5,"COMPLETE (edits only; nothing compiled or built, as the brief required). OWNER: build-engineer.",,0,0
+13,docs/agent-runs/phase-13/reports/03-infra-engineer-a3-scripts.md,infra-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: infra-engineer. No script, sbt, Docker, tfsec or AWS command was run by the agent; ",,0,0
+13,docs/agent-runs/phase-13/reports/04-experiment-engineer-a5-manifests.md,experiment-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: experiment-engineer. No hook block reported. No project script, sbt, Docker, Terraf",,0,0
+13,docs/agent-runs/phase-13/reports/05-service-engineer-a1b-researcher-name.md,service-engineer,filename,COMPLETE,5,COMPLETE. OWNER: service-engineer. No hook block reported; no SubagentStop block seen when the repor,,0,0
+13,docs/agent-runs/phase-13/reports/06-infra-engineer-a3b-smoke-name.md,infra-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: infra-engineer. No hook block reported. No script, sbt, Docker, Terraform or AWS co",,0,0
+13,docs/agent-runs/phase-13/reports/07-infra-engineer-a3c-portable-fixture.md,infra-engineer,filename,BLOCKED-ON,5,"BLOCKED-ON. OWNER: infra-engineer. FILES CREATED/MODIFIED: none (the agent stopped at brief item 2, ",,0,1
+13,docs/agent-runs/phase-13/reports/08-service-engineer-a1c-uri-prefix-map.md,service-engineer,filename,COMPLETE,5,COMPLETE. OWNER: service-engineer. No hook block reported; no SubagentStop block text seen when the ,,0,1
+13,docs/agent-runs/phase-13/reports/09-infra-engineer-a3d-fixture-mount.md,infra-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: infra-engineer. No hook block reported. No script, sbt, Terraform or AWS command ru",,0,1
+13,docs/agent-runs/phase-13/reports/10-build-engineer-a2b-passwd-entry.md,build-engineer,filename,COMPLETE,5,COMPLETE (edit only). OWNER: build-engineer. No hook block reported. No sbt or Docker run. Only `pac,,0,0
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,code-reviewer,filename,UNPARSED,0,,REJECT,5,0
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,code-reviewer,filename,UNPARSED,0,,APPROVE_WITH_FINDINGS,5,0
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,code-reviewer,filename,UNPARSED,0,,REJECT,5,0
+13,docs/agent-runs/phase-13/reports/14-infra-engineer-repair1.md,infra-engineer,filename,COMPLETE,5,COMPLETE. OWNER: infra-engineer. Items 1 to 10 done; no finding disputed; one premise corrected (ite,,0,1
+13,docs/agent-runs/phase-13/reports/15-service-engineer-repair1.md,service-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: service-engineer. Findings T2-F2, F3, F4, F7, F8, F9. No hook block reported other ",,0,1
+13,docs/agent-runs/phase-13/reports/16-build-engineer-repair1.md,build-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: build-engineer. T2-F5 required, T2-F10 optional and done. No sbt or Docker run by t",,0,1
+13,docs/agent-runs/phase-13/reports/17-experiment-engineer-repair1.md,experiment-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: experiment-engineer. No hook block. Editing only; no script, sbt, Docker, Terraform",,0,1
+13,docs/agent-runs/phase-13/reports/18-documentation-engineer-repair1.md,documentation-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: documentation-engineer. Fixes T2-F1 and T3-F4 (`docs/services.md`), the `docs/infra",,0,1
+13,docs/agent-runs/phase-13/reports/19-experiment-engineer-repair2.md,experiment-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: experiment-engineer. No hook block seen. No sbt, Docker, Terraform, AWS or script r",,0,1
+13,docs/agent-runs/phase-13/reports/20-documentation-engineer-repair2.md,documentation-engineer,filename,COMPLETE,5,COMPLETE. OWNER: documentation-engineer. Resync of `docs/services.md` and `docs/infrastructure.md` w,,0,1
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,code-reviewer,filename,UNPARSED,0,,REJECT,5,1
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,code-reviewer,filename,UNPARSED,0,,APPROVE_WITH_FINDINGS,5,1
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,code-reviewer,filename,UNPARSED,0,,APPROVE_WITH_FINDINGS,5,1
+13,docs/agent-runs/phase-13/reports/24-infra-engineer-repair3.md,infra-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: infra-engineer. Items 1 to 8 done, including the optional R1-N8, R1-N9, R1-N10. No ",,0,1
+13,docs/agent-runs/phase-13/reports/25-documentation-engineer-repair3.md,documentation-engineer,filename,COMPLETE,5,"COMPLETE. OWNER: documentation-engineer. No hook block. No script, sbt, Docker, Terraform or AWS com",,0,1
+13,docs/agent-runs/phase-13/reports/26-experiment-engineer-repair3.md,experiment-engineer,filename,UNPARSED,0,,,0,1
+13,docs/agent-runs/phase-13/reports/27-code-reviewer-narrow-review-round3.md,code-reviewer,filename,COMPLETE,5,COMPLETE. VERDICT: APPROVE WITH FINDINGS (APPROVE for proceeding to the one full check). No critical,APPROVE_WITH_FINDINGS,5,0
+13,docs/agent-runs/phase-13/reports/28-test-engineer-full-check.md,test-engineer,filename,COMPLETE,5,"COMPLETE. The check ran once, was not repeated, no hook block, no AWS contact, no hand-written marke",,0,0
+13,docs/agent-runs/phase-13/reports/29-documentation-engineer-readme-repro.md,documentation-engineer,filename,COMPLETE,5,"COMPLETE. Files modified: `README.md` (new section ""Reproduce the Phase 13 offline workflow"" before ",,0,0
+13,docs/agent-runs/phase-13/reports/30-factory-engineer-registry-diff-draft.md,factory-engineer,filename,COMPLETE,5,COMPLETE. Created one file: `target/phase13-logs/registry-diff-draft.md` (79 lines; ORCHESTRATOR-OBS,,0,0
+13,docs/agent-runs/phase-13/reports/31-code-reviewer-d8-reviews.md,code-reviewer,filename,UNPARSED,0,,NONE,0,0
+13,docs/agent-runs/phase-13/reports/32-tfsec-triage-and-review.md,UNKNOWN,no OWNER line and no recognised filename,UNPARSED,0,,,0,0
+14,docs/agent-runs/phase-14/reports/01-deploy-engineer-plan.md,deploy-engineer,OWNER line,COMPLETE,5,COMPLETE,,0,0
+14,docs/agent-runs/phase-14/reports/02-deploy-engineer-plan-rerun.md,deploy-engineer,OWNER line,COMPLETE,5,"COMPLETE (plan run succeeded; one optional comparison step was blocked by a hook, see BLOCKED-ON EVI",,0,0
+14,docs/agent-runs/phase-14/reports/03-deploy-engineer-post-apply-smoke.md,deploy-engineer,OWNER line,FAILED,5,"FAILED (smoke test exit 5, one failed check; the deployed infrastructure otherwise observed as expec",,0,0
+14,docs/agent-runs/phase-14/reports/04-deploy-engineer-release-blocked.md,deploy-engineer,OWNER line,BLOCKED-ON,5,BLOCKED-ON,,0,0
+14,docs/agent-runs/phase-14/reports/05-deploy-engineer-post-release.md,deploy-engineer,OWNER line,COMPLETE,5,COMPLETE,,0,0
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,code-reviewer,OWNER line,COMPLETE,5,COMPLETE,APPROVE_WITH_FINDINGS,81,0
+14,docs/agent-runs/phase-14/reports/07-deploy-engineer-amendment.md,deploy-engineer,OWNER line,COMPLETE,5,COMPLETE,,0,0
+14,docs/agent-runs/phase-14/reports/08-deploy-engineer-drift-readonly.md,deploy-engineer,OWNER line,FAILED,5,"FAILED (the drift check did not complete; no ""no changes"" result was obtained)",,0,0
+14,docs/agent-runs/phase-14/reports/09-deploy-engineer-drift-admin.md,deploy-engineer,OWNER line,COMPLETE,5,COMPLETE,,0,0
+14,docs/agent-runs/phase-14/reports/10-deploy-engineer-human-decisions.md,deploy-engineer,OWNER line,COMPLETE,5,COMPLETE,,0,0
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,code-reviewer,OWNER line,COMPLETE,5,COMPLETE,APPROVE_WITH_FINDINGS,88,0
+14,docs/agent-runs/phase-14/reports/12-deploy-engineer-cleanup.md,deploy-engineer,OWNER line,COMPLETE,5,COMPLETE,,0,0

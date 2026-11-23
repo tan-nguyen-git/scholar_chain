@@ -1,0 +1,1189 @@
+{
+  "cannotDetermineExcluded": 3,
+  "command": "EvalMain items=modules/entity-resolution/review-queue/er-researcher-v1/review-queue.jsonl labels=modules/entity-resolution/review-queue/er-researcher-v1/labeling/gold-labels.jsonl decisions=target/phase16-er-gold-v3/decisions-filtered.jsonl split=EVALUATION out=target/phase16-er-gold-v3/eval seed=review-v1 tuning=30",
+  "errorAnalysis": {
+    "falseNegatives": [
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 1,
+          "name_rarity": 0.23981246656813146,
+          "name_similarity": 1,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 0,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.07142857142857142,
+          "venue_compat": 1,
+          "year_distance": 5,
+          "year_proximity": 0.5
+        },
+        "gold": "SAME",
+        "itemId": "ri:0baa77548fd956e15cfc4d05b19717622c7ec333f812eabbdbc64a466c79ee20",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_LABEL_EQUAL_ORCID_DIFFERENT"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/ShangSY19"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/YuZWJLZY24"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 1,
+          "name_rarity": 0.3333333333333333,
+          "name_similarity": 1,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 6,
+          "year_proximity": 0.4
+        },
+        "gold": "SAME",
+        "itemId": "ri:14bef288db5242dc193bbe4e1b565f1ef20f5421bbcfa80a2746afcde24dc0c5",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID_LABEL_DISAGREES"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/GadePL22"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/ShaoL16"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "PROBABILISTIC",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 1,
+          "given_name_compat": 0.8,
+          "initials_compat": 1,
+          "name_rarity": 0.1228568942814387,
+          "name_similarity": 0.9515151515151515,
+          "shared_coauthor_count": 2,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.058823529411764705,
+          "venue_compat": 1,
+          "year_distance": 1,
+          "year_proximity": 0.9
+        },
+        "gold": "SAME",
+        "itemId": "ri:18cee43f5bec5bf41b002bf9321eb13656d72b3194a879a0c011677251404283",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "POLICY_SCORE_ACCEPTED",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "PROBABILISTIC",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/HuangHLYWY23"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/WangWYTLWY24"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 0.5,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 0.7,
+          "name_rarity": 0.14529302083924284,
+          "name_similarity": 0.952,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 0,
+          "year_proximity": 1
+        },
+        "gold": "SAME",
+        "itemId": "ri:2c0a091ae8abcd43f114a3fd70692e39cd8fd42b29af23a2d45b27198455a129",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/ShaqrahMAAAAAMK23"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/SaidASIAA23"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 0.7,
+          "name_rarity": 0.14529302083924284,
+          "name_similarity": 0.952,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 0,
+          "year_proximity": 1
+        },
+        "gold": "SAME",
+        "itemId": "ri:2c2db07bc08cfd77c171d44b32eb0af75fe8edd2a1349f8122b53bf83ae228de",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/AwadhiA23"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/HalimRDAA23"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 0.5,
+          "given_name_compat": 1,
+          "initials_compat": 1,
+          "name_rarity": 0.16666666666666666,
+          "name_similarity": 1,
+          "shared_coauthor_count": 1,
+          "shared_external_id": 0,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.13636363636363635,
+          "venue_compat": 1,
+          "year_distance": 2,
+          "year_proximity": 0.8
+        },
+        "gold": "SAME",
+        "itemId": "ri:3254b7caa21e99e94409bf9e5a501dd725aa1e94b93fe87b8370efb7551de8c2",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_LABEL_EQUAL_ORCID_DIFFERENT"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/VaidyanathanAO17"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/VaidyanathanA15a"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "PROBABILISTIC",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 1,
+          "given_name_compat": 1,
+          "initials_compat": 0.7,
+          "name_rarity": 0.22424382421757538,
+          "name_similarity": 0.975,
+          "shared_coauthor_count": 2,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 6,
+          "year_proximity": 0.4
+        },
+        "gold": "SAME",
+        "itemId": "ri:3b2855b2f0fdf61c432779b3d2dce61a63063cae7718e1d3628f937857f878f3",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "POLICY_SCORE_ACCEPTED",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "PROBABILISTIC",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/PichelLMSJ08"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/PichelCF0TMBW02"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 0.375,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 0.7,
+          "name_rarity": 0.14529302083924284,
+          "name_similarity": 0.952,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 0,
+          "year_proximity": 1
+        },
+        "gold": "SAME",
+        "itemId": "ri:4bd22bf43aef5e61041771fe70bf4c620bbcd9a521397017de357d3ce2ce6245",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/MohammadAAAAAMAK23"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/KhatibOMAAAAA23"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 0.7,
+          "name_rarity": 0.14529302083924284,
+          "name_similarity": 0.952,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.06666666666666667,
+          "venue_compat": 1,
+          "year_distance": 0,
+          "year_proximity": 1
+        },
+        "gold": "SAME",
+        "itemId": "ri:4f9a1bde63ebf142294b66c887c61b9f40d1f859a552bd5c62875b7b2dbdaa34",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/JawabrehMBA23"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/Al-HusbanAAAAAAMA23"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 1,
+          "coauthor_overlap": 0,
+          "given_name_compat": 0,
+          "initials_compat": 0,
+          "name_rarity": 0.15403922195426356,
+          "name_similarity": 0.7916666666666667,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.08333333333333333,
+          "venue_compat": 0,
+          "year_distance": 14,
+          "year_proximity": 0
+        },
+        "gold": "SAME",
+        "itemId": "ri:7ba1c6611002535d4efcff5ddae7726cafa7f868cb5c44378f4e85b94d920f8b",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "reference/crc/OzdalW08"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/dac/ZhuW94"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "PROBABILISTIC",
+        "features": {
+          "author_order_agreement": 0,
+          "coauthor_overlap": 1,
+          "given_name_compat": 0.8,
+          "initials_compat": 1,
+          "name_rarity": 0.1228568942814387,
+          "name_similarity": 0.9515151515151515,
+          "shared_coauthor_count": 2,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.06666666666666667,
+          "venue_compat": 1,
+          "year_distance": 11,
+          "year_proximity": 0
+        },
+        "gold": "SAME",
+        "itemId": "ri:a36ddba82bd956550d0e7c6176b8d5ac231363fbecc6789b898fbf1ef3359db6",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "POLICY_SCORE_ACCEPTED",
+          "TRANSITIVE_CONTRADICTION"
+        ],
+        "samplingPath": "PROBABILISTIC",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/WangWYTLWY24"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/YangHYWLLY13"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 0,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 1,
+          "name_rarity": 0.16666666666666666,
+          "name_similarity": 1,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 0,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.1111111111111111,
+          "venue_compat": 1,
+          "year_distance": 2,
+          "year_proximity": 0.8
+        },
+        "gold": "SAME",
+        "itemId": "ri:a6c4bd2c49f4beae180d5179d750a8319ed53f68b27b80dde0f6409ce69bd3a8",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_LABEL_EQUAL_ORCID_DIFFERENT"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/FessiBHV17"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "series/sci/VaidyanathanA15"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 0.7142857142857143,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 1,
+          "name_rarity": 0.3333333333333333,
+          "name_similarity": 1,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 8,
+          "year_proximity": 0.19999999999999996
+        },
+        "gold": "SAME",
+        "itemId": "ri:ddadcbb70167182f0775bdc3d8a965bc684c1166e73ec285405db4beed2243b7",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID_LABEL_DISAGREES"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/YanHLLZDPP20"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/LiL12"
+        }
+      },
+      {
+        "confidence": 0,
+        "decisionPath": "EXACT_ID",
+        "features": {
+          "author_order_agreement": 0,
+          "coauthor_overlap": 0,
+          "given_name_compat": 1,
+          "initials_compat": 1,
+          "name_rarity": 0.3333333333333333,
+          "name_similarity": 1,
+          "shared_coauthor_count": 0,
+          "shared_external_id": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0.05,
+          "venue_compat": 1,
+          "year_distance": 4,
+          "year_proximity": 0.6
+        },
+        "gold": "SAME",
+        "itemId": "ri:df1bcaf60834b658afd3ee272303407cd985c514f0ca5c164abca3853c303df5",
+        "outcome": "CONFLICT",
+        "rulesFired": [
+          "EXACT_ID_ORCID_LABEL_DISAGREES"
+        ],
+        "samplingPath": "EXACT_ID",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/ShaoL16"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/LiL12"
+        }
+      },
+      {
+        "confidence": 0.6239304041825232,
+        "decisionPath": "PROBABILISTIC",
+        "features": {
+          "author_order_agreement": 0.8333333333333334,
+          "coauthor_overlap": 0.5,
+          "given_name_compat": 0.8,
+          "initials_compat": 1,
+          "name_rarity": 0.17070727966372012,
+          "name_similarity": 0.9560715514275886,
+          "shared_coauthor_count": 1,
+          "source_reliability": 1,
+          "surname_match": 1,
+          "title_similarity": 0,
+          "venue_compat": 1,
+          "year_distance": 9,
+          "year_proximity": 0.09999999999999998
+        },
+        "gold": "SAME",
+        "itemId": "ri:ceca8c6ddb2bb87113fb89b51ed1349a78b13bf7b6865f4d6e6e20d3e5179638",
+        "outcome": "UNRESOLVED",
+        "rulesFired": [
+          "POLICY_SCORE_UNRESOLVED"
+        ],
+        "samplingPath": "LLM_ADJUDICATED",
+        "sourceRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/Camps-VallsLMGC11"
+        },
+        "targetRef": {
+          "datasetId": "dblp",
+          "recordId": "conf/igarss/Moreno-Martinez20"
+        }
+      }
+    ],
+    "falseNegativesTotal": 15,
+    "falsePositives": [],
+    "falsePositivesTotal": 0,
+    "note": "fewer than ten available: 0 false positives, 15 false negatives"
+  },
+  "joinCounters": {
+    "labelled_joined": 168,
+    "other_split_items": 131,
+    "unlabelled_items": 121
+  },
+  "labelledPairsUsed": 165,
+  "meetsSpecMinimumOf200Labelled": false,
+  "policyDigest": "sha256:f521e83fdfa5aeaead327cd8cffcab50c87f7918c0c3362b31f236ff3287db25",
+  "policyTunedOnSplit": null,
+  "policyVersion": "er-researcher-v1",
+  "researcherIdentity": {
+    "byDecisionPath": {
+      "DETERMINISTIC_BIBLIOGRAPHIC": {
+        "cannotDetermineExcluded": 0,
+        "conflictRate": 0,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "SAME": {
+            "ACCEPTED": 15,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "coverage": 1,
+        "f1": 1,
+        "fn": 0,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 15,
+        "precision": 1,
+        "recall": 1,
+        "recallDecided": 1,
+        "tn": 0,
+        "tp": 15,
+        "unresolvedRate": 0
+      },
+      "EXACT_ID": {
+        "cannotDetermineExcluded": 0,
+        "conflictRate": 0.16216216216216217,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 1,
+            "REJECTED": 24,
+            "UNRESOLVED": 0
+          },
+          "SAME": {
+            "ACCEPTED": 38,
+            "CONFLICT": 11,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "coverage": 0.8378378378378378,
+        "f1": 0.8735632183908045,
+        "fn": 11,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 74,
+        "precision": 1,
+        "recall": 0.7755102040816326,
+        "recallDecided": 1,
+        "tn": 24,
+        "tp": 38,
+        "unresolvedRate": 0
+      },
+      "PROBABILISTIC": {
+        "cannotDetermineExcluded": 3,
+        "conflictRate": 0.039473684210526314,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 18,
+            "UNRESOLVED": 48
+          },
+          "SAME": {
+            "ACCEPTED": 6,
+            "CONFLICT": 3,
+            "REJECTED": 0,
+            "UNRESOLVED": 1
+          }
+        },
+        "coverage": 0.3157894736842105,
+        "f1": 0.7499999999999999,
+        "fn": 4,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 76,
+        "precision": 1,
+        "recall": 0.6,
+        "recallDecided": 1,
+        "tn": 18,
+        "tp": 6,
+        "unresolvedRate": 0.6447368421052632
+      }
+    },
+    "bySamplingPath": {
+      "DETERMINISTIC_BIBLIOGRAPHIC": {
+        "cannotDetermineExcluded": 0,
+        "conflictRate": 0,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          },
+          "SAME": {
+            "ACCEPTED": 15,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "coverage": 1,
+        "f1": 1,
+        "fn": 0,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 15,
+        "precision": 1,
+        "recall": 1,
+        "recallDecided": 1,
+        "tn": 0,
+        "tp": 15,
+        "unresolvedRate": 0
+      },
+      "EXACT_ID": {
+        "cannotDetermineExcluded": 0,
+        "conflictRate": 0.16216216216216217,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 1,
+            "REJECTED": 24,
+            "UNRESOLVED": 0
+          },
+          "SAME": {
+            "ACCEPTED": 38,
+            "CONFLICT": 11,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "coverage": 0.8378378378378378,
+        "f1": 0.8735632183908045,
+        "fn": 11,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 74,
+        "precision": 1,
+        "recall": 0.7755102040816326,
+        "recallDecided": 1,
+        "tn": 24,
+        "tp": 38,
+        "unresolvedRate": 0
+      },
+      "LLM_ADJUDICATED": {
+        "cannotDetermineExcluded": 2,
+        "conflictRate": 0,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 33
+          },
+          "SAME": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 0,
+            "UNRESOLVED": 1
+          }
+        },
+        "coverage": 0,
+        "f1": null,
+        "fn": 1,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 34,
+        "precision": null,
+        "recall": 0,
+        "recallDecided": null,
+        "tn": 0,
+        "tp": 0,
+        "unresolvedRate": 1
+      },
+      "PROBABILISTIC": {
+        "cannotDetermineExcluded": 1,
+        "conflictRate": 0.07142857142857142,
+        "confusionMatrix": {
+          "DIFFERENT": {
+            "ACCEPTED": 0,
+            "CONFLICT": 0,
+            "REJECTED": 18,
+            "UNRESOLVED": 15
+          },
+          "SAME": {
+            "ACCEPTED": 6,
+            "CONFLICT": 3,
+            "REJECTED": 0,
+            "UNRESOLVED": 0
+          }
+        },
+        "coverage": 0.5714285714285714,
+        "f1": 0.8,
+        "fn": 3,
+        "fnRejected": 0,
+        "fp": 0,
+        "n": 42,
+        "precision": 1,
+        "recall": 0.6666666666666666,
+        "recallDecided": 1,
+        "tn": 18,
+        "tp": 6,
+        "unresolvedRate": 0.35714285714285715
+      }
+    },
+    "humanReviewDecisions": null,
+    "humanReviewNote": "human-review decisions are in overall only; never in a byDecisionPath row",
+    "overall": {
+      "cannotDetermineExcluded": 3,
+      "conflictRate": 0.09090909090909091,
+      "confusionMatrix": {
+        "DIFFERENT": {
+          "ACCEPTED": 0,
+          "CONFLICT": 1,
+          "REJECTED": 42,
+          "UNRESOLVED": 48
+        },
+        "SAME": {
+          "ACCEPTED": 59,
+          "CONFLICT": 14,
+          "REJECTED": 0,
+          "UNRESOLVED": 1
+        }
+      },
+      "coverage": 0.6121212121212121,
+      "f1": 0.8872180451127819,
+      "fn": 15,
+      "fnRejected": 0,
+      "fp": 0,
+      "n": 165,
+      "precision": 1,
+      "recall": 0.7972972972972973,
+      "recallDecided": 1,
+      "tn": 42,
+      "tp": 59,
+      "unresolvedRate": 0.296969696969697
+    }
+  },
+  "split": "EVALUATION",
+  "thresholdChange": null,
+  "thresholdSensitivity": [
+    {
+      "accept": 0.55,
+      "coverage": 0.5696969696969697,
+      "precision": 0.9130434782608695,
+      "recall": 0.8513513513513513,
+      "reject": 0.2,
+      "unresolvedRate": 0.3575757575757576
+    },
+    {
+      "accept": 0.55,
+      "coverage": 0.5757575757575758,
+      "precision": 0.9130434782608695,
+      "recall": 0.8513513513513513,
+      "reject": 0.25,
+      "unresolvedRate": 0.3515151515151515
+    },
+    {
+      "accept": 0.55,
+      "coverage": 0.6121212121212121,
+      "precision": 0.9130434782608695,
+      "recall": 0.8513513513513513,
+      "reject": 0.3,
+      "unresolvedRate": 0.3151515151515151
+    },
+    {
+      "accept": 0.55,
+      "coverage": 0.6727272727272727,
+      "precision": 0.9130434782608695,
+      "recall": 0.8513513513513513,
+      "reject": 0.35,
+      "unresolvedRate": 0.2545454545454545
+    },
+    {
+      "accept": 0.55,
+      "coverage": 0.7212121212121212,
+      "precision": 0.9130434782608695,
+      "recall": 0.8513513513513513,
+      "reject": 0.4,
+      "unresolvedRate": 0.20606060606060606
+    },
+    {
+      "accept": 0.55,
+      "coverage": 0.7636363636363637,
+      "precision": 0.9130434782608695,
+      "recall": 0.8513513513513513,
+      "reject": 0.45,
+      "unresolvedRate": 0.16363636363636364
+    },
+    {
+      "accept": 0.6,
+      "coverage": 0.5333333333333333,
+      "precision": 1,
+      "recall": 0.8513513513513513,
+      "reject": 0.2,
+      "unresolvedRate": 0.3939393939393939
+    },
+    {
+      "accept": 0.6,
+      "coverage": 0.5393939393939394,
+      "precision": 1,
+      "recall": 0.8513513513513513,
+      "reject": 0.25,
+      "unresolvedRate": 0.3878787878787879
+    },
+    {
+      "accept": 0.6,
+      "coverage": 0.5757575757575758,
+      "precision": 1,
+      "recall": 0.8513513513513513,
+      "reject": 0.3,
+      "unresolvedRate": 0.3515151515151515
+    },
+    {
+      "accept": 0.6,
+      "coverage": 0.6363636363636364,
+      "precision": 1,
+      "recall": 0.8513513513513513,
+      "reject": 0.35,
+      "unresolvedRate": 0.2909090909090909
+    },
+    {
+      "accept": 0.6,
+      "coverage": 0.6848484848484848,
+      "precision": 1,
+      "recall": 0.8513513513513513,
+      "reject": 0.4,
+      "unresolvedRate": 0.24242424242424243
+    },
+    {
+      "accept": 0.6,
+      "coverage": 0.7272727272727273,
+      "precision": 1,
+      "recall": 0.8513513513513513,
+      "reject": 0.45,
+      "unresolvedRate": 0.2
+    },
+    {
+      "accept": 0.65,
+      "coverage": 0.5272727272727272,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.2,
+      "unresolvedRate": 0.4
+    },
+    {
+      "accept": 0.65,
+      "coverage": 0.5333333333333333,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.25,
+      "unresolvedRate": 0.3939393939393939
+    },
+    {
+      "accept": 0.65,
+      "coverage": 0.5696969696969697,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.3,
+      "unresolvedRate": 0.3575757575757576
+    },
+    {
+      "accept": 0.65,
+      "coverage": 0.6303030303030303,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.35,
+      "unresolvedRate": 0.296969696969697
+    },
+    {
+      "accept": 0.65,
+      "coverage": 0.6787878787878788,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.4,
+      "unresolvedRate": 0.24848484848484848
+    },
+    {
+      "accept": 0.65,
+      "coverage": 0.7212121212121212,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.45,
+      "unresolvedRate": 0.20606060606060606
+    },
+    {
+      "accept": 0.7,
+      "coverage": 0.5272727272727272,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.2,
+      "unresolvedRate": 0.4
+    },
+    {
+      "accept": 0.7,
+      "coverage": 0.5333333333333333,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.25,
+      "unresolvedRate": 0.3939393939393939
+    },
+    {
+      "accept": 0.7,
+      "coverage": 0.5696969696969697,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.3,
+      "unresolvedRate": 0.3575757575757576
+    },
+    {
+      "accept": 0.7,
+      "coverage": 0.6303030303030303,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.35,
+      "unresolvedRate": 0.296969696969697
+    },
+    {
+      "accept": 0.7,
+      "coverage": 0.6787878787878788,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.4,
+      "unresolvedRate": 0.24848484848484848
+    },
+    {
+      "accept": 0.7,
+      "coverage": 0.7212121212121212,
+      "precision": 1,
+      "recall": 0.8378378378378378,
+      "reject": 0.45,
+      "unresolvedRate": 0.20606060606060606
+    },
+    {
+      "accept": 0.75,
+      "coverage": 0.5151515151515151,
+      "precision": 1,
+      "recall": 0.8108108108108109,
+      "reject": 0.2,
+      "unresolvedRate": 0.4121212121212121
+    },
+    {
+      "accept": 0.75,
+      "coverage": 0.5212121212121212,
+      "precision": 1,
+      "recall": 0.8108108108108109,
+      "reject": 0.25,
+      "unresolvedRate": 0.40606060606060607
+    },
+    {
+      "accept": 0.75,
+      "coverage": 0.5575757575757576,
+      "precision": 1,
+      "recall": 0.8108108108108109,
+      "reject": 0.3,
+      "unresolvedRate": 0.3696969696969697
+    },
+    {
+      "accept": 0.75,
+      "coverage": 0.6181818181818182,
+      "precision": 1,
+      "recall": 0.8108108108108109,
+      "reject": 0.35,
+      "unresolvedRate": 0.3090909090909091
+    },
+    {
+      "accept": 0.75,
+      "coverage": 0.6666666666666666,
+      "precision": 1,
+      "recall": 0.8108108108108109,
+      "reject": 0.4,
+      "unresolvedRate": 0.2606060606060606
+    },
+    {
+      "accept": 0.75,
+      "coverage": 0.7090909090909091,
+      "precision": 1,
+      "recall": 0.8108108108108109,
+      "reject": 0.45,
+      "unresolvedRate": 0.21818181818181817
+    },
+    {
+      "accept": 0.8,
+      "coverage": 0.47878787878787876,
+      "precision": 1,
+      "recall": 0.7297297297297297,
+      "reject": 0.2,
+      "unresolvedRate": 0.4484848484848485
+    },
+    {
+      "accept": 0.8,
+      "coverage": 0.48484848484848486,
+      "precision": 1,
+      "recall": 0.7297297297297297,
+      "reject": 0.25,
+      "unresolvedRate": 0.44242424242424244
+    },
+    {
+      "accept": 0.8,
+      "coverage": 0.5212121212121212,
+      "precision": 1,
+      "recall": 0.7297297297297297,
+      "reject": 0.3,
+      "unresolvedRate": 0.40606060606060607
+    },
+    {
+      "accept": 0.8,
+      "coverage": 0.5818181818181818,
+      "precision": 1,
+      "recall": 0.7297297297297297,
+      "reject": 0.35,
+      "unresolvedRate": 0.34545454545454546
+    },
+    {
+      "accept": 0.8,
+      "coverage": 0.6303030303030303,
+      "precision": 1,
+      "recall": 0.7297297297297297,
+      "reject": 0.4,
+      "unresolvedRate": 0.296969696969697
+    },
+    {
+      "accept": 0.8,
+      "coverage": 0.6727272727272727,
+      "precision": 1,
+      "recall": 0.7297297297297297,
+      "reject": 0.45,
+      "unresolvedRate": 0.2545454545454545
+    },
+    {
+      "accept": 0.85,
+      "coverage": 0.4727272727272727,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.2,
+      "unresolvedRate": 0.45454545454545453
+    },
+    {
+      "accept": 0.85,
+      "coverage": 0.47878787878787876,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.25,
+      "unresolvedRate": 0.4484848484848485
+    },
+    {
+      "accept": 0.85,
+      "coverage": 0.5151515151515151,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.3,
+      "unresolvedRate": 0.4121212121212121
+    },
+    {
+      "accept": 0.85,
+      "coverage": 0.5757575757575758,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.35,
+      "unresolvedRate": 0.3515151515151515
+    },
+    {
+      "accept": 0.85,
+      "coverage": 0.6242424242424243,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.4,
+      "unresolvedRate": 0.30303030303030304
+    },
+    {
+      "accept": 0.85,
+      "coverage": 0.6666666666666666,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.45,
+      "unresolvedRate": 0.2606060606060606
+    },
+    {
+      "accept": 0.9,
+      "coverage": 0.4727272727272727,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.2,
+      "unresolvedRate": 0.45454545454545453
+    },
+    {
+      "accept": 0.9,
+      "coverage": 0.47878787878787876,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.25,
+      "unresolvedRate": 0.4484848484848485
+    },
+    {
+      "accept": 0.9,
+      "coverage": 0.5151515151515151,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.3,
+      "unresolvedRate": 0.4121212121212121
+    },
+    {
+      "accept": 0.9,
+      "coverage": 0.5757575757575758,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.35,
+      "unresolvedRate": 0.3515151515151515
+    },
+    {
+      "accept": 0.9,
+      "coverage": 0.6242424242424243,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.4,
+      "unresolvedRate": 0.30303030303030304
+    },
+    {
+      "accept": 0.9,
+      "coverage": 0.6666666666666666,
+      "precision": 1,
+      "recall": 0.7162162162162162,
+      "reject": 0.45,
+      "unresolvedRate": 0.2606060606060606
+    }
+  ],
+  "thresholdSensitivityWarning": "REPORT ONLY: the sensitivity grid was computed on the EVALUATION split; thresholds must not be selected from it",
+  "workResolution": "NOT IMPLEMENTED: only the J03/J04 exact-identifier outputs exist; not evaluated"
+}

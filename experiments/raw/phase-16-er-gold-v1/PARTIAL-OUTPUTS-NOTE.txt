@@ -1,0 +1,8 @@
+v1 FAILED RUN (2026-11-23, started 20:59:46Z, ended 21:13:49Z). Both sbt invocations hit java.lang.OutOfMemoryError (sbt JVM -Xmx1024m) and still printed [success] and EXIT=0. Do not read EXIT=0 as completion.
+Partial resolver output kept OUTSIDE this directory (2.6 GB, not copied), observed with ls and wc -l after the failure:
+  target/phase16-er-gold/er-researcher-v1/decisions.jsonl   2668756227 bytes, 1755119 lines, truncated, not valid evidence
+  target/phase16-er-gold/er-researcher-v1/cluster-assignments.jsonl   0 bytes
+  target/phase16-er-gold/er-researcher-v1/exact-identifier-groups-over-cap.jsonl   0 bytes
+  target/phase16-er-gold/er-researcher-v1/oversize-blocks.jsonl   78184 bytes
+No evaluation-report.json was written.
+This note was written by experiment-engineer after the run, from those observations.

@@ -288,7 +288,17 @@ final class ServiceRequiredCasesSpec extends AnyFunSuite with ServiceRouteSuppor
       e.retryable shouldBe true
     }
     // The stored job is FAILED / TIMED_OUT with no answer.
-    val stored = storedJobs(h).find(_.jobId == jobId).get
+    // The store write can land just after the route reports FAILED, so wait (bounded) for a
+    // terminal stored record before asserting its state.
+    val storedDeadline = System.currentTimeMillis() + 10000L
+    def storedNow = storedJobs(h).find(_.jobId == jobId)
+    while (
+      System.currentTimeMillis() < storedDeadline &&
+      !storedNow.exists(_.state.terminal)
+    ) Thread.sleep(40L)
+    val stored = withClue(s"stored job did not reach a terminal state in time: $storedNow ") {
+      storedNow.get
+    }
     stored.state shouldBe QueryJobState.Failed
     stored.error.map(_.code) shouldBe Some(QueryJobErrorCode.TimedOut)
     stored.result.flatMap(_.answer) shouldBe None

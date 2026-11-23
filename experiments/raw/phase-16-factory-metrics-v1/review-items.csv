@@ -1,0 +1,388 @@
+phase,source,line,item_id,severity_word,tier,basis
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,72,F1,high,T2 high/major,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,81,F2,medium,T3 medium,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,88,F3,medium,T3 medium,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,94,F4,medium,T3 medium,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,98,F5,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,103,F6,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,107,F7,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,111,F8,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,116,F9,info,T5 info,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,120,F10,info,T5 info,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,124,F11,info,T5 info,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,128,F12,info,T5 info,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,157,N1,medium,T3 medium,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,167,N2,medium,T3 medium,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,170,N3,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,175,N4,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,183,N5,low,T4 low/minor,reviewer report
+02,docs/agent-runs/phase-02/reports/code-reviewer-02.md,186,N6,info,T5 info,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-01.md,44,line44,blocker,T1 blocker/critical,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-01.md,45,line45,major,T2 high/major,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-03.md,38,line38,blocker,T1 blocker/critical,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-04.md,17,line17,major,T2 high/major,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,9,line9,major,T2 high/major,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,10,line10,major,T2 high/major,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,11,line11,minor,T4 low/minor,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,12,line12,minor,T4 low/minor,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,13,line13,minor,T4 low/minor,reviewer report
+03,docs/agent-runs/phase-03/reports/code-reviewer-05.md,14,line14,minor,T4 low/minor,reviewer report
+07,docs/agent-runs/phase-07/reports/06-code-review.md,133,L6,info,T5 info,reviewer report
+07,docs/agent-runs/phase-07/reports/06-code-review.md,135,L7,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,10,F1,high,T2 high/major,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,11,F2,medium,T3 medium,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,12,F3,medium,T3 medium,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,13,F4,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,14,F5,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,15,F6,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,16,F7,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/02-code-reviewer-step0.md,17,F8,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,10,R1,high,T2 high/major,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,11,R2,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,12,R3,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,13,R4,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,14,R5,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,15,R6,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/04-code-reviewer-step0.2.md,16,R7,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,8,F1,high,T2 high/major,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,9,F2,high,T2 high/major,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,10,F3,medium,T3 medium,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,11,F4,medium,T3 medium,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,12,F5,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,13,F6,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,14,F7,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,15,F8,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/06-code-reviewer-step0.3.md,16,F9,info,T5 info,reviewer report
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,13,line13,medium,T3 medium,reviewer report
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,14,line14,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,15,line15,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,16,line16,low,T4 low/minor,reviewer report
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,17,line17,info,T5 info,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,36,F1,high,T2 high/major,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,50,F2,medium,T3 medium,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,52,F3,medium,T3 medium,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,54,F4,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,61,F5,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,63,F6,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,65,F7,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,67,F8,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,72,F9,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,74,F10,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,76,F11,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/08-code-reviewer-phase-9-step-e-s13-independent-read-only.md,78,F12,info,T5 info,reviewer report
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,37,high-1,high,T2 high/major,reviewer report
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,65,high-2,high,T2 high/major,reviewer report
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,79,medium-3,medium,T3 medium,reviewer report
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,81,low-4,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/13-code-reviewer-phase-9-step-e-review-2-s13-a-fresh-read.md,83,low-5,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,54,B1,medium,T3 medium,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,68,N2,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,71,N3,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,72,N4,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,73,N5,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,74,N6,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,75,N7,info,T5 info,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,78,N8,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/16-code-reviewer-phase-9-step-e-review-3-s13-a-fresh-read.md,79,N9,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,65,L1,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,66,L2,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,71,L3,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,72,L4,low,T4 low/minor,reviewer report
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,73,L5,info,T5 info,reviewer report
+09,docs/agent-runs/phase-09/reports/19-code-reviewer-phase-9-step-e-review-4-s13-a-narrow-rea.md,74,I1,info,T5 info,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,40,M1,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,50,M2,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,58,M3,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,69,M4,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,75,M5,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,84,M6,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,91,L1,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,99,L2,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,104,L3,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,109,L4,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,114,L5,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/12-code-reviewer-phase-10-step-g-s13-independent-read-only-review.md,121,L6,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,28,medium-1,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,36,medium-2,medium,T3 medium,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,42,low-1,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,47,low-2,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,51,low-3,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,57,low-4,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,61,low-5,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,65,low-6,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,73,low-7,low,T4 low/minor,reviewer report
+10,docs/agent-runs/phase-10/reports/14-code-reviewer-phase-10-step-g-review-2-s13-a-fresh-independent.md,77,low-8,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,32,F-1,major,T2 high/major,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,41,F-2,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,47,F-3,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,51,F-4,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,57,F-5,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,61,F-6,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,66,F-7,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/03-code-reviewer-pass-F.md,71,F-8,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,47,E1,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,48,E2,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,49,E3,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,50,E4,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,51,E5,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,52,E6,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,53,E7,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,54,E8,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/04-code-reviewer-pass-E.md,55,E9,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,35,D-1,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,45,D-2,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,51,D-3,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,58,D-4,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,63,D-5,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,69,D-6,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/06-code-reviewer-pass-D.md,74,D-7,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,34,B1,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,44,B2,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,50,B3,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,56,B4,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,62,B5,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,71,B6,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,76,B7,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,81,B8,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,91,B9,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/07-code-reviewer-pass-B.md,97,B10,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,34,A-1,major,T2 high/major,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,35,A-2,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,36,A-3,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,37,A-4,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,38,A-5,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,39,A-6,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/08-code-reviewer-pass-A.md,40,A-7,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,28,G1-1,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,29,G1-2,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,30,G1-3,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,31,G1-4,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/16-code-reviewer-repair-review-G1.md,32,G1-5,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,34,G2-1,medium,T3 medium,reviewer report
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,35,G2-2,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,36,G2-3,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,37,G2-4,low,T4 low/minor,reviewer report
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,38,G2-5,low,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,23,IAM-1,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,30,IAM-2,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,42,IAM-3,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,52,IAM-4,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,59,IAM-5,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,67,IAM-6,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,75,IAM-7,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/05-code-reviewer-pass1-iam.md,80,IAM-8,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,33,N1,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,41,N2,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,49,N3,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,56,N4,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,63,N5,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,69,N6,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,76,N7,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,82,N8,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/06-code-reviewer-pass2-network.md,87,N9,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,34,S3-1,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,52,S3-2,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,71,S3-3,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,87,S3-4,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,94,S3-5,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,104,S3-6,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,112,S3-7,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,119,S3-8,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,125,S3-9,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,132,S3-10,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/07-code-reviewer-pass3-stateful.md,137,S3-11,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,24,P4-F1,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,37,P4-F3,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,43,P4-F4,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,47,P4-F5,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,51,P4-F6,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,54,P4-F7,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,57,P4-F8,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/08-code-reviewer-pass4-encryption-secrets.md,62,P4-F9,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,31,S6-01,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,45,S6-03,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,52,S6-04,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,59,S6-05,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,66,S6-06,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,71,S6-07,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,78,S6-08,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,83,S6-09,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,89,S6-10,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,94,S6-11,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,98,S6-12,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,103,S6-13,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/10-code-reviewer-pass6-scripts.md,106,S6-14,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,29,F1,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,39,F2,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,52,F3,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,60,F4,major,T2 high/major,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,68,F5,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,76,F6,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,82,F7,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,91,F8,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,99,F9,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/11-code-reviewer-pass7-contracts.md,105,F10,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/15-code-reviewer-rereview1-themeA-identity-network.md,52,A-R1,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/15-code-reviewer-rereview1-themeA-identity-network.md,60,A-R2,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/15-code-reviewer-rereview1-themeA-identity-network.md,81,A-R5,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/15-code-reviewer-rereview1-themeA-identity-network.md,93,A-R7,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,40,A3-1,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,49,A3-2,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,59,A3-3,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,67,A3-4,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,74,A3-5,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,80,A3-6,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/24-code-reviewer-fresh-themeA-security.md,86,A3-7,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,25,C-1,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,31,C-2,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,37,C-3,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,43,C-4,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,49,C-5,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,55,C-6,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,61,C-7,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,65,C-8,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,69,C-9,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,74,C-10,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,79,C-11,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/26-code-reviewer-fresh-themeC-cost-docs.md,83,C-12,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,18,F1,minor,T4 low/minor,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,19,F2,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,20,F3,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,21,F4,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,22,F5,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,23,F6,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,24,F7,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,25,F8,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,26,F9,info,T5 info,reviewer report
+12,docs/agent-runs/phase-12/reports/31-code-reviewer-rereview4.md,27,F10,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,8,line8,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,9,line9,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,10,line10,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,11,line11,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,14,line14,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,15,line15,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,16,line16,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,17,line17,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,18,line18,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,19,line19,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,22,line22,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,23,line23,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,24,line24,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,25,line25,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,26,line26,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,27,line27,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,8,F1,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,9,F2,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,10,F3,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,11,F4,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,12,F5,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,13,F6,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,14,F7,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,15,F8,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,16,F9,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/12-code-reviewer-theme2-services-docker.md,17,F10,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,8,F1,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,9,F2,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,10,F3,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,11,F4,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,12,F5,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,13,F6,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,14,F7,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,15,F8,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,16,F9,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,17,F10,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,18,F11,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,19,F12,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,20,F13,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,21,F14,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/13-code-reviewer-theme3-experiments-claims.md,22,F15,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,12,line12,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,15,line15,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,16,line16,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,17,line17,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,18,line18,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,21,line21,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,22,line22,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,23,line23,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,24,line24,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,25,line25,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,26,line26,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/21-code-reviewer-rereview-theme1-scripts.md,27,line27,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,11,N1,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,12,N2,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,13,N3,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,14,N4,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,15,N5,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,16,N6,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,17,N7,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/22-code-reviewer-rereview-theme2-services-build.md,18,N8,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,12,line12,major,T2 high/major,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,15,line15,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,16,line16,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,17,line17,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,18,line18,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,19,line19,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,20,line20,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,21,line21,minor,T4 low/minor,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,24,line24,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,25,line25,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,26,line26,info,T5 info,reviewer report
+13,docs/agent-runs/phase-13/reports/23-code-reviewer-rereview-theme3-experiments-claims.md,27,line27,info,T5 info,reviewer report
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,31,line31,medium,T3 medium,reviewer report
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,39,line39,medium,T3 medium,reviewer report
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,45,line45,medium,T3 medium,reviewer report
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,50,line50,low,T4 low/minor,reviewer report
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,55,line55,low,T4 low/minor,reviewer report
+14,docs/agent-runs/phase-14/reports/06-code-reviewer-review-1.md,62,line62,informational,T5 info,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,79,line79,medium,T3 medium,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,81,line81,medium,T3 medium,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,82,line82,low,T4 low/minor,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,83,line83,low,T4 low/minor,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,84,line84,info,T5 info,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,85,line85,info,T5 info,reviewer report
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,86,line86,info,T5 info,reviewer report
+01,docs/agent-runs/phase-01/review-findings.md,16,1,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+01,docs/agent-runs/phase-01/review-findings.md,17,2,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+01,docs/agent-runs/phase-01/review-findings.md,18,3,informational,T5 info,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,27,F-R1,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,29,F-R3,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,30,F-R4,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,31,F-R5,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,32,F-R6,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,40,F1,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,41,F2,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,42,F3,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,44,F5,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,45,F6,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,46,F7,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,47,F-A,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,48,F8,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,49,F9,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+04,docs/agent-runs/phase-04/review-findings.md,50,F10,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,19,F-A,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,20,F-B,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,21,F-C,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,23,F-E,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,24,F-F,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,25,F-G,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+05,docs/agent-runs/phase-05/review-findings.md,26,F-H,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,18,F2,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,21,F5,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,23,F7,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,24,F8,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,25,F9,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,26,F10,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,27,F11,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,28,F12,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,54,N1,medium,T3 medium,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,55,N2,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,57,N4,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,58,N5,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,59,N6,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,60,N7,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,61,N8,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,62,N9,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,63,N10,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,64,N11,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,65,N12,low,T4 low/minor,review-findings.md fallback (no parsed reviewer report items in this phase)
+06,docs/agent-runs/phase-06/review-findings.md,67,N14,informational,T5 info,review-findings.md fallback (no parsed reviewer report items in this phase)

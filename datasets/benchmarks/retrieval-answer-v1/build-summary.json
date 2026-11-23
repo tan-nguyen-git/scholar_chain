@@ -1,0 +1,44 @@
+{
+  "benchmark_id": "scholarchain-retrieval-answer-benchmark",
+  "benchmark_version": "1.0.0",
+  "by_expected_outcome": {
+    "ABSTAIN_NO_EVIDENCE": 4,
+    "ANSWERED": 59
+  },
+  "by_template": {
+    "BRIDGE_RESEARCHERS": 4,
+    "COAUTHORS_OF": 24,
+    "COMMUNITY_OF": 14,
+    "SHORTEST_PATH": 17,
+    "TOP_COLLABORATORS_WINDOW": 4
+  },
+  "generator": "datasets/scripts/build-retrieval-benchmark.py",
+  "generator_version": "1",
+  "identity_policy": "person = exact DBLP author name string including the DBLP homonym suffix; no entity resolution",
+  "input_cohort": "datasets/scale-cohorts/dblp-2026-11-01/dblp-10000.jsonl.gz",
+  "input_cohort_sha256": "9fd61f95ddc2b15c0504b4eef5ecab8cbf1a935f43f36785449e0f386c5438f1",
+  "question_count": 63,
+  "review_fraction_target": 0.1,
+  "review_sample_count": 7,
+  "seed": 20261123,
+  "window_graph_stats": {
+    "all": {
+      "coauthor_edges": 33016,
+      "components": 4440,
+      "largest_component": 625,
+      "researchers": 19106
+    },
+    "range-2015-2018": {
+      "coauthor_edges": 9376,
+      "components": 1607,
+      "largest_component": 128,
+      "researchers": 6093
+    },
+    "yearly-2014": {
+      "coauthor_edges": 2360,
+      "components": 580,
+      "largest_component": 27,
+      "researchers": 1882
+    }
+  }
+}

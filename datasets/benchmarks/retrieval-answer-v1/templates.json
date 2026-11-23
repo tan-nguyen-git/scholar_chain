@@ -1,0 +1,22 @@
+{
+  "BRIDGE_RESEARCHERS": {
+    "rule": "R4: articulation points of the window graph; value = researchers cut off from the largest remaining piece of the component; top 10 with ties included; graded by value tier.",
+    "text": "Which researchers act as bridges that connect otherwise separate groups {window}?"
+  },
+  "COAUTHORS_OF": {
+    "rule": "R1: coauthors = distinct persons sharing at least one work with X in the window. Binary relevant = coauthors. Graded = min(joint works, 3). Relevant works = X's works in the window. Abstain variant R1-abstain: X has no work in the window.",
+    "text": "Who are the coauthors of {X} {window}?"
+  },
+  "COMMUNITY_OF": {
+    "rule": "R3: deterministic asynchronous weighted label propagation (sorted node order, ties to smallest label, at most 50 sweeps); only communities of 3 to 40 members are asked. Relevant = other members; graded 2 if a direct coauthor.",
+    "text": "Which researchers are in the same collaboration community as {X} {window}?"
+  },
+  "SHORTEST_PATH": {
+    "rule": "R2: unweighted BFS on the window coauthor graph; Y is chosen at the target hop distance 2..6 (cycled, capped at the farthest reachable) from X inside the largest component. Answer = hop count and up to 20 shortest paths. Relevant = intermediates on any shortest path, graded 2 if on all.",
+    "text": "What is the shortest collaboration path between {X} and {Y} {window}?"
+  },
+  "TOP_COLLABORATORS_WINDOW": {
+    "rule": "R5: rank by distinct coauthor count in the window; top 10 with ties included; graded by competition-rank tier.",
+    "text": "Which researchers had the most distinct coauthors {window}?"
+  }
+}

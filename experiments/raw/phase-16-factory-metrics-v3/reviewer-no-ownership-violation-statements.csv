@@ -1,0 +1,7 @@
+phase,source,line,text
+02,docs/agent-runs/phase-02/reports/code-reviewer-01.md,121,"- Glob finds no files under modules/** or tests/**, so I found no file-level ownership violation. Empty directories are not tracked by git."
+07,docs/agent-runs/phase-07/reports/06-code-review.md,162,"- No ownership violation was found. No hook, settings or constitutional file is in the change set."
+08,docs/agent-runs/phase-08/reports/07-code-reviewer-step0.4.md,17,"5. INFO. No floor invariant weakened relative to 0.3; no ownership violation; no behaviour change, so no new tests."
+11,docs/agent-runs/phase-11/reports/17-code-reviewer-repair-review-G2.md,40,No CRITICAL or MAJOR findings. No ownership violations.
+13,docs/agent-runs/phase-13/reports/11-code-reviewer-theme1-scripts.md,5,VERDICT: REJECT (REQUEST_CHANGES): M1 `archive-evidence.sh` fails with exit 6 on the phase's own evidence; M2 the spec's image-digest record is missing and `pac
+14,docs/agent-runs/phase-14/reports/11-code-reviewer-review-2.md,85,"6. INFO, ownership: both files are under reports/deployments/, which is owned by deploy-engineer. I saw no ownership violation. I did not diff the commits, so I"

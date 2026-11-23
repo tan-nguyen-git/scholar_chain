@@ -1,0 +1,9 @@
+[info] welcome to sbt 1.13.0 (Homebrew Java 17.0.20.1)
+[info] loading settings for project scholar_chain-build from plugins.sbt...
+[info] loading project definition from /Users/roserobot456/Projects/scholar_chain/project
+[info] loading settings for project root from build.sbt...
+[info] set current project to scholarchain (in build file:/Users/roserobot456/Projects/scholar_chain/)
+[info] running scholarchain.entityresolution.ResolveMain cohort=datasets/scale-cohorts/dblp-2026-11-01/dblp-50000.jsonl.gz samples=datasets/samples adjudication=stub-abstain out=target/phase16-er-gold-v2/er-researcher-v1 run=run-16e60000-0002-4000-8000-000000000002 decided=2026-11-23T12:00:00Z code=2f268b0f56ac8793e43b9bd01a19c5d90d0208ef
+wrote decisions to target/phase16-er-gold-v2/er-researcher-v1
+[success] Total time: 594 s (0:09:54.0), completed Nov 23, 2026, 3:30:23 PM
+EXIT=0

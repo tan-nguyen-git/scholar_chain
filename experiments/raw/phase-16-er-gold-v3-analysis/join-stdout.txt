@@ -1,0 +1,141 @@
+{
+  "labelledRowsEvaluationSplit": 168,
+  "overall": {
+    "cannotDetermine": 3,
+    "cells": {
+      "DIFFERENT/CONFLICT": 1,
+      "DIFFERENT/REJECTED": 42,
+      "DIFFERENT/UNRESOLVED": 48,
+      "SAME/ACCEPTED": 59,
+      "SAME/CONFLICT": 14,
+      "SAME/UNRESOLVED": 1
+    },
+    "conflictRate": 0.0909,
+    "coverage": 0.6121,
+    "f1": 0.8872,
+    "fn": 15,
+    "fp": 0,
+    "n": 165,
+    "precision": 1.0,
+    "precisionCI95": [
+      0.9394,
+      1.0
+    ],
+    "recall": 0.7973,
+    "recallCI95": [
+      0.6878,
+      0.8819
+    ],
+    "rows": 168,
+    "tn": 42,
+    "tp": 59,
+    "unresolvedRate": 0.297
+  },
+  "reproducesEvaluatorOverallCells": true,
+  "suffixDependent_0": {
+    "cannotDetermine": 3,
+    "cells": {
+      "DIFFERENT/CONFLICT": 1,
+      "DIFFERENT/REJECTED": 26,
+      "DIFFERENT/UNRESOLVED": 48,
+      "SAME/ACCEPTED": 43,
+      "SAME/CONFLICT": 14,
+      "SAME/UNRESOLVED": 1
+    },
+    "conflictRate": 0.1128,
+    "coverage": 0.5188,
+    "f1": 0.8515,
+    "fn": 15,
+    "fp": 0,
+    "n": 133,
+    "precision": 1.0,
+    "precisionCI95": [
+      0.9178,
+      1.0
+    ],
+    "recall": 0.7414,
+    "recallCI95": [
+      0.6096,
+      0.8474
+    ],
+    "rows": 136,
+    "tn": 26,
+    "tp": 43,
+    "unresolvedRate": 0.3684
+  },
+  "suffixDependent_1": {
+    "cannotDetermine": 0,
+    "cells": {
+      "DIFFERENT/REJECTED": 16,
+      "SAME/ACCEPTED": 16
+    },
+    "conflictRate": 0.0,
+    "coverage": 1.0,
+    "f1": 1.0,
+    "fn": 0,
+    "fp": 0,
+    "n": 32,
+    "precision": 1.0,
+    "precisionCI95": [
+      0.7941,
+      1.0
+    ],
+    "recall": 1.0,
+    "recallCI95": [
+      0.7941,
+      1.0
+    ],
+    "rows": 32,
+    "tn": 16,
+    "tp": 16,
+    "unresolvedRate": 0.0
+  },
+  "suffixDependent_1_byCell": {
+    "BOTH_SUF_EQ": {
+      "cannotDetermine": 0,
+      "cells": {
+        "SAME/ACCEPTED": 16
+      },
+      "conflictRate": 0.0,
+      "coverage": 1.0,
+      "f1": 1.0,
+      "fn": 0,
+      "fp": 0,
+      "n": 16,
+      "precision": 1.0,
+      "precisionCI95": [
+        0.7941,
+        1.0
+      ],
+      "recall": 1.0,
+      "recallCI95": [
+        0.7941,
+        1.0
+      ],
+      "rows": 16,
+      "tn": 0,
+      "tp": 16,
+      "unresolvedRate": 0.0
+    },
+    "BOTH_SUF_SAMEBASE_DIFFNUM": {
+      "cannotDetermine": 0,
+      "cells": {
+        "DIFFERENT/REJECTED": 16
+      },
+      "conflictRate": 0.0,
+      "coverage": 1.0,
+      "f1": null,
+      "fn": 0,
+      "fp": 0,
+      "n": 16,
+      "precision": null,
+      "precisionCI95": null,
+      "recall": null,
+      "recallCI95": null,
+      "rows": 16,
+      "tn": 16,
+      "tp": 0,
+      "unresolvedRate": 0.0
+    }
+  }
+}

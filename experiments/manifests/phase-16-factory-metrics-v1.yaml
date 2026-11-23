@@ -1,0 +1,65 @@
+manifest_version: 1
+experiment_id: scholarchain-phase-16-factory-metrics-v1
+spec_experiment: Phase 16 evaluation group 6 (agentic software factory), spec lines 2113-2121
+status: authored_by_experiment_engineer_approval_per_work_order
+owner: experiment-engineer
+human_approval_required: true
+execution_scope: local_only
+data_class: repository_records_not_scholarly_data
+approval_basis: >-
+  docs/agent-runs/phase-16/work-order.md decision 1 (human chose the orchestrator's recommended defaults on 2026-11-23: groups 1, 2, 6, 7 offline
+  on existing data). That is the orchestrator's reading of the human's reply, relayed in the work order, not a separate sign-off of this file.
+  The human approves this manifest by confirming the work order.
+question: >-
+  What do the committed records under docs/agent-runs/phase-00 to phase-15 and the git log show about first-pass acceptance by agent, BLOCKED-ON events,
+  ownership violations caught, reviewer findings and severity, repair iterations per phase, manual interventions, hooks or tests that prevented an unsafe
+  action, and agent artifacts that needed substantial human rewrite?
+hypothesis: >-
+  H1: the records are uniform enough to count most items mechanically. H2: the records do not support a true first-pass acceptance rate by agent, because
+  no per-agent acceptance record exists (self-reported STATUS is the only per-agent field). H3: hook blocks recorded in the phases are mostly text-match
+  false positives, not prevented unsafe actions. These are predictions, not assumed true. A failed prediction is a result and is reported.
+variables:
+  independent: none (a descriptive count over a fixed record set)
+  fixed: the record set at the production commit below, the counting rules in the collection script and the curated annotation file
+input:
+  snapshot: >-
+    docs/agent-runs/phase-00 to phase-15 (all files named by the script globs), docs/agents.md, docs/agent-runs/provenance-ledger.md, and git log,
+    as committed at the production commit. The collection script lists every parsed file in reports.csv.
+  seed: not applicable (no randomness)
+  collection_script: experiments/analysis/phase-16-factory-metrics.py
+  curated_annotations: experiments/analysis/phase-16-factory-annotations.json
+metrics:
+  primary:
+    - reports by agent and self-reported STATUS (reports.csv)
+    - first-report STATUS proxy by agent and (phase, agent) group
+    - BLOCKED-ON and FAILED report STATUS counts by phase and agent
+    - reviewer findings per phase by severity tier (review-items.csv), reviewer verdicts
+    - repair indicators per phase (per-phase.csv)
+    - hook events (curated, unique, classified) versus hook-string occurrences
+    - manual interventions and takeovers (curated, quote-verified)
+  uncertainty: counting-rule sensitivity is stated per table; no sampling is involved
+stopping_rule:
+  - Run the collection script once into a new directory experiments/raw/phase-16-factory-metrics-v1/. The script refuses a non-empty directory.
+  - If any curated annotation quote is not found in its source, report it and correct the annotation, then rerun into a new directory (v2), keeping the failed v1 directory.
+  - Stop after the run and checksum. No cloud call, no sbt, no edits to docs/agent-runs.
+cost_limit_usd: 0
+cost_limit_basis: local file reads and git log only; no cloud, no model API use.
+production_commit:
+  sha: 2f268b0f56ac8793e43b9bd01a19c5d90d0208ef
+  sbt_check: >-
+    RELAYED from git log, not rerun here: commit c7e5dc2 subject says "final full check exit 0". This experiment executes no production code, so the check
+    is recorded for the commit only.
+  working_tree_note: >-
+    The tree at run time holds uncommitted Phase 16 files from other owners (datasets/**, docs/agent-runs/phase-16/). None is an input to this experiment.
+    The inputs under docs/agent-runs/phase-00 to phase-15 and docs/agents.md are unmodified against HEAD (checked with git status before the run).
+deviation_notes:
+  - date: 2026-11-23
+    author: experiment-engineer
+    note: >-
+      Two parser reruns (v2, then v3) were made after the v1 results had been inspected. This is outside the stopping rule above, which allowed a rerun
+      only when a curated annotation quote was missing from its source. The reruns fixed parser defects (finding-id patterns, reviewer file-name aliases),
+      not annotation quotes. The v1 and v2 directories are kept but are not reproducible, because the script was overwritten in place for each rerun.
+      Only v3 is reproducible from the committed script. v3 is the run used in the report. The raw directory v3 is unchanged by this note.
+    approval: >-
+      RELAYED human chat reply "Yes, new hash ok" (2026-11-23), recorded in docs/agent-runs/phase-16/work-order.md item 5. The earlier confirmation
+      of the manifest hash 408b39dd37a77bedb0f9ce83cff3e5c8d48f56655e1c19f1855b72f7c255ae58 lapses for the new hash and must be renewed by the human.

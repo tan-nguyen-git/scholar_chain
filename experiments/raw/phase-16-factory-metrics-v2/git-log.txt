@@ -1,0 +1,78 @@
+2f268b0|2026-11-23|tan-nguyen-git|phase-15: human decision (ratified 2026-11-23), commit record, cost ledger reading 2026-11-23
+c7e5dc2|2026-11-22|tan-nguyen-git|phase-15: tfsec ignore comments (3 findings), docs/agents.md section 8 and 14 notes dated 2026-11-21, final full check exit 0
+b750cc2|2026-11-20|tan-nguyen-git|phase-15: concurrent-jobs elasticity window (design C): results, raw evidence, equality check, docs
+7912187|2026-11-20|tan-nguyen-git|phase-15: concurrent-jobs elasticity window: plan, manifest, capture scripts, step concurrency variable
+7e4b6f4|2026-11-19|tan-nguyen-git|phase-15: ratified correction of docs/agents.md section 8 and 14 (retracted EMR observation, run-bounded-pipeline.sh hash, observed hook false positives)
+b3a79d6|2026-11-19|tan-nguyen-git|phase-15: scaled elasticity window results (no scale-out), final evidence and equality check, docs updated
+fb1a5ec|2026-11-19|tan-nguyen-git|phase-15: raw evidence of the scaled elasticity window (cluster, step, instances, scaling policy, YARN metrics)
+c6a431d|2026-11-19|tan-nguyen-git|phase-15: Stage 0 smoke results and archive, elasticity plan, scaled-window spec and manifest, EMR docs
+a6cc5fb|2026-11-19|tan-nguyen-git|phase-15: bound Spark plan growth (lineage cuts in path search and run-level frames), plan-size tests, exp-b 10k spec rev 3, manifest pin and notes
+3610f6d|2026-11-19|tan-nguyen-git|phase-15: exp-b 10k spec with a 4g driver and broadcast joins off; manifest pin and revision notes
+b12d8bd|2026-11-19|tan-nguyen-git|phase-15: server access logging on the EMR log bucket (diagnosis of the log push)
+9922cab|2026-11-19|tan-nguyen-git|phase-15: separate EMR log bucket (curated bucket policy may reject the log pusher)
+17dc04f|2026-11-19|tan-nguyen-git|phase-15: bounded pipeline baseline check uses list-instances (list-instance-groups does not exist)
+fb15fac|2026-11-19|tan-nguyen-git|phase-15: managed scaling policy only when max exceeds min (EMR rejects max equal to min)
+47ed898|2026-11-19|tan-nguyen-git|phase-15: egress rules for the EMR-managed security groups (cluster rejected: no egress rule)
+562af11|2026-11-19|tan-nguyen-git|docs: EMR record updated to the root cause (cluster managed-policy tag), strongly supported
+cb7769c|2026-11-19|tan-nguyen-git|phase-15: EMR cluster carries the managed-policy tag (root cause of the launch failures)
+807cdd5|2026-11-19|tan-nguyen-git|docs: EMR elasticity attempt record (2026-11-19), cause not established
+27e1c2b|2026-11-19|tan-nguyen-git|phase-15: exp-c local scalability manifest revision 2 (decisions, pins, fixed run ids)
+a5148c5|2026-11-19|tan-nguyen-git|phase-15: local scalability experiment design (exp-c), authored, not approved, not run
+4cbc2a6|2026-11-19|tan-nguyen-git|phase-15: EMR service role may call route53profiles:ListProfileAssociations (read-only)
+1ea38ea|2026-11-19|tan-nguyen-git|phase-15: EMR service role may call ec2:DescribePrefixLists (read-only)
+d948732|2026-11-19|tan-nguyen-git|phase-15: tag the VPC for the EMR managed policy (EMR service creates emr-service-vpce)
+714908c|2026-11-19|tan-nguyen-git|phase-15: spark cluster applications default to Spark (Hadoop rejected by emr-spark-8.1.0)
+4cd8c63|2026-11-19|tan-nguyen-git|phase-15: elasticity manifest pins and Stage 0 smoke runbook (not approved, not run)
+3d8269c|2026-11-19|tan-nguyen-git|phase-15: EMR AWS-owned S3 allow-list for private subnets, spec code= filled
+a4d6099|2026-11-18|tan-nguyen-git|phase-15: review fixes (error detail, storage 403 tie-in, price label), manifest and doc corrections
+0feb5ae|2026-11-18|tan-nguyen-git|phase-15: elasticity plan, manifest and spark specs, emulator docs, doc pass
+222e17a|2026-11-18|tan-nguyen-git|phase-15: answer-synthesis prompt 1.2.0 and a human-run synthesis diagnostic
+9d11fbb|2026-11-18|tan-nguyen-git|phase-15: planner prompt 1.1.0 and a human-run reply-shape diagnostic
+f963eef|2026-11-18|tan-nguyen-git|phase-15: semantic retrieval wiring, export-in-image service, emulator endpoint
+8326c05|2026-11-16|tan-nguyen-git|phase-15: real-data local pipeline, hosted provider adapters, graph read templates
+ef5908e|2026-11-16|tan-nguyen-git|phase-15: EMR managed scaling for the spark cluster, 1-core default
+ca79d89|2026-11-16|tan-nguyen-git|phase-14: record human rulings, ratified scope and ECR confirmation
+a27ebd8|2026-11-16|tan-nguyen-git|phase-14: assemble run record, add phase-15 prompt
+be4bfb3|2026-11-16|tan-nguyen-git|phase-14: supersede stale open items, record recommendation text
+50c94ec|2026-11-16|tan-nguyen-git|phase-14: record human decisions on open items
+be59013|2026-11-16|tan-nguyen-git|phase-14: record admin-profile drift check, one task definition replace
+89b1ea5|2026-11-16|tan-nguyen-git|phase-14: record failed post-apply drift check and open items
+b4412d8|2026-11-16|tan-nguyen-git|phase-14: amend deployment records after independent review
+024db90|2026-11-16|tan-nguyen-git|phase-14: record second plan, apply verification and image release for course environment
+b0107b5|2026-11-16|tan-nguyen-git|phase-14: record plan run for course environment (135 add, 0 change, 0 destroy, not applied)
+b338593|2026-11-15|tan-nguyen-git|docs: ratify script registry and course environment (Phase 14 prerequisite)
+46a3669|2026-11-15|tan-nguyen-git|phase-13: tfsec triage, D7 provenance note
+d9e592a|2026-11-15|tan-nguyen-git|phase-13: record D8 reviews and closing notes
+dc1e27f|2026-11-13|tan-nguyen-git|phase-13: record commit hash
+d45d61c|2026-11-13|tan-nguyen-git|phase-13: offline build, packaging, smoke and experiment automation
+29f010a|2026-11-13|tan-nguyen-git|docs: Phase 13 work order
+719e56a|2026-11-13|tan-nguyen-git|phase-12: record commit hash
+c6654d3|2026-11-13|tan-nguyen-git|phase-12: offline Terraform infrastructure and operational scripts
+d2a5f8c|2026-11-11|tan-nguyen-git|phase-11: record commit hash
+7e07e10|2026-11-11|tan-nguyen-git|phase-11: adversarial tests, repairs and full repository review
+5a6f4cc|2026-11-11|tan-nguyen-git|docs: root README, spec-named agent-run evidence, Phase 11 prompt
+f55d39d|2026-11-11|tan-nguyen-git|phase-10: record commit hash
+52eaa35|2026-11-11|tan-nguyen-git|phase-10: RESTful microservices over the runtime
+c160087|2026-11-11|tan-nguyen-git|phase-09: finalize report; add phase-10 work order and blank decision form
+d6c66b3|2026-11-11|tan-nguyen-git|phase-09: record human approval of the benchmark suites
+a53f965|2026-11-11|tan-nguyen-git|phase-09: record commit hash
+4038ed1|2026-11-11|tan-nguyen-git|phase-09: runtime collaboration-analysis agents
+286d3f5|2026-11-10|tan-nguyen-git|phase-08: record commit hash
+5bce742|2026-11-10|tan-nguyen-git|phase-08: embedding generation and vector index population
+b257fda|2026-11-10|tan-nguyen-git|phase-08 step 0: ratified guard, stop-hook and operating-rule changes
+8d908b1|2026-11-10|tan-nguyen-git|phase-07: record commit hash
+806b679|2026-11-10|tan-nguyen-git|phase-07: storage adapters and loading
+ebf885d|2026-11-06|tan-nguyen-git|phase-06: record commit hash
+106dfe4|2026-11-06|tan-nguyen-git|phase-06: temporal coauthorship graph and Spark analytics
+ac129cb|2026-11-05|tan-nguyen-git|phase-05: record commit hash
+8a92caa|2026-11-05|tan-nguyen-git|phase-05: entity resolution policy, features, adjudication port, review queue, Hadoop blocking and candidate join
+8ba50e6|2026-11-05|tan-nguyen-git|phase 4 human decision fix
+587f0dd|2026-11-05|tan-nguyen-git|phase-04: record commit hash
+b15f3f5|2026-11-05|tan-nguyen-git|phase-04: Hadoop MapReduce ingestion, identifier join, team and pair expansion, Spark export
+f45ea43|2026-11-04|tan-nguyen-git|phase-03: record human decision and commit hash
+67f0556|2026-11-04|tan-nguyen-git|phase-03: contracts, configuration, dataset manifests
+eaeebe8|2026-10-13|tan-nguyen-git|phase-02: record commit hash
+4f89346|2026-10-13|tan-nguyen-git|done with phase 2 all gate passed
+bdfa81f|2026-10-13|tan-nguyen-git|fix report for phase 00 and 01, running probe for phase 01
+6f9eb78|2026-10-09|tan-nguyen-git|phase-01 factory-engineer: ScholarChain agent system (incl. phase-00 record)
+eceeca4|2026-10-09|tan-nguyen-git|phase-00 factory-engineer: add seed agent

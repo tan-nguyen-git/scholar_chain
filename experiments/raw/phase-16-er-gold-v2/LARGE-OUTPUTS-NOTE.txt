@@ -1,0 +1,9 @@
+v2 RUN (2026-11-23). Resolver COMPLETED under -J-Xmx8g (log: "wrote decisions to ...", no OutOfMemoryError, run-summary.json present, cluster-assignments non-empty). EvalMain FAILED under -J-Xmx12g with java.lang.OutOfMemoryError (sbt printed [success] and EXIT=0, false). No evaluation-report.json. One attempt only, stopped.
+Resolver outputs NOT copied here (size), kept in target/phase16-er-gold-v2/er-researcher-v1/ (gitignored). sha256 computed with shasum -a 256 after the run:
+  9a3e60476794e8401b4a5a217195574ec05001e32a5039fb41963083e8d2a7b3  decisions.jsonl   7533598665 bytes, 4911307 lines
+  4a53e37a2a0846221eae4b4cf328c762c3796afec4f22f12025b2211a837c330  cluster-assignments.jsonl   144613396 bytes, 195026 lines
+  a043dc93a86d42d8abff9b15a09c2e898db918fb6a3632c0f49ae5645ca4d3c9  oversize-blocks.jsonl   78184 bytes
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  exact-identifier-groups-over-cap.jsonl   0 bytes
+  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  input-rejects.jsonl   0 bytes
+  2aa61d4ef5df83e334653e99ce268443aeb36f15e1a6deb552eccb72185e2063  run-summary.json   (copy here as resolver-run-summary.json)
+Written by experiment-engineer after the run, from those observations.

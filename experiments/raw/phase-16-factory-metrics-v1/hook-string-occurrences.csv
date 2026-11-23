@@ -1,0 +1,8 @@
+rule,occurrences,files
+D1-terraform-apply-destroy,8,6
+D2-force-push,1,1
+D4-recursive-delete,2,2
+D6-destructive-aws,1,1
+D8-constitution-bash-write,17,14
+D9-scripts-bash-write,7,7
+S1-secret-read,3,3
