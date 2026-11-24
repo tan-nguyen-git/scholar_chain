@@ -9,7 +9,7 @@
 | Group 1, first two attempts | v1 and v2 ran out of memory while sbt printed `[success]` and the log showed `EXIT=0`. Kept as superseded results. v3 filters decisions to the 168 labelled pairs (human-approved). Equivalence of filtered and full evaluation is argued, not tested. |
 | Full check | First `scripts/check.sh` failed (exit 5) on `ServiceRequiredCasesSpec` case 7, an intermittent test. Fixed test-side (poll the store). Second `scripts/check.sh` exit 0. Rule 1 of section 16 holds: one retry, no third run. |
 | Reviews | Four code-reviewer passes. Findings repaired by their owners. |
-| Commit | `ecbbedb`, 120 files, 14117 insertions, 6 deletions. Branch phase-13, local only. Working tree clean after the commit. |
+| Commit | `ecbbedb` (work), 120 files, 14117 insertions, 6 deletions; `c5d9437` (this record and `commit.md`). Branch phase-13, local only, never pushed. See `commit.md`. |
 | Spend | USD 0 per the orchestrator brief, NOT ledger-confirmed. Dry-run records show `cloudCalls: 0`; no Phase 16 row exists in `docs/agent-runs/phase-15/cost-ledger.md`. No live API calls were made. |
 
 ## Decisions taken in chat (RELAYED from the human, 2026-11-23)
@@ -45,4 +45,4 @@ Human architect's ratification: Approved
 
 Date: Nov 23, 2026
 
-Ratified scope: commit `ecbbedb`, the Phase 16 evaluation report and measured results for groups 1, 2, 6 and 7, and the benchmark `retrieval-answer-v1`. The pending items above stay open.
+Ratified scope: commits `ecbbedb` and `c5d9437`, the Phase 16 evaluation report and measured results for groups 1, 2, 6 and 7, and the benchmark `retrieval-answer-v1`. The pending items above stay open.
