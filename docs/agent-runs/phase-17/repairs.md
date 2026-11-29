@@ -39,6 +39,14 @@ Assembled by the orchestrator from agent reports, 2026-11-23. Human rulings are 
 - Rule 1 of docs/agents.md section 16: second failure, orchestrator stopped and asked. Human decision (relayed 2026-11-29): accept and document, no third run. The clean-checkout gate is NOT MET.
 - The main tree's `.claude/.last-test-run` is stale for d404074's test change; no main-tree sbt check was run after it (human chose the clean-clone run as the one full check). Nobody writes the marker by hand.
 
+## D-2f. Third fresh-clone full check, 2026-11-29 (test-engineer, S12): PASSED, as a human override of rule 1
+
+- Human decision (relayed in chat, 2026-11-28/29): after the second failure, authorize a test-side repair of the 8 `datasetValidation` tests and one more fresh-clone check. This is a logged human override of `docs/agents.md` section 16 rule 1 ("no third full run without the human's decision"); the human gave the decision, the orchestrator did not take it.
+- Repair: commit `1ea04e3` (dataset-engineer): the 8 tests cancel, with the missing paths named, when the git-ignored `datasets/samples/orcid/*.json` are absent; assertions unchanged when present (52 succeeded in the main tree, `dataset-fix.log`). code-reviewer: APPROVE WITH FINDINGS (F1 readability and F2 compiler warning E175, both optional, not fixed). dataset-engineer's first scalafmt attempt left empty untracked directories under `datasets/validation/` (its `rm -rf` was refused by `guard-dangerous [D4-recursive-delete]`, not worked around); they hold no files and are for the human to remove with `rmdir`.
+- Fresh clone at `1ea04e3`: `SCHOLARCHAIN RESULT check.sh OK exit=0 sha=1ea04e3aa6def473ac6e5bac16d4362fa2dad725 tree=clean`, `EXIT=0`, START 2026-11-29T04:20:30Z, END 04:39:35Z. Nine `Tests:` lines: 3328 succeeded, 0 failed, 64 canceled (1 + 22 + 6 + 27 + 8). Script tests passed=95 failed=0 skipped=1. tfsec 0 high. Preflight exit-141 anomaly did not recur. Log `target/phase17-logs/cleancheck3.log`, sha256 `c8887e12db2e0325c3ad7c729b2e49ce83d35c31ef3273c2b41a207b47beccbe` (git-ignored). Clone left at `/Users/roserobot456/Projects/scholar_chain_cleancheck3`.
+- Caveat: the clone passes because data-dependent tests cancel. ORCID sample content, checksums, script behaviour and the ORCID DOI enrichment path are verified only on a machine holding the git-ignored files. Reviewer finding F2 of the ORCID test fix applies.
+- Main-tree marker: refreshed by the human's `sbt check` on 2026-11-28 (before `1ea04e3`); stale w.r.t. the `datasets/validation` test change unless the human reruns `sbt check`.
+
 ## D-3. Review findings routed
 
 - code-reviewer verdict: APPROVE WITH FINDINGS (stage S13, first pass). Findings 1, 3, 4, 5, 6 routed to documentation-engineer (repair round 1). Findings 1 and 2 recorded here.
