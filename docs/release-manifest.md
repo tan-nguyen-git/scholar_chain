@@ -2,7 +2,7 @@
 
 Stage S19, documentation-engineer, 2026-11-23, Phase 17. Placed under `docs/` by human decision 1 ([work order](agent-runs/phase-17/work-order.md)); the spec path would be `reports/`.
 
-This manifest is a record, not a release approval. It describes a working tree that is NOT a release: branch `phase-13`, HEAD `7c7e0b5b59b93519def624a00c9556a135b1b7b4` (observed with `git rev-parse HEAD`), no git tag (`git tag` printed nothing, re-observed 2026-11-28), and, at the time of writing, uncommitted Phase 17 documents. Update 2026-11-28: they were committed as `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (section 1). The wording of this file below that still says HEAD `7c7e0b5` describes the state of 2026-11-23.
+This manifest is a record, not a release approval. It describes a working tree that is NOT a release: branch `phase-13`, HEAD `7c7e0b5b59b93519def624a00c9556a135b1b7b4` (observed with `git rev-parse HEAD`), no git tag (`git tag` printed nothing, re-observed 2026-11-28), and, at the time of writing, uncommitted Phase 17 documents. Update 2026-11-28: they were committed as `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (section 1). The wording of this file below that still says HEAD `7c7e0b5` describes the state of 2026-11-23. Update 2026-11-29: HEAD is now `d4040740d0c3ee084a7c2b0541c70c29c454298a` (a test fix). Two clean-clone full checks FAILED; the human accepted and documented that (section 12). Gate `sbt clean check` from a clean checkout: NOT MET.
 
 Status words: OBSERVED (I ran the command or read the file on 2026-11-23, output quoted), RECORDED (quoted from a committed or on-disk record I read; I did not re-measure), RELAYED (reported by the human or the orchestrator, not seen by an agent), UNVERIFIED (nobody in the record observed it), NOT AVAILABLE (no value exists, reason given). Nothing is invented. No account number, token, or secret value appears here.
 
@@ -16,9 +16,11 @@ Status words: OBSERVED (I ran the command or read the file on 2026-11-23, output
 | Documentation and review commit (includes the Phase 17 files) | `8589c15528a2d759dfa1d5fd22b6d4583d286c32`, subject "phase-17: final documentation, release manifest, review records" | `git rev-parse 8589c15` and `git log -1 --format='%H %s'`, 2026-11-28 | OBSERVED. It is a documentation commit, not an approved release |
 | Parent-side comparison | `7c7e0b5` to `8589c15` changes only `README.md` and `docs/**` | `git diff --stat 7c7e0b5 8589c15` listed 14 files: `README.md`, `docs/agent-runs/phase-17/repairs.md`, `docs/agent-runs/phase-17/work-order.md`, `docs/api-reference.md`, `docs/architecture.md`, `docs/data-lineage.md`, `docs/deliverable-index.md`, `docs/demo-script.md`, `docs/evaluation.md`, `docs/final-report.md`, `docs/release-manifest.md`, `docs/runbook.md`, `docs/service-limits.md`, `docs/threat-model.md` (2263 insertions, 422 deletions). Every path is `README.md` or under `docs/`; no code, script, build, infra or prompt file differs | OBSERVED |
 | Tree state during the Phase 17 full check | the check ran on HEAD `7c7e0b5` plus the then-uncommitted Phase 17 documents (`tree=dirty`) | `tree=dirty` in the check result line (section 8) | RELAYED (test-engineer report) |
-| Later commit | A later commit will add the human decision and commit records (`docs/agent-runs/phase-17/human-decision.md` is untracked at 2026-11-28) and the edits of this closing step | git status snapshot | OBSERVED (untracked file), the later commit is not yet made |
+| Manifest SHA, status refresh and human decision draft commit | `7c3b067ec87a5d953b2e0bbf559f062022ccb928`, subject "phase-17: release manifest SHA, status refresh, human decision draft" | `git log --format='%H %s'` and `git diff --stat 8589c15 7c3b067`, 2026-11-28: 5 files (`README.md`, `docs/agent-runs/phase-17/human-decision.md`, `docs/deliverable-index.md`, `docs/final-report.md`, `docs/release-manifest.md`), documentation only | OBSERVED. First clean-clone check ran on this commit (section 12) |
+| Test fix commit | `d4040740d0c3ee084a7c2b0541c70c29c454298a`, subject "phase-17: cancel ORCID bounded enrichment test when ignored samples are absent" | `git diff --stat 7c3b067 d404074`, 2026-11-28: 1 file, `BoundedDoiEnrichmentIntegrationSpec.scala`, 17 insertions. This is a TEST change, not a docs-only change | OBSERVED. Reviewed APPROVE WITH FINDINGS (RELAYED). Second clean-clone check ran on this commit (section 12) |
+| Later commit | The edits of this closing step (clean-checkout documentation) are uncommitted at the time of writing; the human decides the commit | git status snapshot | OBSERVED (`docs/agent-runs/phase-17/repairs.md` modified, uncommitted) |
 
-The release commit proper is not decided: the human has not tagged anything, and the later commit above is not yet made. The check result line names `7c7e0b5`, not `8589c15`; the equivalence of code between them rests on the docs-only diff above (the check did not run on `8589c15`).
+The release commit proper is not decided: the human has not tagged anything. The dirty-tree check result line names `7c7e0b5`, not `8589c15`, `7c3b067` or `d404074`. The equivalence of code between `7c7e0b5` and `7c3b067` rests on the docs-only diffs above. `d404074` changed a test file, after the only green full check, and no green full check exists on it (section 12). So the one green full check does NOT cover the current HEAD `d404074`.
 
 ## 2. Image digests
 
@@ -125,8 +127,8 @@ All values below are the observed output of the Phase 17 full check, reported by
 - tfsec: 0 high, 17 non-high findings; all 11 JSON files and the summary agree. The earlier "3 versus 1" discrepancy (`docs/agents.md` section 14) was not reproduced; the explanation by the ignore comments of commit `c7e5dc2` is INFERRED.
 - Log `target/phase17-logs/check.log` sha256 `67ed6e80ada8ed87d09f9106cc4cb64fa697b1819ec7048710aede06bb37def0` (I recomputed it with `shasum -a 256` and got the same value, OBSERVED). The log is git-ignored and absent on a clone.
 - `.claude/.last-test-run` (OBSERVED with `cat`): `utc=2026-11-24T03:09:43Z`, `sbt.version=1.13.0`, `scala.version=3.3.7`, `java.version=17.0.20.1`, projects `core,hadoop,entityResolution,sparkAnalytics,storage,rag,services,crossModuleTests,datasetValidation`.
-- Not run: `sbt clean check` from a clean checkout. The tree was dirty.
-- Clean-checkout check: PENDING (being run by test-engineer in a fresh clone at the next commit). No result is claimed here.
+- This dirty-tree run is the only green full check. It covers `7c7e0b5` plus uncommitted documents. Tests changed afterwards at `d404074`. The 3388 count is reproducible only on a machine that holds git-ignored sample data (section 12). It is NOT the result of a clean checkout.
+- Clean-checkout checks: two were run on 2026-11-29 (UTC) and both FAILED. See section 12. `.claude/.last-test-run` of the main tree is stale with respect to the test change of `d404074`: no sbt check ran in the main tree after it (RELAYED by test-engineer; the human can run `sbt check`).
 - Disclosed anomaly in the gate logs (OBSERVED by reading the files, cause INFERRED). `target/phase17-logs/check-gates/1-tool-versions.log` lines 6 to 8 read: `SCHOLARCHAIN STEP 1/9 preflight FAIL (check.sh): command at line 218 exited 141: head -n 1`, `SCHOLARCHAIN RESULT check.sh FAIL exit=1 (command exit 141)` and `tfsec: ` (empty version). Yet `target/phase17-logs/check.log` line 6 reads `SCHOLARCHAIN STEP 1/9 preflight OK (check.sh)`, `check-summary.txt` reads `preflight PASS`, and the final result is `OK exit=0`. So the gate logs are NOT clean, and the tfsec version used in the check is UNRECORDED. `scripts/check.sh` line 218 is `tfsec --version 2>&1 | head -n 1` inside the tool-version block; exit 141 is SIGPIPE, probably from `head` closing the pipe under `pipefail` (INFERRED, not proven). The block's own `||` handler is a note, and the FAIL lines in the log came from an error trap writing into the redirected file (reading, INFERRED). A robustness fix of line 218 belongs to infra-engineer and is not done. Editing `scripts/check.sh` would change its registered sha256 (section 10), so I did not touch it.
 
 Superseded earlier statements: Phase 15 final run, exit 0, 3379 succeeded, 0 failed, 4 canceled; Phase 16 run 1, exit 5 (1 of 738 cross-module tests); Phase 16 run 2, exit 0, same per-project totals as Phase 17, `sha=2f268b0...`.
@@ -137,8 +139,8 @@ Consistent with [`deliverable-index.md`](deliverable-index.md) section 2.
 
 | Spec gate | Status | Evidence |
 |---|---|---|
-| `sbt clean check` from a clean checkout | NOT MET | Full check exit 0 on a dirty tree (section 8); no clean checkout, no `clean` |
-| Clean-checkout check (fresh clone) | PENDING | Being run by test-engineer in a fresh clone at the next commit; no result claimed |
+| `sbt clean check` from a clean checkout | NOT MET | Two fresh-clone runs of `scripts/check.sh` FAILED (section 12): `7c3b067` exit 5 (1 test failed, 55 canceled), `d404074` exit 5 (8 tests failed in `datasetValidation`, 56 canceled). The only green check (exit 0, 3388/0/4) ran on a dirty tree on `7c7e0b5`. Human decision (RELAYED 2026-11-29): accept and document, no third full run |
+| Clean-checkout check (fresh clone) | FAILED twice, documented | Section 12. Cause of the failures: git-ignored input files absent from a clone (the ORCID file cause is OBSERVED in the log; the cause of the 8 `datasetValidation` failures is INFERRED) |
 | Terraform validates | MET | `Success! The configuration is valid.` (2026-11-23, [`deliverable-index.md`](deliverable-index.md)); `check.sh` also includes a validate gate |
 | Archived plan matches the deployed environment or documented final state | NOT RUN | No plan in Phase 17. Documented state: teardown to desired count 0 and a 2026-11-21 window with accepted drift ([`agents.md`](agents.md) section 8); present account state not read |
 | README commands replayed | PARTIAL | Offline commands replayed; sbt, Docker, cloud, network commands NOT REPLAYED ([`README.md`](../README.md) section 5) |
@@ -165,27 +167,63 @@ Scripts. sha256 computed with `shasum -a 256` on 2026-11-23 and compared with th
 | `scripts/run-experiment.sh` | `f8f120981836cb7f82c5a6f9a14bfbdfdb26842fa127c8db284d44d61744f1bd` | yes |
 | `scripts/archive-evidence.sh` | `ba3a40841506fe90fc93d00f9a6b650d46b3e0beddaabf6508d4fa56964ce47b` | yes |
 
-Phase 17 documents. Hashes were recomputed with `shasum -a 256` on 2026-11-28 in the S19 closing edit, after the last edit to any listed file (OBSERVED); only `docs/final-report.md` and `docs/deliverable-index.md` changed from the 2026-11-23 values, and this table was then the final edit. The manifest itself is not hashed. Other `docs/*.md` files were not changed in Phase 17 and are not listed. Covered: `README.md` and ten `docs/*.md` files listed below. Not covered: this manifest itself (a file cannot contain its own hash) and `docs/agent-runs/phase-17/`. Any later edit invalidates the affected row; recompute with `shasum -a 256 <file>`.
+Phase 17 documents. Hashes were recomputed with `shasum -a 256` on 2026-11-28 in the S19 clean-checkout documentation edit, after the last edit to any listed file (OBSERVED); `README.md`, `docs/evaluation.md`, `docs/final-report.md`, `docs/demo-script.md` and `docs/deliverable-index.md` changed from the earlier values (the earlier rows were already stale for `README.md`, `docs/final-report.md` and `docs/deliverable-index.md` after commit `7c3b067`), and this table was then the final edit. The date in the shell is 2026-11-28; the clean-clone logs are stamped 2026-11-29 UTC. The manifest itself is not hashed. Other `docs/*.md` files were not changed in Phase 17 and are not listed. Covered: `README.md` and ten `docs/*.md` files listed below. Not covered: this manifest itself (a file cannot contain its own hash) and `docs/agent-runs/phase-17/`. Any later edit invalidates the affected row; recompute with `shasum -a 256 <file>`.
 
 | File | sha256 |
 |---|---|
-| `README.md` | `49aef7ec4e1a471e78324db62e48f5345d485a5a69c680828f923d33eb70d38a` |
+| `README.md` | `3b41ab6334bad2c0ad6b4821360fe79c21fd82e2babaae81a8b5ecd076122a2e` |
 | `docs/api-reference.md` | `9b1642366e128eeed830deda63d0d2e6a0424824658ba9f9bce9e6892457105c` |
 | `docs/architecture.md` | `9611bb4679bc33d723485b2cde10f7decf6d47667323f9f289b1761c463c7119` |
 | `docs/data-lineage.md` | `ca483c75acbf018d445ed74e3a8c14e2bf5f6f6c32cc8ac97d90ba18725051ac` |
-| `docs/evaluation.md` | `14540da65a4a7071fe9e859621c80ca797a9b44bc86f3739e60545cb3b700724` |
+| `docs/evaluation.md` | `e5aad4de52d49bab602b3d2e06db9e5ef63d06f3a514b157a747e92cee81765b` |
 | `docs/runbook.md` | `1491df0471efe961ef8490502b0e61bb4015ed01bd46693d6c5c9455ed6da0b0` |
-| `docs/final-report.md` | `9fd7d5c3e229395f3e05f25f39931b212efc5071582d143cc653d9bd11b5112c` |
+| `docs/final-report.md` | `ff71338205d738f8a3c4599b6376a9f68bd1fe1df24b104716c0c1b71d1df0bd` |
 | `docs/threat-model.md` | `b2c85b2d6bd32ccee99ce2bfa1156ce6ea19ca2a5d0cdd744b95d2022f787b43` |
 | `docs/service-limits.md` | `e035c0b0841a0e9761632a5ca15152f35d3ae132c0dc78286a795bc220cf76c4` |
-| `docs/demo-script.md` | `5b96d68162c3d7eae96ae1cc3ceb629a8f2cc42fd5ec4d2a72f682df7dd20e0f` |
-| `docs/deliverable-index.md` | `d4658b0dc96350ec0b7d072ebb785000693687a4383cb6f784ad60a07b622055` |
+| `docs/demo-script.md` | `999b3d06bd6863081416fd154deda98be441216bc0ba66fa15b9b9c1d019c17f` |
+| `docs/deliverable-index.md` | `b2615b5b186336a6c8c193d27bd2c3f7926f1ed99b801ced0eb0d829c2ba3612` |
 
 Other recorded artifact checksums:
 
 - Spark jar of the concurrent window: `1d777ad20c33150f011171a79c66af838bd5639bd7926adfef641bfd8525796e`, gitSha `79121877970511cad9b0e334fd1fbe12cda4eaa0` (RECORDED, [`exp-b-concurrent-window-results-v1.md`](../reports/experiments/exp-b-concurrent-window-results-v1.md) line 14).
 - Raw experiment evidence: `experiments/raw/checksums*.sha256` (`checksums.sha256`, `checksums-scaled*.sha256`, `checksums-concurrent*.sha256`); the concurrent files verified with 0 failures per that report (RECORDED). I did not re-run them in this step.
 - `datasets/dataset-manifest.yaml` and `prompts/registry.json`: sections 4 and 6.
+
+## 12. Clean-checkout result (two fresh clones, 2026-11-29 UTC)
+
+Executor: test-engineer, through `scripts/check.sh` in fresh clones (`scholar_chain_cleancheck`, `scholar_chain_cleancheck2`, left in place on this machine). Source: the logs below, which I read myself (OBSERVED); each is git-ignored and exists only on this machine. Run times are the log `START=` and `END=` lines in UTC (the sbt line shows 9:05 PM and 9:31 PM local time).
+
+| Field | Run 1 | Run 2 |
+|---|---|---|
+| Commit | `7c3b067ec87a5d953b2e0bbf559f062022ccb928` | `d4040740d0c3ee084a7c2b0541c70c29c454298a` |
+| Result line | `SCHOLARCHAIN RESULT check.sh FAIL exit=5 failed_gates=1 sha=7c3b067ec87a5d953b2e0bbf559f062022ccb928 tree=clean` | `SCHOLARCHAIN RESULT check.sh FAIL exit=5 failed_gates=1 sha=d4040740d0c3ee084a7c2b0541c70c29c454298a tree=clean` |
+| Log | `target/phase17-logs/cleancheck.log` (97 lines), sha256 `77837ef5585a8bf03ca723de2ab072e04dd83dd7eaa1925693ba285cf0122967` (recomputed, OBSERVED) | `target/phase17-logs/cleancheck2.log` (98 lines), sha256 `b77df581fbad7de230b47ee160446ab7d99ca4f29d1f8bc68e67a773363c4236` (recomputed, OBSERVED); full sbt output `target/phase17-logs/cleancheck2-sbt-stripped.txt` |
+| EXIT, time | `EXIT=5`; START 2026-11-29T02:46:41Z, END 03:05:37Z | `EXIT=5`; START 2026-11-29T03:12:54Z, END 03:31:05Z (18 min 11 s) |
+| `Tests:` lines | 8 lines (no `datasetValidation` line is in the log; why is not established, UNVERIFIED): 1236, 149 (1 canceled), 108, 76, 438 (22 canceled), 335, 231 (6 canceled), 711 succeeded with 1 failed and 26 canceled. Sum of succeeded 3284 (my sum); 1 failed; 55 canceled | 9 lines: 1236, 149 (1 canceled), 108, 76, 438 (22 canceled), 335, 231 (6 canceled), 711 (27 canceled), 44 succeeded with 8 failed. Canceled total 56 (my sum; 56 `CANCELED` lines also counted in the sbt output); failed total 8 |
+| Failing tests | `scholarchain.integration.BoundedDoiEnrichmentIntegrationSpec` (1 test; crossModuleTests) | `datasetValidation`: `SampleIntegritySpec` (3), `DatasetManifestSpec` (1), `SampleScriptSpec` (4). The visible `DatasetManifestSpec` failure is `java.nio.file.NoSuchFileException: .../datasets/samples/orcid/0000-0001-8079-2797.json` (OBSERVED). The other seven tie to the five missing ORCID files (INFERRED, not each read) |
+| Other gates | script tests `passed=95 failed=0 skipped=1`, other gates PASS | script tests `passed=95 failed=0 skipped=1`; tfsec 17 results, 0 critical, 0 high; sbt total time 1000 s; other gates PASS; the exit-141 preflight anomaly of section 8 did not recur (preflight OK) |
+
+Why it fails (OBSERVED unless marked):
+
+- `.gitignore` line 28 ignores `datasets/samples/orcid/*.json` (`git check-ignore -v` confirms). The five ORCID payloads exist on the author's machine and not in a clone. In run 1, `BoundedDoiEnrichmentIntegrationSpec` failed for that reason (cause read from the test-engineer report, RELAYED; the failing suite name is OBSERVED in the log).
+- Commit `d404074` made that one test cancel when the ignored files are absent. In run 2 it shows CANCELED and the crossModuleTests failure is gone (one failure fewer there). Reviewer finding F2 (RELAYED): a test that cancels in any fresh clone means a green clean-clone run would NOT exercise ORCID DOI enrichment. That path is covered only where the ignored ORCID files exist.
+- `datasetValidation` (build-test project of `datasets/validation`) reads the same files and fails 8 tests in a clean clone. The test fix of `d404074` did not touch it.
+- 56 tests cancel because input data is absent. Reasons grouped by the test-engineer (RELAYED; 52 of 56 read by test-engineer, 4 not tabulated): 19 DBLP 1k export absent, 7 step (e) export, 6 Phase 6 export, 5 + 5 + 4 Phase 8 export variants, 4 `AwsIntegrationSpec` disabled, 1 + 1 others. I checked the log: 56 `CANCELED` lines, and names such as "DBLP 1k export ...", "the fresh export ...", "REAL EXPORT PRESENT ..." and one warning "the git-ignored Phase 8 export is absent: real-row rendering NOT verified in this run" (line 349 of the stripped sbt output). I did not tabulate them again.
+
+Decision and rule: `docs/agents.md` section 16 rule 1 allows one full check and one more after a fix. Both failed, so the orchestrator stopped and asked. The human chose ACCEPT AND DOCUMENT and no third full run (RELAYED 2026-11-29).
+
+Consequences, stated plainly:
+
+- The tracked repository is NOT self-sufficient. A clean clone fails the `datasetValidation` project (8 tests) and cancels 56 data-dependent tests.
+- The earlier dirty-tree check passed (3388 succeeded, 0 failed, 4 canceled) only because git-ignored sample data exists on the author's machine. In that run the data-dependent tests ran, and the clean clones cancel 56 of them. The mapping of the old 4 canceled to the new 56 is not explained here.
+- No clean-clone green check exists, so the spec gate `sbt clean check` from a clean checkout is NOT MET.
+
+How to reproduce the green check (what I could and could not verify):
+
+- Needed, absent from git: `datasets/samples/orcid/*.json` (five files), the Phase 8 DBLP 1k export, and the Phase 6 and Phase 7 exports (and the step (e) export) that the canceled tests name. The five ORCID file names are in `datasets/samples/orcid/SAMPLES.md`.
+- ORCID: `datasets/scripts/fetch-orcid-sample.sh` fetches them. Per its header it is bounded and idempotent, uses the anonymous ORCID public API (`https://pub.orcid.org/v3.0/<orcid>/record`, no token, one request per iD of the fixed list in `datasets/scripts/lib/linked-set.sh`, cap 10 records) and therefore NEEDS NETWORK. It has modes `--dry-run`, `--offline-check`, `--full` and `--help`. I did NOT run it (network, and the human forbade scripts here). Whether a refetch reproduces the original bytes is UNVERIFIED: the sample checksums are in `datasets/samples/orcid/checksums.sha256` (tracked), which a run would be compared against.
+- The exports (Phase 6, 7, 8, step (e)): I found no tracked script that regenerates them, and I could not verify how to regenerate them. They come from earlier pipeline stage runs on the author's machine (INFERRED from the cancel messages). Where each lives was not looked up. Ask the human or the stage owners (spark-engineer, storage-engineer).
+- Practical path to the green result in the record: run `scripts/check.sh` or `sbt check` in the author's working tree, where the ignored files exist. That was the Phase 17 dirty-tree run, and it is not a clean checkout.
 
 ## 11. Gaps (why the manifest is not complete)
 
@@ -198,3 +236,4 @@ Other recorded artifact checksums:
 6. Phase 16 individual run ids were not extracted.
 7. The 4 canceled tests, the project mapping of the nine test counts, and the tfsec explanation are INFERRED or unexplained.
 8. Plan files, release records and check logs are git-ignored and exist only on this machine.
+10. Clean checkout: NOT MET. Two fresh-clone checks failed (section 12). No green full check exists on `d404074` (the test fix came after the only green, dirty-tree, run). The repository is not self-sufficient without git-ignored sample data. The main-tree `.claude/.last-test-run` is stale for `d404074`. How to regenerate the Phase 6, 7, 8 and step (e) exports is UNVERIFIED.

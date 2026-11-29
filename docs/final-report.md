@@ -1,6 +1,6 @@
 # ScholarChain final report
 
-Stage S19, documentation-engineer, written 2026-11-23 for the 2026-11-25 deadline. Repository HEAD when written: `7c7e0b5b59b93519def624a00c9556a135b1b7b4`; the Phase 17 documents were committed afterwards as `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (update 2026-11-28, docs-only diff, see [`release-manifest.md`](release-manifest.md) section 1; no tag exists). Branch `phase-13` (local only, never pushed, per the Phase 16 decision record). This file lives under `docs/` by human decision 1 of Phase 17 (`docs/agent-runs/phase-17/work-order.md`), not at the spec path `reports/final-report.md`, because `reports/**` (other) has no owner in `docs/agents.md` section 3.
+Stage S19, documentation-engineer, written 2026-11-23 for the 2026-11-25 deadline. Repository HEAD when written: `7c7e0b5b59b93519def624a00c9556a135b1b7b4`; the Phase 17 documents were committed afterwards as `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (update 2026-11-28, docs-only diff, see [`release-manifest.md`](release-manifest.md) section 1; no tag exists). Update 2026-11-29: later commits `7c3b067` (docs only) and `d4040740d0c3ee084a7c2b0541c70c29c454298a` (one test file changed) exist; the clean-clone full check failed on both (section 11). Branch `phase-13` (local only, never pushed, per the Phase 16 decision record). This file lives under `docs/` by human decision 1 of Phase 17 (`docs/agent-runs/phase-17/work-order.md`), not at the spec path `reports/final-report.md`, because `reports/**` (other) has no owner in `docs/agents.md` section 3.
 
 How to read it. Every claim names its source. Words used: OBSERVED (an output was seen and is quoted in the source), RELAYED (told by the human, not read in a file), COMPUTED (arithmetic from stated values), ASSUMED or INFERRED (reasoning, not seen), UNVERIFIED, NOT RUN. Observed output and assumptions are kept apart on purpose. Results that did not happen are listed as not happened (section 11). I made no new measurement for this report and ran no cloud command.
 
@@ -34,7 +34,7 @@ What exists, with sources.
 - Optional OpenSearch: NOT implemented, by human decision 6 ("not justified by a measured need", [`storage.md`](storage.md) section 1.2).
 - Hadoop MapReduce on EMR: I found no record of a MapReduce job completing on EMR. The cloud windows were Spark. A real-data local pipeline run is recorded by commit `8326c05`. UNVERIFIED whether any cloud MapReduce run exists beyond the files I read.
 - Work (publication) resolution beyond exact identifiers: NOT IMPLEMENTED ([`phase-16-evaluation.md`](phase-16-evaluation.md) section 1.2).
-- Test counts: last full `scripts/check.sh` is the Phase 17 run by test-engineer, 2026-11-23: `SCHOLARCHAIN RESULT check.sh OK exit=0 sha=7c7e0b5b59b93519def624a00c9556a135b1b7b4 tree=dirty`, nine `Tests:` lines succeeded 1236, 150, 108, 76, 456, 335, 237, 738, 52 (sum 3388), 0 failed, 4 canceled, script tests passed=96 failed=0, tfsec 0 high and 17 non-high ([`release-manifest.md`](release-manifest.md) section 8). Superseded: the Phase 16 second run (same per-project totals, `sha=2f268b0...`) and the Phase 15 run (3379 succeeded, [`evaluation.md`](evaluation.md) section 7). No clean-checkout run exists.
+- Test counts (caveat, 2026-11-29: this is the only green full check and it ran on a dirty tree at `7c7e0b5`; two clean-clone runs at `7c3b067` and `d404074` FAILED, exit 5, see [`release-manifest.md`](release-manifest.md) section 12; the green count depends on git-ignored sample data): the dirty-tree `scripts/check.sh` is the Phase 17 run by test-engineer, 2026-11-23: `SCHOLARCHAIN RESULT check.sh OK exit=0 sha=7c7e0b5b59b93519def624a00c9556a135b1b7b4 tree=dirty`, nine `Tests:` lines succeeded 1236, 150, 108, 76, 456, 335, 237, 738, 52 (sum 3388), 0 failed, 4 canceled, script tests passed=96 failed=0, tfsec 0 high and 17 non-high ([`release-manifest.md`](release-manifest.md) section 8). Superseded: the Phase 16 second run (same per-project totals, `sha=2f268b0...`) and the Phase 15 run (3379 succeeded, [`evaluation.md`](evaluation.md) section 7). The clean-checkout runs failed (see the caveat above).
 
 ## 4. Agentic workflow
 
@@ -135,7 +135,7 @@ From the sources, labelled as their authors' lessons:
 - The deployed service of 2026-11-18 served a baked export from one task with HTTP on a non-loopback address, no TLS, and was torn down after about 5 minutes. It is not a deployed, standing service now (`services_desired_count` returned to 0).
 - Costs are computed from assumed prices; the billed figure's credit status is unconfirmed.
 - The scripts were checked offline plus use evidence; their cloud behaviour has no independent review (`docs/agents.md` section 8 risks R2 and R9).
-- Phase 16 evidence was produced on a dirty tree; no clean-checkout result.
+- Phase 16 evidence was produced on a dirty tree. The Phase 17 clean-checkout results are two FAILED runs: a fresh clone does not pass the full check without git-ignored sample data ([`release-manifest.md`](release-manifest.md) section 12). The tracked repository is not self-sufficient.
 - No demonstration video exists ([`demo-script.md`](demo-script.md)).
 
 ## 11. Spec gates and deliverables not met in this scope
@@ -144,7 +144,7 @@ Phase 17 scope was offline only (human decision 2). The following spec items are
 
 | Spec item | Status |
 |---|---|
-| `sbt clean check` from a clean checkout | NOT RUN. The Phase 17 full check (`check.sh` exit 0) was on a dirty tree and did not clean first. Clean-checkout check: PENDING (being run by test-engineer in a fresh clone at the next commit); no result is claimed |
+| `sbt clean check` from a clean checkout | NOT MET. Two fresh-clone runs of `scripts/check.sh` FAILED (2026-11-29 UTC): at `7c3b067` `FAIL exit=5 failed_gates=1` (1 test failed, 55 canceled), at `d4040740d0c3ee084a7c2b0541c70c29c454298a` `FAIL exit=5 failed_gates=1` (8 tests failed in `datasetValidation`, 56 canceled). Both rest on git-ignored input data (ORCID payloads, `.gitignore` line 28; the Phase 6 to 8 exports) that a clone lacks. The only green full check (exit 0, 3388 succeeded, 0 failed, 4 canceled) ran on a dirty tree at `7c7e0b5`; tests changed afterwards at `d404074`. Human decision (RELAYED 2026-11-29): accept and document, no third full run. Details and how to reproduce the green check: [`release-manifest.md`](release-manifest.md) section 12 |
 | Archived Terraform plan matches the deployed environment | NOT VERIFIED in Phase 17 (no successful `plan.sh` run; one refused non-executor invocation, `./scripts/plan.sh --help`, exit 2, argument-parse refusal, no cloud effect visible in the output, see [`runbook.md`](runbook.md) section 1.1) |
 | README commands replayed | PARTIAL: offline commands replayed, sbt, Docker, cloud and network commands NOT REPLAYED ([`../README.md`](../README.md) section 5) |
 | Bounded pipeline rerun | NOT RUN (offline scope) |

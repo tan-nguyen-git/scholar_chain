@@ -51,7 +51,8 @@ Drafted by the orchestrator on 2026-11-23 for the human architect to complete. E
 | b | D19 demo video: record, or accept as not done | Recorded as NOT DONE (RELAYED); record it from `docs/demo-script.md` if the course needs it |
 | c | D20 cleanup inventory: bounded rehearsal with a cost estimate, or accept as not done | Recorded as NOT DONE (RELAYED); no cloud cleanup was run |
 | d | Tag and push (D01: submitted tag, instructor access) | Local tag only, no push (RELAYED). Instructor access is not set up by this phase |
-| e | Clean-checkout `sbt clean check` (about 20 to 25 minutes, offline) | Requested (RELAYED, "finish the whole project"); result recorded in `commit.md` |
+| e | Clean-checkout `sbt clean check` (about 20 to 25 minutes, offline) | Run twice in fresh clones, both FAILED (exit 5): at 7c3b067 (1 test failed, 55 canceled) and, after the ORCID test fix d404074 (human-approved, relayed), at d404074 (8 `datasetValidation` tests failed, 56 canceled). Rule 1: after the second failure the orchestrator stopped; the human chose ACCEPT AND DOCUMENT, no third run (RELAYED, 2026-11-29). The gate is NOT MET. Cause (INFERRED): git-ignored ORCID and export sample data absent from a clone. See `repairs.md` D-2e and `docs/release-manifest.md` |
+| e2 | Main-tree marker `.claude/.last-test-run` is stale for the d404074 test change | The human chose the clean-clone run as the one full check (RELAYED). The human may run `sbt check` in their own terminal to refresh it; nobody writes it by hand |
 | f | Benchmark spot-check carried from Phase 16 (7 rows, rows 1, 5, 6, 7 need a raw-cohort check) | ______ |
 | g | Archive or delete `target/phase16-er-gold*` (about 7.5 GB, gitignored), after submission | ______ |
 | h | Follow-up for factory-engineer after ratification: `docs/agents.md` section 8 still says PROPOSED and EMPTY though commit `b338593` ratified the registry; script headers still read AUTHORED, NOT REGISTERED (R9) | ______ |
