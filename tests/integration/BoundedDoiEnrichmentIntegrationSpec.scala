@@ -37,6 +37,23 @@ final class BoundedDoiEnrichmentIntegrationSpec extends AnyFunSuite with BeforeA
     val samples = root.resolve("datasets/samples")
     assert(Files.isRegularFile(dblp), s"missing authentic DBLP source sample: $dblp")
     assert(Files.isRegularFile(samples.resolve("orcid/checksums.sha256")))
+    // The ORCID profile JSON files are git-ignored (datasets/samples/orcid/*.json); only their
+    // checksum list is tracked. Without them the ORCID corroboration cannot run, so cancel.
+    val orcidDir = samples.resolve("orcid")
+    val missingOrcid = Files
+      .readAllLines(orcidDir.resolve("checksums.sha256"), UTF_8)
+      .asScala
+      .map(_.trim)
+      .filter(_.nonEmpty)
+      .map(_.split("\\s+").last)
+      .map(orcidDir.resolve)
+      .filterNot(Files.isRegularFile(_))
+      .toVector
+    assume(
+      missingOrcid.isEmpty,
+      s"the git-ignored ORCID sample files are absent on this machine: ${missingOrcid.mkString(", ")}; " +
+        "bounded DOI enrichment NOT run"
+    )
 
     val temp = Files.createTempDirectory("scholarchain-bounded-enrichment-")
     try
