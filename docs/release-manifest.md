@@ -2,7 +2,7 @@
 
 Stage S19, documentation-engineer, 2026-11-23, Phase 17. Placed under `docs/` by human decision 1 ([work order](agent-runs/phase-17/work-order.md)); the spec path would be `reports/`.
 
-This manifest is a record, not a release approval. It describes a working tree that is NOT a release: branch `phase-13`, HEAD `7c7e0b5b59b93519def624a00c9556a135b1b7b4` (observed with `git rev-parse HEAD`), no git tag (`git tag` printed nothing), uncommitted Phase 17 documents (`git status --short`: `M README.md` and untracked `docs/` files). The commit that will contain these files does not exist yet, so a final commit SHA is NOT AVAILABLE here.
+This manifest is a record, not a release approval. It describes a working tree that is NOT a release: branch `phase-13`, HEAD `7c7e0b5b59b93519def624a00c9556a135b1b7b4` (observed with `git rev-parse HEAD`), no git tag (`git tag` printed nothing, re-observed 2026-11-28), and, at the time of writing, uncommitted Phase 17 documents. Update 2026-11-28: they were committed as `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (section 1). The wording of this file below that still says HEAD `7c7e0b5` describes the state of 2026-11-23.
 
 Status words: OBSERVED (I ran the command or read the file on 2026-11-23, output quoted), RECORDED (quoted from a committed or on-disk record I read; I did not re-measure), RELAYED (reported by the human or the orchestrator, not seen by an agent), UNVERIFIED (nobody in the record observed it), NOT AVAILABLE (no value exists, reason given). Nothing is invented. No account number, token, or secret value appears here.
 
@@ -13,8 +13,12 @@ Status words: OBSERVED (I ran the command or read the file on 2026-11-23, output
 | HEAD at manifest time | `7c7e0b5b59b93519def624a00c9556a135b1b7b4` | `git rev-parse HEAD` | OBSERVED |
 | Branch | `phase-13` | git status snapshot of the session | OBSERVED |
 | Tag | none | `git tag` printed nothing ([README](../README.md) line 9 records `git tag \| wc -l` = 0) | OBSERVED |
-| Release commit (the commit that includes the Phase 17 files) | NOT AVAILABLE | Not yet created; the human commits (Phase 17 work order: "COMMIT HASH (human-recorded): pending") | NOT AVAILABLE |
-| Tree state during the Phase 17 full check | dirty, uncommitted Phase 17 documents only | `tree=dirty` in the check result line (section 8) | RELAYED (test-engineer report) |
+| Documentation and review commit (includes the Phase 17 files) | `8589c15528a2d759dfa1d5fd22b6d4583d286c32`, subject "phase-17: final documentation, release manifest, review records" | `git rev-parse 8589c15` and `git log -1 --format='%H %s'`, 2026-11-28 | OBSERVED. It is a documentation commit, not an approved release |
+| Parent-side comparison | `7c7e0b5` to `8589c15` changes only `README.md` and `docs/**` | `git diff --stat 7c7e0b5 8589c15` listed 14 files: `README.md`, `docs/agent-runs/phase-17/repairs.md`, `docs/agent-runs/phase-17/work-order.md`, `docs/api-reference.md`, `docs/architecture.md`, `docs/data-lineage.md`, `docs/deliverable-index.md`, `docs/demo-script.md`, `docs/evaluation.md`, `docs/final-report.md`, `docs/release-manifest.md`, `docs/runbook.md`, `docs/service-limits.md`, `docs/threat-model.md` (2263 insertions, 422 deletions). Every path is `README.md` or under `docs/`; no code, script, build, infra or prompt file differs | OBSERVED |
+| Tree state during the Phase 17 full check | the check ran on HEAD `7c7e0b5` plus the then-uncommitted Phase 17 documents (`tree=dirty`) | `tree=dirty` in the check result line (section 8) | RELAYED (test-engineer report) |
+| Later commit | A later commit will add the human decision and commit records (`docs/agent-runs/phase-17/human-decision.md` is untracked at 2026-11-28) and the edits of this closing step | git status snapshot | OBSERVED (untracked file), the later commit is not yet made |
+
+The release commit proper is not decided: the human has not tagged anything, and the later commit above is not yet made. The check result line names `7c7e0b5`, not `8589c15`; the equivalence of code between them rests on the docs-only diff above (the check did not run on `8589c15`).
 
 ## 2. Image digests
 
@@ -122,6 +126,7 @@ All values below are the observed output of the Phase 17 full check, reported by
 - Log `target/phase17-logs/check.log` sha256 `67ed6e80ada8ed87d09f9106cc4cb64fa697b1819ec7048710aede06bb37def0` (I recomputed it with `shasum -a 256` and got the same value, OBSERVED). The log is git-ignored and absent on a clone.
 - `.claude/.last-test-run` (OBSERVED with `cat`): `utc=2026-11-24T03:09:43Z`, `sbt.version=1.13.0`, `scala.version=3.3.7`, `java.version=17.0.20.1`, projects `core,hadoop,entityResolution,sparkAnalytics,storage,rag,services,crossModuleTests,datasetValidation`.
 - Not run: `sbt clean check` from a clean checkout. The tree was dirty.
+- Clean-checkout check: PENDING (being run by test-engineer in a fresh clone at the next commit). No result is claimed here.
 - Disclosed anomaly in the gate logs (OBSERVED by reading the files, cause INFERRED). `target/phase17-logs/check-gates/1-tool-versions.log` lines 6 to 8 read: `SCHOLARCHAIN STEP 1/9 preflight FAIL (check.sh): command at line 218 exited 141: head -n 1`, `SCHOLARCHAIN RESULT check.sh FAIL exit=1 (command exit 141)` and `tfsec: ` (empty version). Yet `target/phase17-logs/check.log` line 6 reads `SCHOLARCHAIN STEP 1/9 preflight OK (check.sh)`, `check-summary.txt` reads `preflight PASS`, and the final result is `OK exit=0`. So the gate logs are NOT clean, and the tfsec version used in the check is UNRECORDED. `scripts/check.sh` line 218 is `tfsec --version 2>&1 | head -n 1` inside the tool-version block; exit 141 is SIGPIPE, probably from `head` closing the pipe under `pipefail` (INFERRED, not proven). The block's own `||` handler is a note, and the FAIL lines in the log came from an error trap writing into the redirected file (reading, INFERRED). A robustness fix of line 218 belongs to infra-engineer and is not done. Editing `scripts/check.sh` would change its registered sha256 (section 10), so I did not touch it.
 
 Superseded earlier statements: Phase 15 final run, exit 0, 3379 succeeded, 0 failed, 4 canceled; Phase 16 run 1, exit 5 (1 of 738 cross-module tests); Phase 16 run 2, exit 0, same per-project totals as Phase 17, `sha=2f268b0...`.
@@ -133,6 +138,7 @@ Consistent with [`deliverable-index.md`](deliverable-index.md) section 2.
 | Spec gate | Status | Evidence |
 |---|---|---|
 | `sbt clean check` from a clean checkout | NOT MET | Full check exit 0 on a dirty tree (section 8); no clean checkout, no `clean` |
+| Clean-checkout check (fresh clone) | PENDING | Being run by test-engineer in a fresh clone at the next commit; no result claimed |
 | Terraform validates | MET | `Success! The configuration is valid.` (2026-11-23, [`deliverable-index.md`](deliverable-index.md)); `check.sh` also includes a validate gate |
 | Archived plan matches the deployed environment or documented final state | NOT RUN | No plan in Phase 17. Documented state: teardown to desired count 0 and a 2026-11-21 window with accepted drift ([`agents.md`](agents.md) section 8); present account state not read |
 | README commands replayed | PARTIAL | Offline commands replayed; sbt, Docker, cloud, network commands NOT REPLAYED ([`README.md`](../README.md) section 5) |
@@ -159,21 +165,21 @@ Scripts. sha256 computed with `shasum -a 256` on 2026-11-23 and compared with th
 | `scripts/run-experiment.sh` | `f8f120981836cb7f82c5a6f9a14bfbdfdb26842fa127c8db284d44d61744f1bd` | yes |
 | `scripts/archive-evidence.sh` | `ba3a40841506fe90fc93d00f9a6b650d46b3e0beddaabf6508d4fa56964ce47b` | yes |
 
-Phase 17 documents. Hashes were recomputed with `shasum -a 256` on 2026-11-23 in repair round 2, after the last edit to any of the files listed (OBSERVED); this table was then the final edit. Other `docs/*.md` files were not changed in Phase 17 and are not listed. Covered: `README.md` and ten `docs/*.md` files listed below. Not covered: this manifest itself (a file cannot contain its own hash) and `docs/agent-runs/phase-17/`. Any later edit invalidates the affected row; recompute with `shasum -a 256 <file>`.
+Phase 17 documents. Hashes were recomputed with `shasum -a 256` on 2026-11-28 in the S19 closing edit, after the last edit to any listed file (OBSERVED); only `docs/final-report.md` and `docs/deliverable-index.md` changed from the 2026-11-23 values, and this table was then the final edit. The manifest itself is not hashed. Other `docs/*.md` files were not changed in Phase 17 and are not listed. Covered: `README.md` and ten `docs/*.md` files listed below. Not covered: this manifest itself (a file cannot contain its own hash) and `docs/agent-runs/phase-17/`. Any later edit invalidates the affected row; recompute with `shasum -a 256 <file>`.
 
 | File | sha256 |
 |---|---|
-| `README.md` | `53bef9689fa192c38c90a98c46f927a238c1817b35623622be88deb2dae6bf60` |
+| `README.md` | `49aef7ec4e1a471e78324db62e48f5345d485a5a69c680828f923d33eb70d38a` |
 | `docs/api-reference.md` | `9b1642366e128eeed830deda63d0d2e6a0424824658ba9f9bce9e6892457105c` |
 | `docs/architecture.md` | `9611bb4679bc33d723485b2cde10f7decf6d47667323f9f289b1761c463c7119` |
 | `docs/data-lineage.md` | `ca483c75acbf018d445ed74e3a8c14e2bf5f6f6c32cc8ac97d90ba18725051ac` |
 | `docs/evaluation.md` | `14540da65a4a7071fe9e859621c80ca797a9b44bc86f3739e60545cb3b700724` |
 | `docs/runbook.md` | `1491df0471efe961ef8490502b0e61bb4015ed01bd46693d6c5c9455ed6da0b0` |
-| `docs/final-report.md` | `5c479581e355b688121894a055a5de096c9c2daf54300ae414f39c783843c5f9` |
+| `docs/final-report.md` | `9fd7d5c3e229395f3e05f25f39931b212efc5071582d143cc653d9bd11b5112c` |
 | `docs/threat-model.md` | `b2c85b2d6bd32ccee99ce2bfa1156ce6ea19ca2a5d0cdd744b95d2022f787b43` |
 | `docs/service-limits.md` | `e035c0b0841a0e9761632a5ca15152f35d3ae132c0dc78286a795bc220cf76c4` |
 | `docs/demo-script.md` | `5b96d68162c3d7eae96ae1cc3ceb629a8f2cc42fd5ec4d2a72f682df7dd20e0f` |
-| `docs/deliverable-index.md` | `bbf704e0fad39982f7086d1d78fbec7ba99b35249fea89319c1779450958a233` |
+| `docs/deliverable-index.md` | `d4658b0dc96350ec0b7d072ebb785000693687a4383cb6f784ad60a07b622055` |
 
 Other recorded artifact checksums:
 
@@ -183,7 +189,7 @@ Other recorded artifact checksums:
 
 ## 11. Gaps (why the manifest is not complete)
 
-1. Release commit SHA and any git tag: NOT AVAILABLE until the human commits and tags.
+1. Git tag: NOT AVAILABLE. No tag exists (`git tag` printed nothing, 2026-11-28); the human plans a local tag only, with no push (RELAYED 2026-11-28). The documentation and review commit is `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (section 1), but no release commit is designated, the full check did not run on it, and a later commit will add the human decision and commit records.
 2. Image digest of the environment now (after the 2026-11-21 task definition replacement): NOT AVAILABLE.
 3. Terraform plan checksum of the deployed state: NOT AVAILABLE; which of the four 2026-11-21 plans (`004859Z`, `004937Z`, `005044Z`, `034212Z`, section 3) was applied is UNVERIFIED.
 9. Gate-log anomaly: `1-tool-versions.log` holds a preflight FAIL (exit 141 at `scripts/check.sh` line 218) and an empty tfsec version, while the check result is OK; the tfsec version is unrecorded; the fix belongs to infra-engineer and is not done (section 8).

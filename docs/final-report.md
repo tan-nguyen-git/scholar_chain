@@ -1,6 +1,6 @@
 # ScholarChain final report
 
-Stage S19, documentation-engineer, written 2026-11-23 for the 2026-11-25 deadline. Repository HEAD: `7c7e0b5b59b93519def624a00c9556a135b1b7b4`, branch `phase-13` (local only, never pushed, per the Phase 16 decision record). This file lives under `docs/` by human decision 1 of Phase 17 (`docs/agent-runs/phase-17/work-order.md`), not at the spec path `reports/final-report.md`, because `reports/**` (other) has no owner in `docs/agents.md` section 3.
+Stage S19, documentation-engineer, written 2026-11-23 for the 2026-11-25 deadline. Repository HEAD when written: `7c7e0b5b59b93519def624a00c9556a135b1b7b4`; the Phase 17 documents were committed afterwards as `8589c15528a2d759dfa1d5fd22b6d4583d286c32` (update 2026-11-28, docs-only diff, see [`release-manifest.md`](release-manifest.md) section 1; no tag exists). Branch `phase-13` (local only, never pushed, per the Phase 16 decision record). This file lives under `docs/` by human decision 1 of Phase 17 (`docs/agent-runs/phase-17/work-order.md`), not at the spec path `reports/final-report.md`, because `reports/**` (other) has no owner in `docs/agents.md` section 3.
 
 How to read it. Every claim names its source. Words used: OBSERVED (an output was seen and is quoted in the source), RELAYED (told by the human, not read in a file), COMPUTED (arithmetic from stated values), ASSUMED or INFERRED (reasoning, not seen), UNVERIFIED, NOT RUN. Observed output and assumptions are kept apart on purpose. Results that did not happen are listed as not happened (section 11). I made no new measurement for this report and ran no cloud command.
 
@@ -144,7 +144,7 @@ Phase 17 scope was offline only (human decision 2). The following spec items are
 
 | Spec item | Status |
 |---|---|
-| `sbt clean check` from a clean checkout | NOT RUN. The Phase 17 full check (`check.sh` exit 0) was on a dirty tree and did not clean first |
+| `sbt clean check` from a clean checkout | NOT RUN. The Phase 17 full check (`check.sh` exit 0) was on a dirty tree and did not clean first. Clean-checkout check: PENDING (being run by test-engineer in a fresh clone at the next commit); no result is claimed |
 | Archived Terraform plan matches the deployed environment | NOT VERIFIED in Phase 17 (no successful `plan.sh` run; one refused non-executor invocation, `./scripts/plan.sh --help`, exit 2, argument-parse refusal, no cloud effect visible in the output, see [`runbook.md`](runbook.md) section 1.1) |
 | README commands replayed | PARTIAL: offline commands replayed, sbt, Docker, cloud and network commands NOT REPLAYED ([`../README.md`](../README.md) section 5) |
 | Bounded pipeline rerun | NOT RUN (offline scope) |
