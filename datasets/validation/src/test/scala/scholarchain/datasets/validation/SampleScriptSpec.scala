@@ -152,23 +152,25 @@ class SampleScriptSpec extends AnyFunSuite {
   }
 
   test("--offline-check verifies every sample with no network access") {
-    Repo.DatasetIds.foreach { d =>
+    IgnoredOrcid.checkable(Repo.DatasetIds).foreach { d =>
       val r = ScriptRunner.run(s"datasets/scripts/fetch-$d-sample.sh", Seq("--offline-check"))
       assert(r.exit == 0, s"$d: ${r.err}")
       assert(!r.networkAttempted, d)
       val n = SampleDir(d).checksums.size
       assert(r.out.contains(s"offline-check OK for $d: $n file(s) match checksums.sha256"), r.out)
     }
+    IgnoredOrcid.assumePresent()
   }
 
   test("a default run with every sample present is idempotent: no request, no change") {
-    Repo.DatasetIds.foreach { d =>
+    IgnoredOrcid.checkable(Repo.DatasetIds).foreach { d =>
       val r = ScriptRunner.run(s"datasets/scripts/fetch-$d-sample.sh", Nil)
       assert(r.exit == 0, s"$d: ${r.err}")
       assert(!r.networkAttempted, d)
       assert(r.out.contains("done: 0 request(s), 0 byte(s) downloaded"), r.out)
       assert(r.out.split("\n").count(_.contains("SHA-256 matches")) == SampleDir(d).checksums.size)
     }
+    IgnoredOrcid.assumePresent()
   }
 
   test("--full refuses, prints the official command and downloads nothing") {
@@ -187,7 +189,7 @@ class SampleScriptSpec extends AnyFunSuite {
   }
 
   test("a changed local sample is FAILED and not overwritten") {
-    Repo.DatasetIds.foreach { d =>
+    IgnoredOrcid.checkable(Repo.DatasetIds).foreach { d =>
       val root = ScriptRunner.copySamples(d)
       try {
         val (name, _) = SampleDir(d).checksums.head
@@ -207,10 +209,11 @@ class SampleScriptSpec extends AnyFunSuite {
         assert(check.exit == 1 && check.err.contains(s"MISMATCH $name"), check.err)
       } finally ScriptRunner.deleteTree(root)
     }
+    IgnoredOrcid.assumePresent()
   }
 
   test("a missing sample triggers a fetch attempt, which the network guard stops before curl") {
-    Repo.DatasetIds.foreach { d =>
+    IgnoredOrcid.checkable(Repo.DatasetIds).foreach { d =>
       val root = ScriptRunner.copySamples(d)
       try {
         val (name, _) = SampleDir(d).checksums.last
@@ -227,6 +230,7 @@ class SampleScriptSpec extends AnyFunSuite {
         assert(check.exit == 1 && check.err.contains(s"MISSING $name"), check.err)
       } finally ScriptRunner.deleteTree(root)
     }
+    IgnoredOrcid.assumePresent()
   }
 
   test("an unrecorded file in a sample directory fails the offline check") {

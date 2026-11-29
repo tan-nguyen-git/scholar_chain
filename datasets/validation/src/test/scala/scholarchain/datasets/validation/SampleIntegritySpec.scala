@@ -15,7 +15,7 @@ class SampleIntegritySpec extends AnyFunSuite {
   val SourcesHeader = "file\tsource_url\tretrieved_utc\tlicense_or_terms\tclassification"
 
   test("every file in each checksum manifest exists and its SHA-256 matches") {
-    dirs.foreach { sd =>
+    dirs.filter(sd => IgnoredOrcid.checkable(Repo.DatasetIds).contains(sd.dataset)).foreach { sd =>
       assert(sd.checksums.nonEmpty, sd.dataset)
       sd.checksums.foreach { (name, sha) =>
         val p = sd.dir.resolve(name)
@@ -24,14 +24,16 @@ class SampleIntegritySpec extends AnyFunSuite {
       }
       assert(sd.checksums.map(_._1).distinct.size == sd.checksums.size, sd.dataset)
     }
+    IgnoredOrcid.assumePresent()
   }
 
   test("every sample file is listed in the checksum manifest (no unrecorded file)") {
-    dirs.foreach { sd =>
+    dirs.filter(sd => IgnoredOrcid.checkable(Repo.DatasetIds).contains(sd.dataset)).foreach { sd =>
       val listed = sd.checksums.map(_._1).toSet
       val present = sd.sampleFiles.map(_.getFileName.toString).toSet
       assert(present == listed, s"${sd.dataset}: unrecorded ${present -- listed}")
     }
+    IgnoredOrcid.assumePresent()
   }
 
   test("no sample file exceeds the per-file cap, and all samples stay under the total cap") {
@@ -142,6 +144,7 @@ class SampleIntegritySpec extends AnyFunSuite {
   }
 
   test("ORCID samples are the linked iDs and keep no contact or biography fields") {
+    IgnoredOrcid.assumePresent()
     val sd = SampleDir("orcid")
     assert(sd.checksums.map(_._1).sorted == LinkedSet.orcids.map(o => s"$o.json").sorted)
     LinkedSet.orcids.foreach { orcid =>

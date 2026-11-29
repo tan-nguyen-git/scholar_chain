@@ -202,3 +202,33 @@ object ScriptRunner {
       all.foreach(Files.deleteIfExists)
     }
 }
+
+/**
+ * The ORCID profile JSON files are git-ignored (see .gitignore, orcid json entry); only
+ * checksums.sha256 is tracked. A fresh clone therefore lacks them. Only those files, named by the
+ * tracked checksum list, may turn a test into a cancel. Every other dataset stays a hard assert.
+ */
+object IgnoredOrcid {
+
+  /** ORCID files named in the tracked checksums.sha256 that are absent on this machine. */
+  def missing: Vector[Path] = {
+    val sd = SampleDir("orcid")
+    sd.checksums.map((n, _) => sd.dir.resolve(n)).filterNot(Files.isRegularFile(_))
+  }
+
+  def absent: Boolean = missing.nonEmpty
+
+  /**
+   * Datasets whose files can be checked here: all of them, minus ORCID when its files are absent.
+   */
+  def checkable(ids: Vector[String]): Vector[String] =
+    if (absent) ids.filterNot(_ == "orcid") else ids
+
+  /** Cancels the running test when the ignored ORCID files are absent. */
+  def assumePresent(): Unit =
+    org.scalatest.Assertions.assume(
+      missing.isEmpty,
+      "the git-ignored ORCID sample files are absent on this machine (checksums.sha256 is " +
+        s"tracked, the files are not): ${missing.mkString(", ")}; ORCID checks NOT run"
+    )
+}

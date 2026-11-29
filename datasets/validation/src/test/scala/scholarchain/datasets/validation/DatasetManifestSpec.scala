@@ -234,16 +234,18 @@ class DatasetManifestSpec extends AnyFunSuite {
   }
 
   test("sample counts in the manifest equal the observed sample files") {
-    datasets.foreach { (id, d) =>
-      val sd = SampleDir(id)
-      assert(long(d, "sample.files") == sd.checksums.size.toLong, id)
-      val bytes = sd.checksums.map((n, _) => Files.size(sd.dir.resolve(n))).sum
-      assert(long(d, "sample.observed_bytes") == bytes, id)
+    datasets.filter((id, _) => IgnoredOrcid.checkable(Repo.DatasetIds).contains(id)).foreach {
+      (id, d) =>
+        val sd = SampleDir(id)
+        assert(long(d, "sample.files") == sd.checksums.size.toLong, id)
+        val bytes = sd.checksums.map((n, _) => Files.size(sd.dir.resolve(n))).sum
+        assert(long(d, "sample.observed_bytes") == bytes, id)
     }
     assert(long(datasets("dblp"), "sample.record_count") == Samples.dblpKeys.size.toLong)
     assert(long(datasets("crossref"), "sample.record_count") == 5L)
     assert(long(datasets("orcid"), "sample.record_count") == 5L)
     assert(long(datasets("openalex"), "sample.record_count") == Samples.openAlexRecordCount.toLong)
+    IgnoredOrcid.assumePresent()
   }
 
   test("the manifest linked set equals the script definition and the DBLP sample") {
