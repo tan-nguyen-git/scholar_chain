@@ -1,6 +1,10 @@
 # Phase 17 commit record
 
-Assembled by the orchestrator, 2026-11-29. The human has not yet written the ratification statement in `human-decision.md`.
+Assembled by the orchestrator, 2026-11-29. The human ratified on Nov 28, 2026 ("Approved", `human-decision.md`); that ratification predates the third clean-clone run and `1ea04e3`.
+
+Push (OBSERVED, 2026-11-29): branch `phase-13` (50c94ec -> 7acdbf85b4b76f827cdec0f3a62d4c2e881e2dce) and tag `phase-17-final` (target 7acdbf8, same hash) were pushed to origin, a PRIVATE GitHub repository. Instructor access is not set up. Documentation repairs made after the push are not in the pushed tag.
+
+Re-review (code-reviewer, 2026-11-29): APPROVE WITH FINDINGS on the post-second-review clean-checkout edits; numbers consistent, caveats present; findings F1 to F3 (stale push status, tag target, "HEAD" wording) routed to documentation-engineer; F4 (human addendum accepting the third run) is the human's to decide.
 
 | Commit | Content | Notes |
 |---|---|---|
