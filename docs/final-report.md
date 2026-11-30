@@ -152,7 +152,7 @@ Phase 17 scope was offline only (human decision 2). The following spec items are
 | Cleanup script rehearsed in a safe environment | NOT RUN |
 | D15 experiment package | Deliverable PARTIAL. Sub-items NOT MET: derived plots, load generators and raw load metrics (no plots, no load-test results); exp-d and exp-f never executed ([`deliverable-index.md`](deliverable-index.md) D15) |
 | D19 demonstration video | NOT MET, no video exists (the human's emulator video and D19 questions are pending, `agent-runs/phase-15/human-decision.md` item b) |
-| D20 resource inventory before and after cleanup | NOT MET, no such record exists in the files I read |
+| D20 resource inventory before and after cleanup | PARTIAL (update 2026-11-30): a before-state inventory exists in [`d20-cleanup-inventory.md`](d20-cleanup-inventory.md); no cleanup was run and no after-state inventory exists. Earlier text: NOT MET, no such record exists in the files I read |
 | Final reviewer APPROVE | NOT MET: second pass APPROVE WITH FINDINGS (findings 1-3 repaired in round 2, repairs not re-reviewed); no unqualified APPROVE |
 | Release manifest | WRITTEN with gaps: [`release-manifest.md`](release-manifest.md). Several fields are NOT AVAILABLE or UNVERIFIED there, so "complete" is not claimed |
 

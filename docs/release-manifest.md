@@ -151,7 +151,7 @@ Consistent with [`deliverable-index.md`](deliverable-index.md) section 2.
 | Bounded pipeline can be rerun | NOT RUN | Offline scope; earlier cloud runs in section 5 |
 | Query and evidence examples work | PARTIAL | One cloud query answered 2026-11-18; example files covered by `ContractExamplesSpec` (recorded); no query run in Phase 17 |
 | Final reviewer returns APPROVE | NOT MET | Second pass APPROVE WITH FINDINGS (findings 1-3 repaired in round 2, repairs not re-reviewed); no unqualified APPROVE ([`agent-runs/phase-17/repairs.md`](agent-runs/phase-17/repairs.md) D-2d) |
-| Cleanup script rehearsed in a safe environment | NOT RUN | Human decision 2; D20 NOT DONE |
+| Cleanup script rehearsed in a safe environment | NOT RUN | Human decision 2; D20 was NOT DONE, update 2026-11-30: PARTIAL (before-state inventory only, see [`d20-cleanup-inventory.md`](d20-cleanup-inventory.md)); the rehearsal itself is still NOT RUN |
 | Release manifest complete | NOT MET | This file; gaps in section 11 |
 
 ## 10. Artifact checksums
