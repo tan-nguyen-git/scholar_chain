@@ -137,7 +137,7 @@ From the sources, labelled as their authors' lessons:
 - Costs are computed from assumed prices; the billed figure's credit status is unconfirmed.
 - The scripts were checked offline plus use evidence; their cloud behaviour has no independent review (`docs/agents.md` section 8 risks R2 and R9).
 - Phase 16 evidence was produced on a dirty tree. The Phase 17 clean-checkout results are two FAILED runs (a fresh clone did not pass the full check without git-ignored sample data) and then a third run that PASSED at `1ea04e3` after the 8 ORCID-dependent `datasetValidation` tests were changed to cancel when the data are absent ([`release-manifest.md`](release-manifest.md) section 12). The pass depends on 64 canceled tests, so the tracked repository is still not self-sufficient for full test coverage.
-- No demonstration video exists ([`demo-script.md`](demo-script.md)).
+- No demonstration video exists ([`demo-script.md`](demo-script.md)). Update 2026-11-30: a video now exists, "ScholarChain demo final", at https://www.youtube.com/watch?v=dB-O5cd6D6s (OBSERVED by the orchestrator: the oEmbed endpoint returned the title; link only; audio and narration UNVERIFIED by any agent).
 
 ## 11. Spec gates and deliverables not met in this scope
 
@@ -151,7 +151,7 @@ Phase 17 scope was offline only (human decision 2). The following spec items are
 | Bounded pipeline rerun | NOT RUN (offline scope) |
 | Cleanup script rehearsed in a safe environment | NOT RUN |
 | D15 experiment package | Deliverable PARTIAL. Sub-items NOT MET: derived plots, load generators and raw load metrics (no plots, no load-test results); exp-d and exp-f never executed ([`deliverable-index.md`](deliverable-index.md) D15) |
-| D19 demonstration video | NOT MET, no video exists (the human's emulator video and D19 questions are pending, `agent-runs/phase-15/human-decision.md` item b) |
+| D19 demonstration video | NOT MET, no video exists (the human's emulator video and D19 questions are pending, `agent-runs/phase-15/human-decision.md` item b). Update 2026-11-30: a video exists, link only: https://www.youtube.com/watch?v=dB-O5cd6D6s ; about 9 min 41 s; audio and narration UNVERIFIED by any agent; the earlier cell is kept as written |
 | D20 resource inventory before and after cleanup | PARTIAL (update 2026-11-30): a before-state inventory exists in [`d20-cleanup-inventory.md`](d20-cleanup-inventory.md); no cleanup was run and no after-state inventory exists. Earlier text: NOT MET, no such record exists in the files I read |
 | Final reviewer APPROVE | NOT MET: second pass APPROVE WITH FINDINGS (findings 1-3 repaired in round 2, repairs not re-reviewed); no unqualified APPROVE |
 | Release manifest | WRITTEN with gaps: [`release-manifest.md`](release-manifest.md). Several fields are NOT AVAILABLE or UNVERIFIED there, so "complete" is not claimed |

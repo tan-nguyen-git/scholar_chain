@@ -2,6 +2,8 @@
 
 Stage S19, documentation-engineer, 2026-11-23. Repository HEAD: `7c7e0b5b59b93519def624a00c9556a135b1b7b4`, branch `phase-13`.
 
+**Note 2026-11-30: the human recorded a video, "ScholarChain demo final", at https://www.youtube.com/watch?v=dB-O5cd6D6s ; it follows this script (link only; audio UNVERIFIED by any agent). The text below is the earlier text of 2026-11-23 and is unchanged.**
+
 **No demonstration video exists.** Deliverable D19 (narrated video) is NOT MET. The human's emulator video and the D19 questions are still pending (`docs/agent-runs/phase-15/human-decision.md`, item b). This file is a script for a live demonstration by the human, or a source for a video. I did not record, narrate or rehearse it.
 
 Rules for the presenter:
