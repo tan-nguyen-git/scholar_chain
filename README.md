@@ -1,8 +1,8 @@
 # ScholarChain
 
-Student: `tan-nguyen-git` (GitHub handle; repository https://github.com/tan-nguyen-git/scholar_chain).
+Student: Thanh Tan Nguyen, tnguy387@uic.edu (individual project; GitHub handle `tan-nguyen-git`; repository https://github.com/tan-nguyen-git/scholar_chain).
 
-**Identity note: the specification asks for the student name and the university email in this README (spec line 2155). The human waived that requirement and keeps the GitHub handle only (RELAYED 2026-11-28, [`docs/agent-runs/phase-17/human-decision.md`](docs/agent-runs/phase-17/human-decision.md) item a). No agent adds a name or an email.**
+**Identity note: the specification asks for the student name and the university email in this README (spec line 2155). The human waived that requirement and keeps the GitHub handle only (RELAYED 2026-11-28, [`docs/agent-runs/phase-17/human-decision.md`](docs/agent-runs/phase-17/human-decision.md) item a). No agent adds a name or an email.** Update dated 2026-11-30 (RELAYED, the human's own identity details supplied in chat): the human has now supplied the student name and the university email, and they are recorded in the `Student:` line above. The earlier text is kept as history.
 
 ScholarChain is a Scala 3, Hadoop, Spark, AWS and Graph-RAG course project about scholarly collaboration. It was built by a team of Claude Code subagents working under human-ratified rules. Every phase left evidence under [`docs/agent-runs/`](docs/agent-runs/).
 
